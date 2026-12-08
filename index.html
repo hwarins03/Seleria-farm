@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#171326">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400;1,500&display=swap" rel="stylesheet">
+
+    <title>SELERIA FARM</title>
+
+    <link rel="stylesheet" href="css/style.css?v=2">
+</head>
+<body>
+
+    
+<header class="header">
+    <a href="#" class="logo">
+        <span>Seleria</span>
+        <small>F A R M</small>
+    </a>
+
+    <button class="menu-button" id="menuButton">
+        ☰
+    </button>
+
+    <nav class="navigation" id="navigation">
+        <a href="#">HOME</a>
+        <a href="#about">ABOUT</a>
+        <a href="#contents">CONTENTS</a>
+        <a href="#notice">NOTICE</a>
+        <a href="#ranking">RANKING</a>
+    </nav>
+
+    <!-- 로그인 및 화면 설정 -->
+    <div class="account-controls">
+
+        <button id="themeButton" class="utility-button">
+            ☀ 밝은 모드
+        </button>
+
+        <button id="loginButton" class="utility-button login-button">
+            LOGIN
+        </button>
+
+        <button id="adminButton" class="utility-button admin-button" hidden>
+            ADMIN
+        </button>
+
+    </div>
+
+</header>
+
+
+    <main>
+
+        <section class="hero">
+            <div class="stars"></div>
+
+            <div class="hero-content">
+                <span class="eyebrow">
+                    ✦ A WORLD BEYOND THE STARS ✦
+                </span>
+
+                <div class="minecraft-symbol">
+                    ◆
+                </div>
+
+                <h1 class="main-logo">SELERIA</h1>
+                <h2>F A R M</h2>
+
+                <div class="ornament">✧ ─────── ✧</div>
+
+                <p>
+                    별빛이 머무는 곳,<br>
+                    당신만의 세계가 시작됩니다.
+                </p>
+
+                <a href="#about" class="main-button">
+                    EXPLORE WORLD
+                </a>
+            </div>
+
+            <div class="hero-bottom">
+                EST. SELERIA FARM
+            </div>
+        </section>
+
+        <section class="about section" id="about">
+            <span class="section-label">WELCOME TO SELERIA</span>
+            <h2>새로운 세계로의 초대</h2>
+
+            <p>
+                농사와 채굴, 낚시와 사냥.<br>
+                다양한 생활 콘텐츠와 함께<br>
+                나만의 이야기를 만들어 가세요.
+            </p>
+        </section>
+
+        <section class="contents section" id="contents">
+            <span class="section-label">OUR WORLD</span>
+            <h2>WORLD CONTENTS</h2>
+
+            <div class="content-grid">
+                <div class="content-card">
+                    <span>▦</span>
+                    <h3>FARM</h3>
+                    <p>농사와 수확</p>
+                </div>
+
+                <div class="content-card">
+                    <span>◆</span>
+                    <h3>MINING</h3>
+                    <p>광물과 탐험</p>
+                </div>
+
+                <div class="content-card">
+                    <span>◇</span>
+                    <h3>FISHING</h3>
+                    <p>낚시와 수집</p>
+                </div>
+
+                <div class="content-card">
+                    <span>♜</span>
+                    <h3>HUNTING</h3>
+                    <p>사냥과 모험</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="notice section" id="notice">
+            <span class="section-label">LATEST NEWS</span>
+            <h2>NOTICE</h2>
+
+            <div class="notice-empty">
+                새로운 소식을 준비하고 있습니다.
+            </div>
+        </section>
+
+        <section class="ranking section" id="ranking">
+            <span class="section-label">CHALLENGE YOURSELF</span>
+            <h2>RANKING</h2>
+
+            <p>셀레리아팜의 명예로운 기록을 만나보세요.</p>
+        </section>
+
+    
+    </main>
+
+    <!-- LOGIN MODAL -->
+    <div class="modal-overlay" id="loginModal">
+
+        <div class="login-modal">
+
+            <button class="modal-close" id="closeLogin">
+                ×
+            </button>
+
+            <div class="modal-logo">Seleria</div>
+            <div class="modal-subtitle">MEMBER LOGIN</div>
+
+            <form id="loginForm">
+
+                <label for="loginEmail">EMAIL</label>
+                <input
+                    type="email"
+                    id="loginEmail"
+                    placeholder="이메일을 입력해 주세요"
+                    required
+                >
+
+                <label for="loginPassword">PASSWORD</label>
+                <input
+                    type="password"
+                    id="loginPassword"
+                    placeholder="비밀번호를 입력해 주세요"
+                    required
+                >
+
+                <button type="submit" class="login-submit">
+                    LOGIN
+                </button>
+
+            </form>
+
+            <p class="login-message" id="loginMessage">
+                SELERIA FARM MEMBER
+            </p>
+
+        </div>
+
+    </div>
+
+    <footer class="footer">
+        <div class="footer-logo">SELERIA FARM</div>
+        <p>A WORLD BEYOND THE STARS</p>
+        <small>© SELERIA FARM. ALL RIGHTS RESERVED.</small>
+    </footer>
+
+    <script src="js/main.js?v=2"></script>
+
+</body>
+</html>
