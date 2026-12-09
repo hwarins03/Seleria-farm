@@ -31,6 +31,43 @@ async function sendEmail(env, { to, subject, body }) {
   return true;
 }
 
+async function hashPassword(password) {
+  const encoder = new TextEncoder();
+
+  const salt = crypto.getRandomValues(
+    new Uint8Array(16)
+  );
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+
+  const hash = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt,
+      iterations: 310000,
+      hash: "SHA-256"
+    },
+    key,
+    256
+  );
+
+  const toBase64 = (bytes) =>
+    btoa(String.fromCharCode(...bytes));
+
+  return [
+    "pbkdf2_sha256",
+    "310000",
+    toBase64(salt),
+    toBase64(new Uint8Array(hash))
+  ].join("$");
+}
+
 function testPage() {
   return new Response(`<!DOCTYPE html>
 <html lang="ko">
