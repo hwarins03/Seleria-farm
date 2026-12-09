@@ -1676,3 +1676,23 @@ body[data-theme="light"] .member-modal {
     width: 100%;
   }
 }
+/* 로그인 및 회원 관리 모달 */
+body[data-theme="light"] .auth-modal,
+body[data-theme="light"] .member-modal {
+    background: linear-gradient(
+        145deg,
+        #FFF8EF,
+        #F0DFCF
+    );
+}
+
+/* =========================
+   MOBILE BACKGROUND
+========================= */
+
+@media (max-width: 680px) {
+    .hero-section::after {
+        width: 300px;
+        height: 300px;
+    }
+}
