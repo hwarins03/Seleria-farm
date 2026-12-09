@@ -32,42 +32,121 @@ async function sendEmail(env, { to, subject, body }) {
 }
 
 async function hashPassword(password) {
-  const encoder = new TextEncoder();
 
-  const salt = crypto.getRandomValues(
-    new Uint8Array(16)
-  );
+async function registerUser(request, env) {
+  try {
+    const data = await request.json();
 
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"]
-  );
+    const email = String(data.email || "")
+      .trim()
+      .toLowerCase();
 
-  const hash = await crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      salt,
-      iterations: 310000,
-      hash: "SHA-256"
-    },
-    key,
-    256
-  );
+    const username = String(data.username || "")
+      .trim()
+      .toLowerCase();
 
-  const toBase64 = (bytes) =>
-    btoa(String.fromCharCode(...bytes));
+    const password = String(data.password || "");
+    const passwordConfirm = String(data.passwordConfirm || "");
 
-  return [
-    "pbkdf2_sha256",
-    "310000",
-    toBase64(salt),
-    toBase64(new Uint8Array(hash))
-  ].join("$");
+    // 이메일 검사
+    const emailPattern =
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(email) || email.length > 254) {
+      return Response.json({
+        success: false,
+        error: "올바른 이메일 주소를 입력해 주세요."
+      }, { status: 400 });
+    }
+
+    // 아이디 검사: 영문과 숫자 조합, 4~20자
+    const usernamePattern =
+      /^(?=.*[a-z])(?=.*[0-9])[a-z0-9]{4,20}$/;
+
+    if (!usernamePattern.test(username)) {
+      return Response.json({
+        success: false,
+        error: "아이디는 영문과 숫자를 조합한 4~20자로 입력해 주세요."
+      }, { status: 400 });
+    }
+
+    // 비밀번호 검사
+    if (password.length < 8 || password.length > 128) {
+      return Response.json({
+        success: false,
+        error: "비밀번호는 8~128자로 입력해 주세요."
+      }, { status: 400 });
+    }
+
+    if (password !== passwordConfirm) {
+      return Response.json({
+        success: false,
+        error: "비밀번호가 일치하지 않습니다."
+      }, { status: 400 });
+    }
+
+    // 이메일 중복 검사
+    const existingEmail = await env.DB
+      .prepare("SELECT id FROM users WHERE email = ?")
+      .bind(email)
+      .first();
+
+    if (existingEmail) {
+      return Response.json({
+        success: false,
+        error: "이미 가입된 이메일 주소입니다."
+      }, { status: 409 });
+    }
+
+    // 아이디 중복 검사
+    const existingUsername = await env.DB
+      .prepare("SELECT id FROM users WHERE username = ? COLLATE NOCASE")
+      .bind(username)
+      .first();
+
+    if (existingUsername) {
+      return Response.json({
+        success: false,
+        error: "이미 사용 중인 아이디입니다."
+      }, { status: 409 });
+    }
+
+    // 비밀번호 해시 처리
+    const passwordHash = await hashPassword(password);
+
+    // 회원 정보 저장
+    const userId = crypto.randomUUID();
+
+    await env.DB
+      .prepare(`
+        INSERT INTO users (
+          id,
+          email,
+          username,
+          password_hash
+        )
+        VALUES (?, ?, ?, ?)
+      `)
+      .bind(
+        userId,
+        email,
+        username,
+        passwordHash
+      )
+      .run();
+
+    return Response.json({
+      success: true,
+      message: "회원가입이 완료되었습니다."
+    }, { status: 201 });
+
+  } catch (error) {
+    return Response.json({
+      success: false,
+      error: "회원가입 처리 중 오류가 발생했습니다."
+    }, { status: 500 });
+  }
 }
-
 function testPage() {
   return new Response(`<!DOCTYPE html>
 <html lang="ko">
