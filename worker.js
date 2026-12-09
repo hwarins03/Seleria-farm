@@ -888,7 +888,11 @@ async function detectImageType(buffer) {
    PROFILE IMAGE UPLOAD
 ========================= */
 
+
 async function uploadProfileImage(request, env) {
+  let newKey = null;
+  let uploaded = false;
+
   try {
     if (!requireSameOrigin(request)) {
       return errorResponse("잘못된 요청입니다.", 403);
@@ -911,9 +915,7 @@ async function uploadProfileImage(request, env) {
       request.headers.get("Content-Length") || 0
     );
 
-    if (
-      contentLength > MAX_AVATAR_SIZE + 65536
-    ) {
+    if (contentLength > MAX_AVATAR_SIZE + 65536) {
       return errorResponse(
         "이미지는 2MB 이하만 업로드할 수 있습니다.",
         413
@@ -923,19 +925,13 @@ async function uploadProfileImage(request, env) {
     const formData = await request.formData();
     const file = formData.get("avatar");
 
-    if (
-      !file ||
-      typeof file.arrayBuffer !== "function"
-    ) {
+    if (!file || typeof file.arrayBuffer !== "function") {
       return errorResponse(
         "프로필 사진을 선택해 주세요."
       );
     }
 
-    if (
-      file.size <= 0 ||
-      file.size > MAX_AVATAR_SIZE
-    ) {
+    if (file.size <= 0 || file.size > MAX_AVATAR_SIZE) {
       return errorResponse(
         "이미지는 2MB 이하만 업로드할 수 있습니다."
       );
@@ -950,49 +946,55 @@ async function uploadProfileImage(request, env) {
       );
     }
 
-    const key =
+    // 기존 이미지 경로를 먼저 보관
+    const currentAvatar = await env.DB.prepare(`
+      SELECT avatar_key
+      FROM users
+      WHERE id = ?
+    `)
+      .bind(user.id)
+      .first();
+
+    const previousKey = currentAvatar?.avatar_key || null;
+
+    newKey =
       `avatars/${user.id}/${crypto.randomUUID()}.${imageType.extension}`;
 
-    await env.PROFILE_BUCKET.put(key, buffer, {
+    // 새 이미지를 R2에 업로드
+    await env.PROFILE_BUCKET.put(newKey, buffer, {
       httpMetadata: {
         contentType: imageType.contentType,
         cacheControl: "public, max-age=3600"
       }
     });
 
-    try {
-      await env.DB.prepare(`
-        UPDATE users
-        SET
-          avatar_key = ?,
-          updated_at = ?
-        WHERE id = ?
-      `)
-        .bind(
-          key,
-          new Date().toISOString(),
-          user.id
-        )
-        .run();
+    uploaded = true;
 
-    } catch (error) {
-      await env.PROFILE_BUCKET.delete(key);
-      throw error;
-    }
+    // 새 이미지 경로를 DB에 저장
+    await env.DB.prepare(`
+      UPDATE users
+      SET
+        avatar_key = ?,
+        updated_at = ?
+      WHERE id = ?
+    `)
+      .bind(
+        newKey,
+        new Date().toISOString(),
+        user.id
+      )
+      .run();
 
-    // 새 이미지가 DB에 정상 반영된 뒤 이전 이미지 삭제
-    if (user.avatarUrl) {
-      const previous = await env.DB.prepare(`
-        SELECT avatar_key
-        FROM users
-        WHERE id = ?
-      `)
-        .bind(user.id)
-        .first();
-
-      // 새 이미지 경로가 저장된 이후에는
-      // 이전 경로를 별도로 보관하지 않으므로
-      // 기존 파일 정리는 별도 관리 대상으로 둡니다.
+    // DB 저장 성공 후에만 이전 이미지 삭제
+    if (previousKey && previousKey !== newKey) {
+      try {
+        await env.PROFILE_BUCKET.delete(previousKey);
+      } catch (deleteError) {
+        console.error(
+          "이전 프로필 이미지 삭제 실패:",
+          deleteError
+        );
+      }
     }
 
     return json({
@@ -1004,78 +1006,30 @@ async function uploadProfileImage(request, env) {
   } catch (error) {
     console.error("프로필 이미지 업로드 오류:", error);
 
+    // DB 저장 실패 등으로 새 이미지가 사용되지 않을 때만 정리
+    if (newKey && uploaded) {
+      try {
+        const saved = await env.DB.prepare(`
+          SELECT avatar_key
+          FROM users
+          WHERE id = ?
+        `)
+          .bind(user.id)
+          .first();
+
+        if (saved?.avatar_key !== newKey) {
+          await env.PROFILE_BUCKET.delete(newKey);
+        }
+      } catch (cleanupError) {
+        console.error(
+          "새 프로필 이미지 정리 실패:",
+          cleanupError
+        );
+      }
+    }
+
     return errorResponse(
       "프로필 사진 업로드에 실패했습니다.",
-      500
-    );
-  }
-}
-
-
-/* =========================
-   PROFILE IMAGE DELETE
-========================= */
-
-async function deleteProfileImage(request, env) {
-  try {
-    if (!requireSameOrigin(request)) {
-      return errorResponse("잘못된 요청입니다.", 403);
-    }
-
-    const user = await getCurrentUser(request, env);
-
-    if (!user) {
-      return errorResponse("로그인이 필요합니다.", 401);
-    }
-
-    if (!env.PROFILE_BUCKET) {
-      return errorResponse(
-        "프로필 이미지 저장소가 설정되지 않았습니다.",
-        500
-      );
-    }
-
-    const row = await env.DB.prepare(`
-      SELECT avatar_key
-      FROM users
-      WHERE id = ?
-    `)
-      .bind(user.id)
-      .first();
-
-    if (!row?.avatar_key) {
-      return json({
-        success: true,
-        message: "등록된 프로필 사진이 없습니다."
-      });
-    }
-
-    await env.DB.prepare(`
-      UPDATE users
-      SET
-        avatar_key = NULL,
-        updated_at = ?
-      WHERE id = ?
-    `)
-      .bind(
-        new Date().toISOString(),
-        user.id
-      )
-      .run();
-
-    await env.PROFILE_BUCKET.delete(row.avatar_key);
-
-    return json({
-      success: true,
-      message: "프로필 사진이 삭제되었습니다.",
-      avatarUrl: null
-    });
-
-  } catch (error) {
-    console.error("프로필 이미지 삭제 오류:", error);
-
-    return errorResponse(
-      "프로필 사진 삭제에 실패했습니다.",
       500
     );
   }
