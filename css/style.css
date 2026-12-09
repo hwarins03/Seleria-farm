@@ -1,37 +1,58 @@
 
-/* =====================================
+/* =========================================
    SELERIA FARM
    Elegant Black · Lavender Silver
-===================================== */
+   Complete Main Stylesheet
+========================================= */
 
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap');
+
+/* =========================================
+   01. VARIABLES
+========================================= */
 
 :root {
     color-scheme: dark;
 
     --black: #08080b;
+    --black-soft: #0d0c12;
+
     --surface: #111017;
-    --surface-light: #17151e;
+    --surface-light: #191621;
+    --surface-hover: #211c2a;
 
     --white: #f8f7fb;
-    --text: #c5c0ce;
-    --muted: #898392;
+    --text: #d0cbd7;
+    --muted: #928b9c;
 
     --lavender: #cbbddd;
-    --lavender-light: #e3d9ef;
-    --silver: #bdb8c8;
+    --lavender-light: #e9e0f2;
+    --lavender-dark: #9483a9;
 
-    --line: rgba(203, 189, 221, .42);
-    --line-soft: rgba(203, 189, 221, .18);
+    --silver: #c6c0ce;
 
-    --script: 'Great Vibes', cursive;
+    --line: rgba(203, 189, 221, .48);
+    --line-soft: rgba(203, 189, 221, .22);
+    --line-faint: rgba(203, 189, 221, .10);
+
     --font: 'Noto Sans KR', sans-serif;
+    --script: Georgia, "Times New Roman", serif;
 
     --radius: 12px;
-    --transition: .25s ease;
+    --radius-small: 7px;
+
+    --shadow:
+        0 15px 45px rgba(0, 0, 0, .25);
+
+    --glow:
+        0 0 28px rgba(203, 189, 221, .12);
+
+    --transition: .28s ease;
 }
 
-/* RESET */
+/* =========================================
+   02. RESET
+========================================= */
 
 * {
     box-sizing: border-box;
@@ -41,7 +62,7 @@
 
 html {
     scroll-behavior: smooth;
-    scroll-padding-top: 85px;
+    scroll-padding-top: 90px;
 }
 
 body {
@@ -50,9 +71,21 @@ body {
     overflow-x: hidden;
 
     background:
-        radial-gradient(ellipse at 50% 0%, rgba(133, 111, 164, .16), transparent 45%),
-        radial-gradient(ellipse at 0% 55%, rgba(105, 91, 132, .08), transparent 35%),
-        radial-gradient(ellipse at 100% 85%, rgba(145, 127, 170, .07), transparent 35%),
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgba(126, 105, 155, .17),
+            transparent 48%
+        ),
+        radial-gradient(
+            ellipse at 0% 65%,
+            rgba(105, 91, 132, .07),
+            transparent 38%
+        ),
+        radial-gradient(
+            ellipse at 100% 90%,
+            rgba(155, 135, 181, .06),
+            transparent 38%
+        ),
         var(--black);
 
     color: var(--white);
@@ -69,13 +102,13 @@ body::before {
     pointer-events: none;
 
     background-image:
-        radial-gradient(1px 1px at 12% 18%, rgba(230, 220, 245, .65) 50%, transparent 100%),
-        radial-gradient(1px 1px at 78% 32%, rgba(230, 220, 245, .45) 50%, transparent 100%),
-        radial-gradient(1px 1px at 42% 72%, rgba(230, 220, 245, .35) 50%, transparent 100%),
-        radial-gradient(1px 1px at 90% 82%, rgba(230, 220, 245, .5) 50%, transparent 100%);
+        radial-gradient(1px 1px at 12% 18%, rgba(230, 220, 245, .55) 50%, transparent 100%),
+        radial-gradient(1px 1px at 78% 32%, rgba(230, 220, 245, .35) 50%, transparent 100%),
+        radial-gradient(1px 1px at 42% 72%, rgba(230, 220, 245, .3) 50%, transparent 100%),
+        radial-gradient(1px 1px at 90% 82%, rgba(230, 220, 245, .4) 50%, transparent 100%);
 
-    background-size: 260px 240px;
-    opacity: .5;
+    background-size: 300px 280px;
+    opacity: .42;
 }
 
 body > * {
@@ -83,7 +116,10 @@ body > * {
     z-index: 1;
 }
 
-button, input, select, textarea {
+button,
+input,
+select,
+textarea {
     font: inherit;
 }
 
@@ -106,133 +142,190 @@ a {
     color: var(--black);
 }
 
-/* HEADER */
+/* =========================================
+   03. HEADER
+========================================= */
 
 .site-header {
     position: sticky;
     top: 0;
     z-index: 1000;
 
-    min-height: 76px;
+    min-height: 78px;
     padding: 0 7%;
 
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 25px;
 
-    background: rgba(8, 8, 11, .91);
+    background: rgba(8, 8, 11, .92);
     border-bottom: 1px solid var(--line);
 
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
 }
 
-
-/* =========================
-   SELERIA LOGO DESIGN
-========================= */
+/* =========================================
+   04. LOGO
+========================================= */
 
 .logo,
 .hero-content h1,
 .footer-logo {
-    display: inline-block;
     color: var(--lavender-light);
-    font-family: var(--font);
-    font-weight: 500;
-    letter-spacing: 2px;
-    text-shadow: 0 0 25px rgba(203, 189, 221, .18);
+    font-family: var(--script);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: 0;
+
+    text-shadow:
+        0 2px 25px rgba(203, 189, 221, .18);
+
+    -webkit-font-smoothing: antialiased;
 }
 
 .logo {
-    font-size: 23px;
-    transition: .3s ease;
-}
+    display: inline-block;
+    flex-shrink: 0;
 
-.logo:hover {
-    color: #fff;
-    text-shadow: 0 0 22px rgba(203, 189, 221, .5);
-}
+    font-size: 30px;
+    line-height: 1.2;
 
-.hero-content h1 {
-    font-size: clamp(65px, 10vw, 112px);
-    line-height: 1.35;
-    letter-spacing: 3px;
-}
-
-.footer-logo {
-    font-size: 25px;
-    letter-spacing: 2px;
+    transition: var(--transition);
 }
 
 .logo:hover {
     color: var(--white);
-    text-shadow: 0 0 18px rgba(203, 189, 221, .35);
+    text-shadow:
+        0 0 25px rgba(203, 189, 221, .42);
 }
+
+.logo span,
+.hero-content h1 span,
+.footer-logo span {
+    display: inline-block;
+    margin-left: 8px;
+
+    color: var(--silver);
+    font-family: var(--font);
+    font-size: .32em;
+    font-style: normal;
+    font-weight: 400;
+    letter-spacing: 5px;
+    vertical-align: middle;
+}
+
+/* =========================================
+   05. NAVIGATION
+========================================= */
 
 .main-nav {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 32px;
 }
 
 .main-nav a {
+    position: relative;
+
+    padding: 8px 0;
+
     color: var(--text);
     font-size: 10px;
+    font-weight: 400;
     letter-spacing: 2px;
+
     transition: var(--transition);
+}
+
+.main-nav a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+
+    width: 0;
+    height: 1px;
+
+    background: var(--lavender-light);
+    transition: width var(--transition);
 }
 
 .main-nav a:hover {
     color: var(--lavender-light);
 }
 
+.main-nav a:hover::after {
+    width: 100%;
+}
+
+/* =========================================
+   06. HEADER BUTTONS
+========================================= */
+
 .header-actions {
     display: flex;
     align-items: center;
     gap: 9px;
+    flex-shrink: 0;
 }
 
-.header-button, .icon-button {
-    min-height: 36px;
+.header-button,
+.icon-button {
+    min-height: 37px;
+
     border: 1px solid var(--line);
-    border-radius: 7px;
-    background: transparent;
+    border-radius: var(--radius-small);
+
+    background: rgba(203, 189, 221, .035);
     color: var(--silver);
+
     transition: var(--transition);
 }
 
 .header-button {
-    padding: 0 15px;
+    padding: 0 16px;
     font-size: 10px;
     letter-spacing: 1px;
 }
 
 .icon-button {
-    width: 36px;
-    font-size: 16px;
+    width: 37px;
+    font-size: 15px;
 }
 
-.header-button:hover, .icon-button:hover {
+.header-button:hover,
+.icon-button:hover {
     border-color: var(--lavender-light);
-    background: rgba(203, 189, 221, .12);
+    background: rgba(203, 189, 221, .13);
     color: var(--white);
+    box-shadow: var(--glow);
 }
 
 .menu-toggle {
     display: none;
-    width: 36px;
-    height: 36px;
+
+    width: 37px;
+    height: 37px;
+
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: var(--radius-small);
+
     background: transparent;
-    color: var(--lavender);
+    color: var(--lavender-light);
 }
 
-/* HERO */
+/* =========================================
+   07. HERO SECTION
+========================================= */
 
 .hero-section {
     position: relative;
-    min-height: 620px;
-    padding: 110px 24px;
+
+    min-height: 640px;
+    padding: 115px 24px;
 
     display: flex;
     align-items: center;
@@ -242,68 +335,81 @@ a {
     text-align: center;
 
     background:
-    radial-gradient(
-        ellipse at 50% 5%,
-        rgba(135, 111, 167, .19),
-        transparent 48%
-    ),
-    radial-gradient(
-        ellipse at 15% 75%,
-        rgba(100, 85, 130, .07),
-        transparent 40%
-    ),
-    radial-gradient(
-        ellipse at 90% 90%,
-        rgba(170, 150, 195, .06),
-        transparent 35%
-    ),
-    #08080b;
+        radial-gradient(
+            ellipse at 50% 45%,
+            rgba(147, 125, 178, .17),
+            transparent 54%
+        ),
+        linear-gradient(
+            180deg,
+            rgba(17, 14, 24, .35),
+            transparent
+        );
+
+    border-bottom: 1px solid var(--line);
 }
 
 .hero-section::before,
 .hero-section::after {
     content: "";
+
     position: absolute;
     left: 50%;
-    width: min(680px, 80%);
+
+    width: min(720px, 82%);
     height: 1px;
+
     transform: translateX(-50%);
-    background: linear-gradient(90deg, transparent, var(--line), transparent);
+
+    background:
+        linear-gradient(
+            90deg,
+            transparent,
+            rgba(203, 189, 221, .65),
+            transparent
+        );
 }
 
 .hero-section::before {
-    top: 55px;
+    top: 58px;
 }
 
 .hero-section::after {
-    bottom: 55px;
+    bottom: 58px;
 }
 
 .hero-content {
     position: relative;
     z-index: 1;
-    max-width: 850px;
+
+    width: 100%;
+    max-width: 900px;
 }
 
 .hero-eyebrow {
-    margin-bottom: 24px;
+    margin-bottom: 30px;
+
     color: var(--lavender);
     font-size: 10px;
+    font-weight: 400;
     letter-spacing: 5px;
 }
 
 .hero-content h1 {
+    display: inline-block;
+
     color: var(--lavender-light);
-    font-family: var(--script);
-    font-size: clamp(75px, 12vw, 125px);
+    font-size: clamp(76px, 11vw, 128px);
     font-weight: 400;
-    line-height: 1.2;
-    letter-spacing: 2px;
-    text-shadow: 0 0 35px rgba(203, 189, 221, .17);
+    line-height: 1.3;
+
+    text-shadow:
+        0 0 35px rgba(203, 189, 221, .2);
 }
 
 .hero-description {
-    margin-top: 18px;
+    margin-top: 22px;
+
     color: var(--text);
     font-size: 12px;
     font-weight: 300;
@@ -315,68 +421,84 @@ a {
     align-items: center;
     justify-content: center;
 
-    min-width: 155px;
-    min-height: 44px;
-    margin-top: 40px;
-    padding: 0 24px;
+    min-width: 165px;
+    min-height: 46px;
+
+    margin-top: 42px;
+    padding: 0 25px;
 
     border: 1px solid var(--line);
-    border-radius: 7px;
-    background: rgba(203, 189, 221, .09);
+    border-radius: var(--radius-small);
+
+    background: rgba(203, 189, 221, .07);
     color: var(--lavender-light);
 
     font-size: 10px;
     letter-spacing: 2px;
+
     transition: var(--transition);
 }
 
 .hero-button:hover {
+    border-color: var(--lavender-light);
     background: var(--lavender);
     color: var(--black);
-    border-color: var(--lavender-light);
+    box-shadow: 0 5px 25px rgba(203, 189, 221, .18);
+    transform: translateY(-2px);
 }
 
-/* SECTIONS */
+/* =========================================
+   08. COMMON SECTIONS
+========================================= */
 
 .content-section {
     width: min(1160px, 100%);
     margin: 0 auto;
-    padding: 100px 35px;
+    padding: 105px 35px;
 }
 
 .section-heading {
-    margin-bottom: 45px;
+    margin-bottom: 48px;
     text-align: center;
 }
 
 .section-heading > span {
     display: block;
-    margin-bottom: 12px;
+    margin-bottom: 13px;
+
     color: var(--lavender);
     font-size: 10px;
     letter-spacing: 4px;
 }
 
 .section-heading h2 {
-    color: var(--white);
+    color: var(--lavender-light);
     font-family: var(--script);
-    font-size: 52px;
+    font-size: 48px;
+    font-style: italic;
     font-weight: 400;
     line-height: 1.3;
 }
 
 .section-heading p {
-    margin-top: 12px;
+    margin-top: 13px;
     color: var(--muted);
     font-size: 12px;
+    font-weight: 300;
 }
 
+/* =========================================
+   09. ABOUT
+========================================= */
+
 .about-content {
-    max-width: 760px;
-    margin: auto;
-    padding: 30px;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 34px 28px;
+
     border-top: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
+
     text-align: center;
 }
 
@@ -384,10 +506,12 @@ a {
     color: var(--text);
     font-size: 13px;
     font-weight: 300;
-    line-height: 2.2;
+    line-height: 2.3;
 }
 
-/* CONTENT CARDS */
+/* =========================================
+   10. CONTENT CARDS
+========================================= */
 
 .content-grid {
     display: grid;
@@ -404,32 +528,57 @@ a {
     flex-direction: column;
     justify-content: center;
 
-    background: linear-gradient(
-        145deg,
-        rgba(28, 24, 36, .95),
-        rgba(12, 11, 16, .98)
-    );
+    overflow: hidden;
 
-    border: 1px solid rgba(203, 189, 221, .14);
-    border-radius: 12px;
+    background:
+        linear-gradient(
+            145deg,
+            rgba(29, 25, 37, .96),
+            rgba(13, 12, 17, .98)
+        );
 
-    transition: .3s ease;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius);
+
+    transition: var(--transition);
+}
+
+.content-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+
+    width: 100%;
+    height: 1px;
+
+    background:
+        linear-gradient(
+            90deg,
+            transparent,
+            rgba(227, 217, 239, .45),
+            transparent
+        );
+
+    opacity: 0;
+    transition: var(--transition);
 }
 
 .content-card:hover {
-    border-color: rgba(203, 189, 221, .55);
-    background: linear-gradient(
-        145deg,
-        rgba(38, 31, 49, .98),
-        rgba(17, 15, 23, .98)
-    );
+    border-color: var(--line);
+    background: var(--surface-light);
 
     transform: translateY(-5px);
-    box-shadow: 0 12px 35px rgba(0, 0, 0, .25);
+    box-shadow: var(--shadow), var(--glow);
+}
+
+.content-card:hover::before {
+    opacity: 1;
 }
 
 .content-card > span {
     margin-bottom: 12px;
+
     color: var(--lavender);
     font-size: 10px;
     letter-spacing: 2px;
@@ -446,57 +595,77 @@ a {
     margin-top: 9px;
     color: var(--muted);
     font-size: 11px;
+    font-weight: 300;
 }
 
-/* NOTICE & RANKING */
+/* =========================================
+   11. NOTICE & RANKING
+========================================= */
 
-.notice-list, .ranking-list {
+.notice-list,
+.ranking-list {
     display: flex;
     flex-direction: column;
     gap: 12px;
 }
 
 .empty-state {
-    padding: 30px 20px;
+    padding: 35px 20px;
+
     border: 1px solid var(--line-soft);
     border-radius: var(--radius);
-    background: rgba(17, 16, 23, .8);
+
+    background: rgba(17, 16, 23, .75);
     color: var(--muted);
+
     text-align: center;
     font-size: 12px;
 }
 
-/* FOOTER */
+/* =========================================
+   12. FOOTER
+========================================= */
 
 .site-footer {
-    padding: 42px 20px;
+    padding: 48px 20px;
+
     border-top: 1px solid var(--line);
-    background: rgba(5, 5, 8, .8);
+    background: rgba(5, 5, 8, .85);
+
     text-align: center;
 }
 
 .footer-logo {
+    display: inline-block;
+
     color: var(--lavender-light);
-    font-family: var(--script);
-    font-size: 35px;
+    font-size: 34px;
+    line-height: 1.3;
 }
 
 .site-footer p {
-    margin-top: 8px;
+    margin-top: 10px;
+
     color: var(--muted);
     font-size: 10px;
+    font-weight: 300;
     letter-spacing: 1px;
 }
 
-/* PROFILE PANEL */
+/* =========================================
+   13. PROFILE BACKDROP
+========================================= */
 
 .profile-backdrop {
     position: fixed;
     inset: 0;
     z-index: 1090;
+
     visibility: hidden;
     opacity: 0;
-    background: rgba(0, 0, 0, .72);
+
+    background: rgba(0, 0, 0, .75);
+
     transition: var(--transition);
 }
 
@@ -505,26 +674,41 @@ body.profile-panel-open .profile-backdrop {
     opacity: 1;
 }
 
+/* =========================================
+   14. PROFILE SIDEBAR
+========================================= */
+
 .profile-sidebar {
     position: fixed;
     top: 0;
     right: 0;
     z-index: 1100;
 
-    width: min(390px, 90vw);
+    width: min(400px, 90vw);
     height: 100dvh;
-    padding: 27px;
+
+    padding: 28px;
 
     display: flex;
     flex-direction: column;
+
     overflow-y: auto;
 
-    background: #111017;
+    background:
+        linear-gradient(
+            150deg,
+            #17141e,
+            #0d0c12
+        );
+
     border-left: 1px solid var(--line);
 
     transform: translateX(105%);
     visibility: hidden;
-    transition: transform .3s ease, visibility .3s ease;
+
+    transition:
+        transform .32s ease,
+        visibility .32s ease;
 }
 
 body.profile-panel-open .profile-sidebar {
@@ -536,21 +720,38 @@ body.profile-panel-open .profile-sidebar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 18px;
+
+    padding-bottom: 19px;
+
     border-bottom: 1px solid var(--line);
+
     color: var(--lavender-light);
 }
 
 .profile-sidebar-header button,
 .modal-close {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
+
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: var(--radius-small);
+
     background: transparent;
     color: var(--silver);
+
     font-size: 19px;
+    transition: var(--transition);
 }
+
+.profile-sidebar-header button:hover,
+.modal-close:hover {
+    background: rgba(203, 189, 221, .12);
+    color: var(--white);
+}
+
+/* =========================================
+   15. PROFILE INFORMATION
+========================================= */
 
 .profile-info {
     display: flex;
@@ -560,8 +761,10 @@ body.profile-panel-open .profile-sidebar {
 .profile-info-row {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 14px 0;
+    gap: 5px;
+
+    padding: 15px 0;
+
     border-bottom: 1px solid var(--line-soft);
 }
 
@@ -578,24 +781,28 @@ body.profile-panel-open .profile-sidebar {
 }
 
 .profile-management {
-    margin-top: 22px;
+    margin-top: 23px;
 }
 
 .profile-management button,
 .logout-button {
     width: 100%;
-    min-height: 41px;
+    min-height: 42px;
+
     border: 1px solid var(--line);
-    border-radius: 7px;
-    background: transparent;
+    border-radius: var(--radius-small);
+
+    background: rgba(203, 189, 221, .035);
     color: var(--silver);
+
     font-size: 11px;
     transition: var(--transition);
 }
 
 .profile-management button:hover,
 .logout-button:hover {
-    background: rgba(203, 189, 221, .1);
+    border-color: var(--lavender-light);
+    background: rgba(203, 189, 221, .12);
     color: var(--white);
 }
 
@@ -603,23 +810,35 @@ body.profile-panel-open .profile-sidebar {
     margin-top: auto;
 }
 
-/* NICKNAME EDITOR */
+/* =========================================
+   16. NICKNAME EDITOR
+========================================= */
 
 .nickname-editor {
     display: flex;
     flex-direction: column;
     gap: 9px;
+
     margin-top: 14px;
 }
 
 .nickname-editor button {
-    min-height: 35px;
+    min-height: 36px;
     padding: 0 12px;
+
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: var(--radius-small);
+
     background: transparent;
     color: var(--silver);
+
     font-size: 11px;
+    transition: var(--transition);
+}
+
+.nickname-editor button:hover {
+    border-color: var(--lavender-light);
+    color: var(--white);
 }
 
 .nickname-edit-actions {
@@ -632,13 +851,13 @@ body.profile-panel-open .profile-sidebar {
 }
 
 .nickname-save-button {
-    background: rgba(203, 189, 221, .12) !important;
+    background: rgba(203, 189, 221, .13) !important;
     color: var(--lavender-light) !important;
 }
 
 .nickname-edit-message {
-    font-size: 11px;
     color: var(--text);
+    font-size: 11px;
 }
 
 .nickname-edit-message[data-type="success"] {
@@ -649,7 +868,9 @@ body.profile-panel-open .profile-sidebar {
     color: #e4a9b2;
 }
 
-/* MODALS */
+/* =========================================
+   17. MODALS
+========================================= */
 
 .modal-overlay {
     position: fixed;
@@ -662,8 +883,11 @@ body.profile-panel-open .profile-sidebar {
 
     padding: 20px;
     overflow-y: auto;
-    background: rgba(0, 0, 0, .82);
-    backdrop-filter: blur(7px);
+
+    background: rgba(0, 0, 0, .84);
+
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
 }
 
 .modal-overlay.active {
@@ -674,15 +898,26 @@ body.profile-panel-open .profile-sidebar {
 .member-modal,
 .member-profile-modal {
     position: relative;
+
     width: 100%;
     max-width: 440px;
     max-height: calc(100dvh - 40px);
-    padding: 35px;
+
+    padding: 36px;
+
     overflow-y: auto;
 
-    background: var(--surface);
+    background:
+        linear-gradient(
+            145deg,
+            #191621,
+            #100f15
+        );
+
     border: 1px solid var(--line);
     border-radius: 15px;
+
+    box-shadow: 0 25px 80px rgba(0, 0, 0, .45);
 }
 
 .member-modal {
@@ -695,15 +930,20 @@ body.profile-panel-open .profile-sidebar {
     right: 15px;
 }
 
+/* =========================================
+   18. AUTH HEADING & TABS
+========================================= */
+
 .auth-heading {
-    margin-bottom: 25px;
+    margin-bottom: 26px;
     text-align: center;
 }
 
 .auth-heading h2 {
     color: var(--lavender-light);
     font-family: var(--script);
-    font-size: 45px;
+    font-size: 43px;
+    font-style: italic;
     font-weight: 400;
 }
 
@@ -716,17 +956,23 @@ body.profile-panel-open .profile-sidebar {
 .auth-tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;
+
     margin-bottom: 20px;
+
     border-bottom: 1px solid var(--line);
 }
 
 .auth-tabs button {
     padding: 12px;
+
     border: 0;
     border-bottom: 2px solid transparent;
+
     background: transparent;
     color: var(--muted);
+
     font-size: 11px;
+    transition: var(--transition);
 }
 
 .auth-tabs button.active {
@@ -734,7 +980,9 @@ body.profile-panel-open .profile-sidebar {
     color: var(--lavender-light);
 }
 
-/* FORMS */
+/* =========================================
+   19. FORMS
+========================================= */
 
 .auth-modal form {
     display: flex;
@@ -743,31 +991,46 @@ body.profile-panel-open .profile-sidebar {
 
 .auth-modal label {
     margin: 13px 0 6px;
+
     color: var(--silver);
     font-size: 11px;
 }
 
-input, select, textarea {
+input,
+select,
+textarea {
     width: 100%;
-    min-height: 42px;
-    padding: 9px 12px;
+    min-height: 43px;
+
+    padding: 10px 13px;
+
     border: 1px solid var(--line-soft);
-    border-radius: 7px;
+    border-radius: var(--radius-small);
+
     outline: none;
+
     background: #09090d;
     color: var(--white);
+
     font-size: 12px;
+
+    transition: border-color var(--transition);
 }
 
-input:focus, select:focus, textarea:focus {
+input:focus,
+select:focus,
+textarea:focus {
     border-color: var(--lavender);
+    box-shadow: 0 0 0 2px rgba(203, 189, 221, .07);
 }
 
-input::placeholder, textarea::placeholder {
+input::placeholder,
+textarea::placeholder {
     color: #746e7d;
 }
 
-.form-notice, .form-hint {
+.form-notice,
+.form-hint {
     margin-top: 7px;
     color: var(--muted);
     font-size: 10px;
@@ -776,6 +1039,7 @@ input::placeholder, textarea::placeholder {
 .form-message {
     min-height: 18px;
     margin-top: 10px;
+
     color: #e4a9b2;
     font-size: 11px;
 }
@@ -789,23 +1053,30 @@ input::placeholder, textarea::placeholder {
 }
 
 .submit-button {
-    min-height: 44px;
-    margin-top: 17px;
+    min-height: 45px;
+    margin-top: 18px;
+
     border: 1px solid var(--lavender-light);
-    border-radius: 7px;
+    border-radius: var(--radius-small);
+
     background: var(--lavender);
     color: #17131d;
+
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 1px;
+
     transition: var(--transition);
 }
 
 .submit-button:hover {
     background: var(--lavender-light);
+    box-shadow: var(--glow);
 }
 
-/* MEMBER MANAGEMENT */
+/* =========================================
+   20. MEMBER MANAGEMENT
+========================================= */
 
 .member-list {
     display: flex;
@@ -818,10 +1089,20 @@ input::placeholder, textarea::placeholder {
     align-items: center;
     justify-content: space-between;
     gap: 15px;
-    padding: 17px;
+
+    padding: 18px;
+
     border: 1px solid var(--line-soft);
     border-radius: 10px;
-    background: var(--surface);
+
+    background: rgba(17, 16, 23, .85);
+
+    transition: var(--transition);
+}
+
+.member-card:hover {
+    border-color: var(--line);
+    background: var(--surface-light);
 }
 
 .member-card-info {
@@ -838,13 +1119,16 @@ input::placeholder, textarea::placeholder {
 .member-card-info small {
     display: block;
     margin-top: 4px;
+
     color: var(--muted);
     font-size: 10px;
+
     overflow-wrap: anywhere;
 }
 
 .member-role-area {
     min-width: 125px;
+
     display: flex;
     flex-direction: column;
     gap: 7px;
@@ -856,41 +1140,58 @@ input::placeholder, textarea::placeholder {
 }
 
 .member-role-area button {
-    min-height: 34px;
+    min-height: 35px;
+
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: var(--radius-small);
+
     background: transparent;
     color: var(--silver);
+
     font-size: 10px;
+    transition: var(--transition);
 }
 
-/* PUBLIC MEMBER PROFILE */
+.member-role-area button:hover {
+    border-color: var(--lavender-light);
+    color: var(--white);
+}
+
+/* =========================================
+   21. PUBLIC MEMBER PROFILE
+========================================= */
 
 .member-profile-modal {
     max-width: 420px;
 }
 
 .member-profile-heading {
-    padding: 22px 10px;
+    padding: 24px 10px;
     margin: 20px 0;
+
     border-top: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
+
     text-align: center;
 }
 
 .member-profile-heading h3 {
     color: var(--white);
     font-size: 18px;
+    font-weight: 500;
 }
 
 .member-profile-heading span {
     display: inline-block;
     margin-top: 8px;
+
     color: var(--lavender);
     font-size: 11px;
 }
 
-/* SUPPORT */
+/* =========================================
+   22. SUPPORT BUTTON
+========================================= */
 
 .support-button {
     position: fixed;
@@ -898,24 +1199,32 @@ input::placeholder, textarea::placeholder {
     bottom: 25px;
     z-index: 900;
 
-    width: 46px;
-    height: 46px;
+    width: 47px;
+    height: 47px;
 
     border: 1px solid var(--line);
     border-radius: 50%;
-    background: #15121d;
+
+    background: rgba(21, 18, 29, .95);
     color: var(--lavender-light);
-    font-size: 20px;
+
+    font-size: 19px;
+
+    box-shadow: var(--shadow);
 
     transition: var(--transition);
 }
 
 .support-button:hover {
+    border-color: var(--lavender-light);
     background: var(--lavender);
     color: var(--black);
+    transform: translateY(-3px);
 }
 
-/* SCROLLBAR */
+/* =========================================
+   23. SCROLLBAR
+========================================= */
 
 * {
     scrollbar-width: thin;
@@ -935,11 +1244,18 @@ input::placeholder, textarea::placeholder {
     border-radius: 10px;
 }
 
-/* RESPONSIVE */
+::-webkit-scrollbar-thumb:hover {
+    background: #a99bb9;
+}
+
+/* =========================================
+   24. RESPONSIVE - TABLET
+========================================= */
 
 @media (max-width: 1000px) {
     .site-header {
         padding: 0 4%;
+        gap: 15px;
     }
 
     .main-nav {
@@ -951,6 +1267,10 @@ input::placeholder, textarea::placeholder {
     }
 }
 
+/* =========================================
+   25. RESPONSIVE - MOBILE
+========================================= */
+
 @media (max-width: 720px) {
     .site-header {
         min-height: 68px;
@@ -958,7 +1278,7 @@ input::placeholder, textarea::placeholder {
     }
 
     .logo {
-        font-size: 31px;
+        font-size: 28px;
     }
 
     .menu-toggle {
@@ -973,12 +1293,18 @@ input::placeholder, textarea::placeholder {
         top: 68px;
         left: 0;
         right: 0;
+
         display: none;
         flex-direction: column;
+        align-items: stretch;
         gap: 0;
+
         padding: 10px 20px 18px;
-        background: #0d0c12;
+
+        background: rgba(13, 12, 18, .98);
         border-bottom: 1px solid var(--line);
+
+        backdrop-filter: blur(15px);
     }
 
     .main-nav.active {
@@ -986,8 +1312,12 @@ input::placeholder, textarea::placeholder {
     }
 
     .main-nav a {
-        padding: 12px 5px;
+        padding: 13px 5px;
         border-bottom: 1px solid var(--line-soft);
+    }
+
+    .main-nav a::after {
+        display: none;
     }
 
     .header-actions {
@@ -996,29 +1326,52 @@ input::placeholder, textarea::placeholder {
     }
 
     .header-button {
-        padding: 0 9px;
+        padding: 0 10px;
         font-size: 9px;
     }
 
     .hero-section {
-        min-height: 500px;
-        padding: 80px 18px;
+        min-height: 520px;
+        padding: 85px 18px;
+    }
+
+    .hero-section::before {
+        top: 35px;
+    }
+
+    .hero-section::after {
+        bottom: 35px;
     }
 
     .hero-content h1 {
-        font-size: clamp(72px, 17vw, 105px);
+        font-size: clamp(68px, 16vw, 105px);
+    }
+
+    .hero-eyebrow {
+        font-size: 9px;
+        letter-spacing: 3px;
+    }
+
+    .hero-description {
+        font-size: 11px;
+        line-height: 2;
     }
 
     .content-section {
-        padding: 75px 22px;
+        padding: 78px 22px;
     }
 
     .section-heading h2 {
-        font-size: 44px;
+        font-size: 43px;
     }
 
     .content-grid {
         grid-template-columns: 1fr;
+        gap: 13px;
+    }
+
+    .content-card {
+        min-height: 165px;
     }
 
     .member-card {
@@ -1033,7 +1386,7 @@ input::placeholder, textarea::placeholder {
     .auth-modal,
     .member-modal,
     .member-profile-modal {
-        padding: 30px 21px;
+        padding: 32px 22px;
     }
 
     .support-button {
@@ -1042,13 +1395,17 @@ input::placeholder, textarea::placeholder {
     }
 }
 
+/* =========================================
+   26. RESPONSIVE - SMALL MOBILE
+========================================= */
+
 @media (max-width: 390px) {
     .site-header {
         padding: 0 11px;
     }
 
     .logo {
-        font-size: 27px;
+        font-size: 25px;
     }
 
     .header-button {
@@ -1057,11 +1414,34 @@ input::placeholder, textarea::placeholder {
     }
 
     .hero-content h1 {
-        font-size: 68px;
+        font-size: 62px;
+    }
+
+    .hero-eyebrow {
+        letter-spacing: 2px;
     }
 
     .content-section {
         padding-right: 17px;
         padding-left: 17px;
+    }
+
+    .section-heading h2 {
+        font-size: 39px;
+    }
+}
+
+/* =========================================
+   27. ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
     }
 }
