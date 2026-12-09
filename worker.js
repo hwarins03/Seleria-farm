@@ -45,6 +45,7 @@ function errorResponse(message, status = 400) {
 
 function normalizeRole(role) {
   const value = String(role || "USER").toUpperCase();
+
   return ROLES.includes(value) ? value : "USER";
 }
 
@@ -75,7 +76,8 @@ function checkSameOrigin(request) {
   }
 
   try {
-    return new URL(origin).origin === new URL(request.url).origin;
+    return new URL(origin).origin ===
+      new URL(request.url).origin;
   } catch {
     return false;
   }
@@ -139,15 +141,13 @@ function fromBase64(value) {
 }
 
 async function hashPassword(password) {
-  const encoder = new TextEncoder();
-
   const salt = crypto.getRandomValues(
     new Uint8Array(16)
   );
 
   const key = await crypto.subtle.importKey(
     "raw",
-    encoder.encode(password),
+    new TextEncoder().encode(password),
     "PBKDF2",
     false,
     ["deriveBits"]
@@ -174,6 +174,10 @@ async function hashPassword(password) {
 
 async function verifyPassword(password, storedHash) {
   try {
+    if (typeof storedHash !== "string") {
+      return false;
+    }
+
     const parts = storedHash.split("$");
 
     if (
@@ -255,9 +259,7 @@ function getCookie(request, name) {
   const cookieHeader =
     request.headers.get("Cookie") || "";
 
-  const cookies = cookieHeader.split(";");
-
-  for (const cookie of cookies) {
+  for (const cookie of cookieHeader.split(";")) {
     const separator = cookie.indexOf("=");
 
     if (separator === -1) continue;
@@ -340,7 +342,7 @@ function validateUsername(username) {
   return (
     length >= 1 &&
     length <= 20 &&
-    !/[\u0000-\u001F\u007F]/.test(username)
+    !/[\u0000-\u001F\u007F\s]/.test(username)
   );
 }
 
@@ -355,8 +357,6 @@ function validateNickname(nickname) {
 }
 
 function validateMinecraftGamertag(value) {
-  if (!value) return true;
-
   const length = Array.from(value).length;
 
   return (
@@ -373,6 +373,10 @@ function validateMinecraftGamertag(value) {
 
 async function registerUser(request, env) {
   try {
+    if (!requireSameOrigin(request)) {
+      return errorResponse("잘못된 요청입니다.", 403);
+    }
+
     const data = await request.json();
 
     const email = String(data.email || "")
@@ -390,6 +394,7 @@ async function registerUser(request, env) {
     ).trim();
 
     const password = String(data.password || "");
+
     const passwordConfirm =
       String(data.passwordConfirm || "");
 
@@ -419,7 +424,7 @@ async function registerUser(request, env) {
 
     if (!validateMinecraftGamertag(minecraftGamertag)) {
       return errorResponse(
-        "마인크래프트 게이머태그는 1~32자로 입력해 주세요."
+        "마인크래프트 게이머태그를 1~32자로 입력해 주세요."
       );
     }
 
@@ -438,8 +443,12 @@ async function registerUser(request, env) {
       );
     }
 
-    const existingEmail = await env.DB
-      .prepare("SELECT id FROM users WHERE email = ?")
+    const existingEmail = await env.DB.prepare(`
+      SELECT id
+      FROM users
+      WHERE email = ? COLLATE NOCASE
+      LIMIT 1
+    `)
       .bind(email)
       .first();
 
@@ -450,12 +459,12 @@ async function registerUser(request, env) {
       );
     }
 
-    const existingUsername = await env.DB
-      .prepare(`
-        SELECT id
-        FROM users
-        WHERE username = ? COLLATE NOCASE
-      `)
+    const existingUsername = await env.DB.prepare(`
+      SELECT id
+      FROM users
+      WHERE username = ? COLLATE NOCASE
+      LIMIT 1
+    `)
       .bind(username)
       .first();
 
@@ -466,12 +475,12 @@ async function registerUser(request, env) {
       );
     }
 
-    const existingNickname = await env.DB
-      .prepare(`
-        SELECT id
-        FROM users
-        WHERE nickname = ? COLLATE NOCASE
-      `)
+    const existingNickname = await env.DB.prepare(`
+      SELECT id
+      FROM users
+      WHERE nickname = ? COLLATE NOCASE
+      LIMIT 1
+    `)
       .bind(nickname)
       .first();
 
@@ -482,22 +491,20 @@ async function registerUser(request, env) {
       );
     }
 
-    if (minecraftGamertag) {
-      const existingGamertag = await env.DB
-        .prepare(`
-          SELECT id
-          FROM users
-          WHERE minecraft_gamertag = ? COLLATE NOCASE
-        `)
-        .bind(minecraftGamertag)
-        .first();
+    const existingGamertag = await env.DB.prepare(`
+      SELECT id
+      FROM users
+      WHERE minecraft_gamertag = ? COLLATE NOCASE
+      LIMIT 1
+    `)
+      .bind(minecraftGamertag)
+      .first();
 
-      if (existingGamertag) {
-        return errorResponse(
-          "이미 사용 중인 마인크래프트 게이머태그입니다.",
-          409
-        );
-      }
+    if (existingGamertag) {
+      return errorResponse(
+        "이미 사용 중인 마인크래프트 게이머태그입니다.",
+        409
+      );
     }
 
     const passwordHash = await hashPassword(password);
@@ -520,7 +527,7 @@ async function registerUser(request, env) {
         email,
         username,
         nickname,
-        minecraftGamertag || null,
+        minecraftGamertag,
         passwordHash
       )
       .run();
@@ -557,6 +564,10 @@ async function registerUser(request, env) {
 
 async function loginUser(request, env) {
   try {
+    if (!requireSameOrigin(request)) {
+      return errorResponse("잘못된 요청입니다.", 403);
+    }
+
     const data = await request.json();
 
     const username = String(data.username || "").trim();
@@ -580,6 +591,7 @@ async function loginUser(request, env) {
         password_hash
       FROM users
       WHERE username = ? COLLATE NOCASE
+      LIMIT 1
     `)
       .bind(username)
       .first();
@@ -729,6 +741,10 @@ async function getCurrentUser(request, env) {
 
   const role = normalizeRole(session.role);
 
+  const master = isMasterGM({
+    id: session.user_id
+  });
+
   return {
     id: session.user_id,
     username: session.username,
@@ -741,13 +757,8 @@ async function getCurrentUser(request, env) {
       ? getAvatarUrl(session.user_id)
       : null,
     createdAt: session.created_at,
-    isMasterGM: isMasterGM({
-      id: session.user_id
-    }),
-    canManageRoles: (
-      isMasterGM({ id: session.user_id }) ||
-      role === "GM"
-    )
+    isMasterGM: master,
+    canManageRoles: master || role === "GM"
   };
 }
 
@@ -782,6 +793,7 @@ async function checkSession(request, env) {
     );
   }
 }
+
 
 /* =========================
    LOGOUT
@@ -887,7 +899,6 @@ async function detectImageType(buffer) {
    PROFILE IMAGE UPLOAD
 ========================= */
 
-
 async function uploadProfileImage(request, env) {
   let newKey = null;
   let uploaded = false;
@@ -898,7 +909,7 @@ async function uploadProfileImage(request, env) {
       return errorResponse("잘못된 요청입니다.", 403);
     }
 
-    const user = await getCurrentUser(request, env);
+    user = await getCurrentUser(request, env);
 
     if (!user) {
       return errorResponse("로그인이 필요합니다.", 401);
@@ -931,7 +942,10 @@ async function uploadProfileImage(request, env) {
       );
     }
 
-    if (file.size <= 0 || file.size > MAX_AVATAR_SIZE) {
+    if (
+      file.size <= 0 ||
+      file.size > MAX_AVATAR_SIZE
+    ) {
       return errorResponse(
         "이미지는 2MB 이하만 업로드할 수 있습니다."
       );
@@ -946,7 +960,7 @@ async function uploadProfileImage(request, env) {
       );
     }
 
-    // 기존 이미지 경로를 먼저 보관
+    // 기존 이미지 경로 보관
     const currentAvatar = await env.DB.prepare(`
       SELECT avatar_key
       FROM users
@@ -960,7 +974,7 @@ async function uploadProfileImage(request, env) {
     newKey =
       `avatars/${user.id}/${crypto.randomUUID()}.${imageType.extension}`;
 
-    // 새 이미지를 R2에 업로드
+    // 새 이미지를 R2에 저장
     await env.PROFILE_BUCKET.put(newKey, buffer, {
       httpMetadata: {
         contentType: imageType.contentType,
@@ -970,8 +984,8 @@ async function uploadProfileImage(request, env) {
 
     uploaded = true;
 
-    // 새 이미지 경로를 DB에 저장
-    await env.DB.prepare(`
+    // DB에 새 이미지 경로 반영
+    const updateResult = await env.DB.prepare(`
       UPDATE users
       SET
         avatar_key = ?,
@@ -985,7 +999,14 @@ async function uploadProfileImage(request, env) {
       )
       .run();
 
-    // DB 저장 성공 후에만 이전 이미지 삭제
+    if (
+      updateResult.meta &&
+      updateResult.meta.changes === 0
+    ) {
+      throw new Error("User avatar update failed");
+    }
+
+    // DB 반영 성공 후 이전 이미지 삭제
     if (previousKey && previousKey !== newKey) {
       try {
         await env.PROFILE_BUCKET.delete(previousKey);
@@ -1006,8 +1027,8 @@ async function uploadProfileImage(request, env) {
   } catch (error) {
     console.error("프로필 이미지 업로드 오류:", error);
 
-    // DB 저장 실패 등으로 새 이미지가 사용되지 않을 때만 정리
-    if (newKey && uploaded) {
+    // 새 이미지가 DB에서 사용되지 않을 때만 삭제
+    if (newKey && uploaded && user) {
       try {
         const saved = await env.DB.prepare(`
           SELECT avatar_key
@@ -1030,6 +1051,88 @@ async function uploadProfileImage(request, env) {
 
     return errorResponse(
       "프로필 사진 업로드에 실패했습니다.",
+      500
+    );
+  }
+}
+
+
+/* =========================
+   PROFILE IMAGE DELETE
+========================= */
+
+async function deleteProfileImage(request, env) {
+  try {
+    if (!requireSameOrigin(request)) {
+      return errorResponse("잘못된 요청입니다.", 403);
+    }
+
+    const user = await getCurrentUser(request, env);
+
+    if (!user) {
+      return errorResponse("로그인이 필요합니다.", 401);
+    }
+
+    if (!env.PROFILE_BUCKET) {
+      return errorResponse(
+        "프로필 이미지 저장소가 설정되지 않았습니다.",
+        500
+      );
+    }
+
+    const currentAvatar = await env.DB.prepare(`
+      SELECT avatar_key
+      FROM users
+      WHERE id = ?
+    `)
+      .bind(user.id)
+      .first();
+
+    const previousKey = currentAvatar?.avatar_key || null;
+
+    if (!previousKey) {
+      return json({
+        success: true,
+        message: "삭제할 프로필 사진이 없습니다.",
+        avatarUrl: null
+      });
+    }
+
+    // 먼저 DB에서 이미지 연결 해제
+    await env.DB.prepare(`
+      UPDATE users
+      SET
+        avatar_key = NULL,
+        updated_at = ?
+      WHERE id = ?
+    `)
+      .bind(
+        new Date().toISOString(),
+        user.id
+      )
+      .run();
+
+    // DB 반영 후 R2 파일 삭제
+    try {
+      await env.PROFILE_BUCKET.delete(previousKey);
+    } catch (deleteError) {
+      console.error(
+        "프로필 이미지 파일 삭제 실패:",
+        deleteError
+      );
+    }
+
+    return json({
+      success: true,
+      message: "프로필 사진이 삭제되었습니다.",
+      avatarUrl: null
+    });
+
+  } catch (error) {
+    console.error("프로필 이미지 삭제 오류:", error);
+
+    return errorResponse(
+      "프로필 사진 삭제에 실패했습니다.",
       500
     );
   }
@@ -1081,7 +1184,8 @@ async function getProfileImage(request, env) {
 
     headers.set(
       "Content-Type",
-      object.httpMetadata?.contentType || "application/octet-stream"
+      object.httpMetadata?.contentType ||
+        "application/octet-stream"
     );
 
     headers.set(
@@ -1150,7 +1254,8 @@ async function getMemberList(request, env) {
         id: member.id,
         username: member.username,
         nickname: member.nickname || member.username,
-        minecraftGamertag: member.minecraft_gamertag || "",
+        minecraftGamertag:
+          member.minecraft_gamertag || "",
         email: member.email,
         role,
         roleName: ROLE_NAMES[role],
@@ -1236,42 +1341,24 @@ async function changeMemberRole(request, env) {
     const actorIsMaster =
       isMasterGM(actor);
 
-    /*
-      GM 권한 변경은 오직 hwarin1824만 가능
-    */
-
-    if (
-      newRole === "GM" &&
-      !actorIsMaster
-    ) {
+    // GM 권한 부여는 최초 가입 계정만 가능
+    if (newRole === "GM" && !actorIsMaster) {
       return errorResponse(
         "GM 권한은 최초 가입 계정만 부여할 수 있습니다.",
         403
       );
     }
 
-    /*
-      다른 GM은 기존 GM의 권한을 변경할 수 없음
-    */
-
-    if (
-      targetIsGM &&
-      !actorIsMaster
-    ) {
+    // 다른 GM은 기존 GM의 권한을 변경할 수 없음
+    if (targetIsGM && !actorIsMaster) {
       return errorResponse(
         "다른 GM의 권한은 변경할 수 없습니다.",
         403
       );
     }
 
-    /*
-      다른 사람은 hwarin1824의 권한을 변경할 수 없음
-    */
-
-    if (
-      targetIsMaster &&
-      !actorIsMaster
-    ) {
+    // 최초 가입 계정의 권한은 다른 사람이 변경할 수 없음
+    if (targetIsMaster && !actorIsMaster) {
       return errorResponse(
         "최초 가입 계정의 권한은 변경할 수 없습니다.",
         403
@@ -1327,6 +1414,7 @@ function testPage() {
 <title>셀레리아 메일 테스트</title>
 <style>
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
   padding: 24px 18px;
@@ -1334,6 +1422,7 @@ body {
   color: #393044;
   font-family: sans-serif;
 }
+
 main {
   max-width: 440px;
   margin: 50px auto;
@@ -1342,8 +1431,14 @@ main {
   border: 1px solid #e4d9ed;
   border-radius: 18px;
 }
+
 h2 { color: #79618f; }
-p { line-height: 1.6; color: #756c7d; }
+
+p {
+  line-height: 1.6;
+  color: #756c7d;
+}
+
 input, button {
   width: 100%;
   padding: 15px;
@@ -1351,15 +1446,22 @@ input, button {
   border-radius: 10px;
   font-size: 15px;
 }
+
 input { border: 1px solid #d8cde2; }
+
 button {
   border: 0;
   background: #88709f;
   color: white;
   font-weight: bold;
 }
+
 button:disabled { opacity: .6; }
-#result { margin-top: 18px; overflow-wrap: anywhere; }
+
+#result {
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+}
 </style>
 </head>
 <body>
@@ -1367,12 +1469,18 @@ button:disabled { opacity: .6; }
 <h2>SELERIA MAIL</h2>
 <p>셀레리아 이메일 발송 시스템 테스트</p>
 <p>받는 사람: hwarin1019@gmail.com</p>
-<input id="token" type="password"
- placeholder="테스트 보안 키 입력"
- autocomplete="off">
+
+<input
+  id="token"
+  type="password"
+  placeholder="테스트 보안 키 입력"
+  autocomplete="off"
+>
+
 <button id="send">테스트 메일 발송</button>
 <div id="result" role="status"></div>
 </main>
+
 <script>
 const button = document.getElementById("send");
 const result = document.getElementById("result");
@@ -1404,6 +1512,7 @@ button.addEventListener("click", async () => {
 
   } catch (error) {
     result.textContent = "연결 오류가 발생했습니다.";
+
   } finally {
     document.getElementById("token").value = "";
     button.disabled = false;
@@ -1430,6 +1539,7 @@ export default {
     const path = url.pathname;
     const method = request.method;
 
+    // 회원가입
     if (path === "/api/register") {
       if (method !== "POST") {
         return errorResponse("Method not allowed", 405);
@@ -1438,6 +1548,7 @@ export default {
       return registerUser(request, env);
     }
 
+    // 로그인
     if (path === "/api/login") {
       if (method !== "POST") {
         return errorResponse("Method not allowed", 405);
@@ -1446,6 +1557,7 @@ export default {
       return loginUser(request, env);
     }
 
+    // 로그인 상태
     if (path === "/api/me") {
       if (method !== "GET") {
         return errorResponse("Method not allowed", 405);
@@ -1454,6 +1566,7 @@ export default {
       return checkSession(request, env);
     }
 
+    // 로그아웃
     if (path === "/api/logout") {
       if (method !== "POST") {
         return errorResponse("Method not allowed", 405);
@@ -1462,6 +1575,7 @@ export default {
       return logoutUser(request, env);
     }
 
+    // 프로필 이미지
     if (path === "/api/profile/avatar") {
       if (method === "POST") {
         return uploadProfileImage(request, env);
@@ -1474,6 +1588,7 @@ export default {
       return errorResponse("Method not allowed", 405);
     }
 
+    // 공개 프로필 이미지
     if (path === "/api/profile-image") {
       if (method !== "GET") {
         return errorResponse("Method not allowed", 405);
@@ -1482,6 +1597,7 @@ export default {
       return getProfileImage(request, env);
     }
 
+    // 회원 목록
     if (path === "/api/admin/members") {
       if (method !== "GET") {
         return errorResponse("Method not allowed", 405);
@@ -1490,6 +1606,7 @@ export default {
       return getMemberList(request, env);
     }
 
+    // 회원 권한 변경
     if (path === "/api/admin/members/role") {
       if (method !== "POST") {
         return errorResponse("Method not allowed", 405);
@@ -1498,6 +1615,7 @@ export default {
       return changeMemberRole(request, env);
     }
 
+    // 메일 설정 확인
     if (path === "/api/mail-config-check") {
       if (method !== "GET") {
         return errorResponse("Method not allowed", 405);
@@ -1510,6 +1628,7 @@ export default {
       });
     }
 
+    // 데이터베이스 연결 확인
     if (path === "/api/health") {
       if (method !== "GET") {
         return errorResponse("Method not allowed", 405);
@@ -1537,6 +1656,7 @@ export default {
       }
     }
 
+    // 메일 테스트 페이지
     if (path === "/api/mail-test-page") {
       if (method !== "GET") {
         return new Response("Method Not Allowed", {
@@ -1547,6 +1667,7 @@ export default {
       return testPage();
     }
 
+    // 테스트 이메일 발송
     if (path === "/api/mail-test") {
       if (method !== "POST") {
         return errorResponse("Method not allowed", 405);
@@ -1565,7 +1686,9 @@ export default {
         await sendEmail(env, {
           to: "hwarin1019@gmail.com",
           subject: "[셀레리아] 이메일 발송 테스트",
-          body: "안녕하세요. 셀레리아입니다.\n\n이메일 발송 시스템 테스트가 진행되었습니다."
+          body:
+            "안녕하세요. 셀레리아입니다.\n\n" +
+            "이메일 발송 시스템 테스트가 진행되었습니다."
         });
 
         return json({
@@ -1583,6 +1706,7 @@ export default {
       }
     }
 
+    // 존재하지 않는 API
     if (
       path === "/api" ||
       path.startsWith("/api/")
@@ -1593,6 +1717,7 @@ export default {
       );
     }
 
+    // 일반 홈페이지 파일
     return env.ASSETS.fetch(request);
   }
 };
