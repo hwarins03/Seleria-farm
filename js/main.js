@@ -181,8 +181,149 @@ function closeProfilePanel() {
   $("#profileSidebar")?.setAttribute("aria-hidden", "true");
 }
 
+
+/* =========================
+   NICKNAME EDITOR
+========================= */
+
+function initializeNicknameEditor() {
+  const nicknameElement = $("#profileNickname");
+
+  if (!nicknameElement) return;
+
+  let editor = $("#nicknameEditor");
+
+  if (editor) {
+    editor.hidden = false;
+    return;
+  }
+
+  editor = document.createElement("div");
+  editor.id = "nicknameEditor";
+  editor.className = "nickname-editor";
+
+  const editButton = document.createElement("button");
+  editButton.type = "button";
+  editButton.className = "nickname-edit-button";
+  editButton.textContent = "닉네임 변경";
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.maxLength = 20;
+  input.className = "nickname-edit-input";
+  input.placeholder = "새 닉네임";
+
+  const saveButton = document.createElement("button");
+  saveButton.type = "button";
+  saveButton.className = "nickname-save-button";
+  saveButton.textContent = "저장";
+
+  const cancelButton = document.createElement("button");
+  cancelButton.type = "button";
+  cancelButton.className = "nickname-cancel-button";
+  cancelButton.textContent = "취소";
+
+  const message = document.createElement("p");
+  message.className = "nickname-edit-message";
+  message.setAttribute("role", "status");
+
+  const actions = document.createElement("div");
+  actions.className = "nickname-edit-actions";
+  actions.append(saveButton, cancelButton);
+
+  editor.append(
+    editButton,
+    input,
+    actions,
+    message
+  );
+
+  nicknameElement.insertAdjacentElement("afterend", editor);
+
+  input.hidden = true;
+  actions.hidden = true;
+  message.hidden = true;
+
+  editButton.addEventListener("click", () => {
+    input.value = currentUser?.nickname || "";
+    input.hidden = false;
+    actions.hidden = false;
+    message.hidden = true;
+    editButton.hidden = true;
+    input.focus();
+  });
+
+  cancelButton.addEventListener("click", () => {
+    input.hidden = true;
+    actions.hidden = true;
+    editButton.hidden = false;
+    message.hidden = true;
+  });
+
+  saveButton.addEventListener("click", async () => {
+    const nickname = input.value.trim();
+
+    if (!validateNickname(nickname)) {
+      message.textContent =
+        "한글 10자 또는 영문 20자 이내로 입력해 주세요. 숫자는 함께 사용할 수 있습니다.";
+      message.dataset.type = "error";
+      message.hidden = false;
+      return;
+    }
+
+    if (saveButton.disabled) return;
+
+    saveButton.disabled = true;
+    cancelButton.disabled = true;
+
+    try {
+      const data = await apiRequest("/profile/nickname", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ nickname })
+      });
+
+      currentUser.nickname = data.user.nickname;
+
+      nicknameElement.textContent = data.user.nickname;
+      $("#profileUsername").textContent = data.user.nickname;
+
+      input.hidden = true;
+      actions.hidden = true;
+      editButton.hidden = false;
+
+      message.textContent = "닉네임이 변경되었습니다.";
+      message.dataset.type = "success";
+      message.hidden = false;
+
+    } catch (error) {
+      message.textContent = error.message;
+      message.dataset.type = "error";
+      message.hidden = false;
+
+    } finally {
+      saveButton.disabled = false;
+      cancelButton.disabled = false;
+    }
+  });
+
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      saveButton.click();
+    }
+
+    if (event.key === "Escape") {
+      cancelButton.click();
+    }
+  });
+}
+
 function displayProfile(user) {
   currentUser = user;
+
+  initializeNicknameEditor();
 
   const role = user.role || "USER";
 
@@ -222,6 +363,12 @@ function displayProfile(user) {
 
 function clearProfile() {
   currentUser = null;
+
+  const nicknameEditor = $("#nicknameEditor");
+
+  if (nicknameEditor) {
+    nicknameEditor.hidden = true;
+  }
 
   $("#profileUsername").textContent = "로그인 정보";
   $("#profileNickname").textContent = "-";
