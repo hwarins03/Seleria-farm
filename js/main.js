@@ -1,920 +1,1537 @@
 
-/* =========================
+/* =========================================
    SELERIA FARM
-   MAIN JAVASCRIPT
-========================= */
-
-const API = "/api";
-
-const ROLES = ["GM", "MANAGER", "GUIDE", "USER"];
-
-const ROLE_NAMES = {
-  GM: "관리자",
-  MANAGER: "매니저",
-  GUIDE: "가이드",
-  USER: "일반 회원"
-};
-
-let currentUser = null;
-
+   BLACK · LAVENDER SILVER · WHITE
+   ELEGANT MINIMAL DESIGN
+========================================= */
 
 /* =========================
-   DOM HELPERS
+   01. FONT & ROOT
 ========================= */
 
-const $ = (selector) => document.querySelector(selector);
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap');
 
-function showMessage(element, message, type = "error") {
-  if (!element) return;
+:root {
+    color-scheme: dark;
 
-  element.textContent = message;
-  element.dataset.type = type;
+    --black: #08080b;
+    --black-soft: #0e0d12;
+    --black-card: #121118;
+    --black-hover: #191720;
+
+    --white: #f8f7fb;
+    --white-soft: #e5e2eb;
+
+    --lavender: #c7b9dc;
+    --lavender-light: #ded5eb;
+    --lavender-dark: #9484aa;
+
+    --silver: #c7c3d0;
+    --silver-soft: #918b9d;
+
+    --text-main: #f5f3f8;
+    --text-sub: #b9b4c2;
+    --text-muted: #827c8c;
+
+    --border: rgba(199, 185, 220, 0.35);
+    --border-strong: rgba(199, 185, 220, 0.65);
+
+    --shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
+
+    --radius-small: 8px;
+    --radius-medium: 14px;
+    --radius-large: 20px;
+
+    --transition: 0.25s ease;
 }
-
-async function apiRequest(path, options = {}) {
-  const response = await fetch(`${API}${path}`, {
-    credentials: "same-origin",
-    ...options,
-    headers: {
-      ...(options.headers || {})
-    }
-  });
-
-  let data;
-
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error("서버 응답을 확인할 수 없습니다.");
-  }
-
-  if (!response.ok || data.success === false) {
-    throw new Error(
-      data.error || "요청 처리 중 오류가 발생했습니다."
-    );
-  }
-
-  return data;
-}
-
-function formatDate(value) {
-  if (!value) return "-";
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "-";
-  }
-
-  return date.toLocaleDateString("ko-KR");
-}
-
 
 /* =========================
-   THEME
+   02. RESET
 ========================= */
 
-function initializeTheme() {
-  const savedTheme = localStorage.getItem("seleria-theme");
-  const theme = savedTheme === "light" ? "light" : "dark";
-
-  document.body.dataset.theme = theme;
-
-  const button = $("#themeButton");
-
-  if (button) {
-    button.textContent = theme === "light" ? "☾" : "☼";
-  }
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
 }
 
-function toggleTheme() {
-  const nextTheme =
-    document.body.dataset.theme === "light"
-      ? "dark"
-      : "light";
-
-  document.body.dataset.theme = nextTheme;
-  localStorage.setItem("seleria-theme", nextTheme);
-
-  const button = $("#themeButton");
-
-  if (button) {
-    button.textContent = nextTheme === "light" ? "☾" : "☼";
-  }
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 90px;
 }
 
+body {
+    min-width: 320px;
+    min-height: 100vh;
+
+    background: var(--black);
+    color: var(--text-main);
+
+    font-family:
+        'Noto Sans KR',
+        sans-serif;
+
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.7;
+
+    overflow-x: hidden;
+}
+
+body,
+button,
+input,
+textarea,
+select {
+    font-family:
+        'Noto Sans KR',
+        sans-serif;
+}
+
+button,
+input,
+textarea,
+select {
+    font-size: inherit;
+}
+
+button {
+    color: inherit;
+    cursor: pointer;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+    outline: none;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+::selection {
+    background: rgba(199, 185, 220, 0.35);
+    color: #ffffff;
+}
 
 /* =========================
-   MOBILE NAVIGATION
+   03. BODY BACKGROUND
 ========================= */
 
-function initializeNavigation() {
-  const toggle = $("#menuToggle");
-  const nav = $("#mainNav");
-
-  toggle?.addEventListener("click", () => {
-    nav?.classList.toggle("active");
-  });
-
-  nav?.querySelectorAll("a").forEach(link => {
-    link.addEventListener("click", () => {
-      nav.classList.remove("active");
-    });
-  });
+body {
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgba(115, 99, 139, 0.09),
+            transparent 42%
+        ),
+        var(--black);
 }
 
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+
+    pointer-events: none;
+
+    background:
+        radial-gradient(
+            circle at 10% 30%,
+            rgba(160, 143, 184, 0.035),
+            transparent 28%
+        ),
+        radial-gradient(
+            circle at 90% 75%,
+            rgba(160, 143, 184, 0.025),
+            transparent 30%
+        );
+}
 
 /* =========================
-   AUTH MODAL
+   04. HEADER
 ========================= */
 
-function openAuthModal(view = "login") {
-  $("#authModal")?.classList.add("active");
-  $("#authModal")?.setAttribute("aria-hidden", "false");
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
 
-  switchAuthView(view);
+    width: 100%;
+    min-height: 76px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 7%;
+
+    background: rgba(8, 8, 11, 0.94);
+    border-bottom: 1px solid var(--border);
+
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
 }
 
-function closeAuthModal() {
-  $("#authModal")?.classList.remove("active");
-  $("#authModal")?.setAttribute("aria-hidden", "true");
+.logo {
+    flex-shrink: 0;
+
+    color: var(--white);
+    font-family: 'Playfair Display', serif;
+
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 3px;
+
+    transition: var(--transition);
 }
 
-function switchAuthView(view) {
-  const isLogin = view === "login";
-
-  const loginForm = $("#loginForm");
-  const registerForm = $("#registerForm");
-
-  if (loginForm) loginForm.hidden = !isLogin;
-  if (registerForm) registerForm.hidden = isLogin;
-
-  $("#showLoginTab")?.classList.toggle("active", isLogin);
-  $("#showRegisterTab")?.classList.toggle("active", !isLogin);
-
-  if ($("#authTitle")) {
-    $("#authTitle").textContent = isLogin ? "LOGIN" : "REGISTER";
-  }
-
-  if ($("#authDescription")) {
-    $("#authDescription").textContent = isLogin
-      ? "셀레리아팜에 오신 것을 환영합니다."
-      : "셀레리아팜의 회원이 되어 보세요.";
-  }
-
-  showMessage($("#loginMessage"), "");
-  showMessage($("#registerMessage"), "");
+.logo:hover {
+    color: var(--lavender-light);
 }
 
+.main-nav {
+    display: flex;
+    align-items: center;
+    gap: 34px;
+}
+
+.main-nav a {
+    position: relative;
+
+    color: var(--text-sub);
+
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1.8px;
+
+    transition: var(--transition);
+}
+
+.main-nav a::after {
+    content: "";
+    position: absolute;
+
+    left: 0;
+    bottom: -8px;
+
+    width: 0;
+    height: 1px;
+
+    background: var(--lavender);
+    transition: width var(--transition);
+}
+
+.main-nav a:hover {
+    color: var(--white);
+}
+
+.main-nav a:hover::after {
+    width: 100%;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.header-button,
+.icon-button {
+    min-height: 36px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+
+    background: transparent;
+    color: var(--silver);
+
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+
+    transition: var(--transition);
+}
+
+.header-button {
+    padding: 0 16px;
+}
+
+.icon-button {
+    width: 36px;
+    font-size: 16px;
+}
+
+.header-button:hover,
+.icon-button:hover {
+    background: rgba(199, 185, 220, 0.1);
+    border-color: var(--lavender);
+    color: var(--white);
+}
+
+.menu-toggle {
+    display: none;
+
+    width: 38px;
+    height: 38px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+
+    background: transparent;
+    color: var(--lavender-light);
+
+    font-size: 20px;
+}
 
 /* =========================
-   PROFILE PANEL
+   05. HERO
 ========================= */
 
-function openProfilePanel() {
-  document.body.classList.add("profile-panel-open");
-  $("#profileSidebar")?.setAttribute("aria-hidden", "false");
-}
-
-function closeProfilePanel() {
-  document.body.classList.remove("profile-panel-open");
-  $("#profileSidebar")?.setAttribute("aria-hidden", "true");
-}
-
-
-/* =========================
-   NICKNAME EDITOR
-========================= */
-
-function initializeNicknameEditor() {
-  const nicknameElement = $("#profileNickname");
-
-  if (!nicknameElement) return;
-
-  let editor = $("#nicknameEditor");
-
-  if (editor) {
-    editor.hidden = false;
-    return;
-  }
-
-  editor = document.createElement("div");
-  editor.id = "nicknameEditor";
-  editor.className = "nickname-editor";
-
-  const editButton = document.createElement("button");
-  editButton.type = "button";
-  editButton.className = "nickname-edit-button";
-  editButton.textContent = "닉네임 변경";
-
-  const input = document.createElement("input");
-  input.type = "text";
-  input.maxLength = 20;
-  input.className = "nickname-edit-input";
-  input.placeholder = "새 닉네임";
-
-  const saveButton = document.createElement("button");
-  saveButton.type = "button";
-  saveButton.className = "nickname-save-button";
-  saveButton.textContent = "저장";
-
-  const cancelButton = document.createElement("button");
-  cancelButton.type = "button";
-  cancelButton.className = "nickname-cancel-button";
-  cancelButton.textContent = "취소";
-
-  const message = document.createElement("p");
-  message.className = "nickname-edit-message";
-  message.setAttribute("role", "status");
-
-  const actions = document.createElement("div");
-  actions.className = "nickname-edit-actions";
-  actions.append(saveButton, cancelButton);
-
-  editor.append(
-    editButton,
-    input,
-    actions,
-    message
-  );
-
-  nicknameElement.insertAdjacentElement("afterend", editor);
-
-  input.hidden = true;
-  actions.hidden = true;
-  message.hidden = true;
-
-  editButton.addEventListener("click", () => {
-    input.value = currentUser?.nickname || "";
-    input.hidden = false;
-    actions.hidden = false;
-    message.hidden = true;
-    editButton.hidden = true;
-    input.focus();
-  });
-
-  cancelButton.addEventListener("click", () => {
-    input.hidden = true;
-    actions.hidden = true;
-    editButton.hidden = false;
-    message.hidden = true;
-  });
-
-  saveButton.addEventListener("click", async () => {
-    const nickname = input.value.trim();
-
-    if (!validateNickname(nickname)) {
-      message.textContent =
-        "한글 10자 또는 영문 20자 이내로 입력해 주세요. 숫자는 함께 사용할 수 있습니다.";
-      message.dataset.type = "error";
-      message.hidden = false;
-      return;
-    }
-
-    if (saveButton.disabled) return;
-
-    saveButton.disabled = true;
-    cancelButton.disabled = true;
-
-    try {
-      const data = await apiRequest("/profile/nickname", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ nickname })
-      });
-
-      currentUser.nickname = data.user.nickname;
-
-      nicknameElement.textContent = data.user.nickname;
-      $("#profileUsername").textContent = data.user.nickname;
-
-      input.hidden = true;
-      actions.hidden = true;
-      editButton.hidden = false;
-
-      message.textContent = "닉네임이 변경되었습니다.";
-      message.dataset.type = "success";
-      message.hidden = false;
-
-    } catch (error) {
-      message.textContent = error.message;
-      message.dataset.type = "error";
-      message.hidden = false;
-
-    } finally {
-      saveButton.disabled = false;
-      cancelButton.disabled = false;
-    }
-  });
-
-  input.addEventListener("keydown", event => {
-    if (event.key === "Enter") {
-      saveButton.click();
-    }
-
-    if (event.key === "Escape") {
-      cancelButton.click();
-    }
-  });
-}
-
-function displayProfile(user) {
-  currentUser = user;
-
-  initializeNicknameEditor();
-
-  const role = user.role || "USER";
-
-  $("#profileUsername").textContent =
-    user.nickname || user.username || "회원";
-
-  $("#profileNickname").textContent =
-    user.nickname || "-";
-
-  $("#profileUsernameInfo").textContent =
-    user.username || "-";
-
-  $("#profileEmail").textContent =
-    user.email || "-";
-
-  $("#profileJoined").textContent =
-    formatDate(user.createdAt);
-
-  $("#profileRank").textContent = role;
-
-  $("#profileRoleName").textContent =
-    user.isMasterGM
-      ? "관리자 · 마스터 GM"
-      : user.roleName || ROLE_NAMES[role] || "일반 회원";
-
-  $("#loginButton").textContent = "MY PROFILE";
-
-  if ($("#profileButton")) {
-    $("#profileButton").hidden = false;
-  }
-
-  $("#adminButton").hidden = !user.canManageRoles;
-  $("#profileManagement").hidden = !user.canManageRoles;
-
-  document.body.classList.add("member-logged-in");
-}
-
-function clearProfile() {
-  currentUser = null;
-
-  const nicknameEditor = $("#nicknameEditor");
-
-  if (nicknameEditor) {
-    nicknameEditor.hidden = true;
-  }
-
-  $("#profileUsername").textContent = "로그인 정보";
-  $("#profileNickname").textContent = "-";
-  $("#profileUsernameInfo").textContent = "-";
-  $("#profileEmail").textContent = "-";
-  $("#profileJoined").textContent = "-";
-  $("#profileRank").textContent = "USER";
-  $("#profileRoleName").textContent = "일반 회원";
-
-  $("#loginButton").textContent = "LOGIN";
-
-  if ($("#profileButton")) {
-    $("#profileButton").hidden = true;
-  }
-
-  $("#adminButton").hidden = true;
-  $("#profileManagement").hidden = true;
-
-  document.body.classList.remove("member-logged-in");
-  closeProfilePanel();
-}
-
-
-/* =========================
-   SESSION CHECK
-========================= */
-
-async function checkLoginStatus() {
-  try {
-    const data = await apiRequest("/me");
-
-    if (data.loggedIn && data.user) {
-      displayProfile(data.user);
-    } else {
-      clearProfile();
-    }
-  } catch (error) {
-    console.error("로그인 상태 확인 오류:", error);
-    clearProfile();
-  }
-}
-
-
-/* =========================
-   LOGIN
-========================= */
-
-async function handleLogin(event) {
-  event.preventDefault();
-
-  const username = $("#loginUsername").value.trim();
-  const password = $("#loginPassword").value;
-
-  const button = $("#loginForm button[type='submit']");
-
-  button.disabled = true;
-
-  showMessage(
-    $("#loginMessage"),
-    "로그인 중입니다...",
-    "info"
-  );
-
-  try {
-    await apiRequest("/login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        username,
-        password
-      })
-    });
-
-    $("#loginForm").reset();
-
-    closeAuthModal();
-
-    await checkLoginStatus();
-
-    openProfilePanel();
-
-  } catch (error) {
-    showMessage($("#loginMessage"), error.message);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-
-/* =========================
-   REGISTER VALIDATION
-========================= */
-
-function validateNickname(nickname) {
-  return (
-    /^[가-힣0-9]{1,10}$/.test(nickname) ||
-    /^[A-Za-z0-9]{1,20}$/.test(nickname)
-  );
-}
-
-
-/* =========================
-   REGISTER
-========================= */
-
-async function handleRegister(event) {
-  event.preventDefault();
-
-  const email = $("#registerEmail").value.trim();
-  const username = $("#registerUsername").value.trim();
-  const nickname = $("#registerNickname").value.trim();
-
-  const password = $("#registerPassword").value;
-  const passwordConfirm =
-    $("#registerPasswordConfirm").value;
-
-  const button = $("#registerForm button[type='submit']");
-
-  if (!validateNickname(nickname)) {
-    showMessage(
-      $("#registerMessage"),
-      "닉네임은 한글 10자 또는 영문 20자 이내로 입력해 주세요. 숫자를 함께 사용할 수 있으며 한글과 영문은 혼합할 수 없습니다."
-    );
-    return;
-  }
-
-  if (password.length < 8 || password.length > 128) {
-    showMessage(
-      $("#registerMessage"),
-      "비밀번호는 8~128자로 입력해 주세요."
-    );
-    return;
-  }
-
-  if (password !== passwordConfirm) {
-    showMessage(
-      $("#registerMessage"),
-      "비밀번호가 일치하지 않습니다."
-    );
-    return;
-  }
-
-  button.disabled = true;
-
-  showMessage(
-    $("#registerMessage"),
-    "회원가입을 진행하고 있습니다...",
-    "info"
-  );
-
-  try {
-    const data = await apiRequest("/register", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        email,
-        username,
-        nickname,
-        password,
-        passwordConfirm
-      })
-    });
-
-    $("#registerForm").reset();
-
-    switchAuthView("login");
-
-    showMessage(
-      $("#loginMessage"),
-      data.message || "회원가입이 완료되었습니다. 로그인해 주세요.",
-      "success"
-    );
-
-  } catch (error) {
-    showMessage($("#registerMessage"), error.message);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-
-/* =========================
-   LOGOUT
-========================= */
-
-async function handleLogout() {
-  try {
-    await apiRequest("/logout", {
-      method: "POST"
-    });
-
-    clearProfile();
-
-    closeProfilePanel();
-
-  } catch (error) {
-    alert(error.message);
-  }
-}
-
-
-/* =========================
-   MEMBER MANAGEMENT
-========================= */
-
-function openMemberModal() {
-  $("#memberModal")?.classList.add("active");
-  $("#memberModal")?.setAttribute("aria-hidden", "false");
-
-  loadMembers();
-}
-
-function closeMemberModal() {
-  $("#memberModal")?.classList.remove("active");
-  $("#memberModal")?.setAttribute("aria-hidden", "true");
-}
-
-function createMemberElement(member) {
-  const article = document.createElement("article");
-  article.className = "member-card";
-
-  const information = document.createElement("div");
-  information.className = "member-card-info";
-
-  const name = document.createElement("strong");
-  name.textContent = member.nickname || member.username;
-
-  const details = document.createElement("p");
-  details.textContent =
-    `${member.username} · ${member.email}`;
-
-  const date = document.createElement("small");
-  date.textContent =
-    `가입일: ${formatDate(member.createdAt)}`;
-
-  information.append(name, details, date);
-
-  const roleArea = document.createElement("div");
-  roleArea.className = "member-role-area";
-
-  const roleLabel = document.createElement("span");
-
-  roleLabel.textContent = member.isMasterGM
-    ? "관리자 · 마스터 GM"
-    : member.roleName || ROLE_NAMES[member.role] || member.role;
-
-  roleArea.append(roleLabel);
-
-  const isCurrentMaster = currentUser?.isMasterGM === true;
-  const isTargetMaster = member.isMasterGM === true;
-  const targetIsGM = member.role === "GM";
-
-  const canEditTarget =
-    currentUser?.canManageRoles &&
-    !isTargetMaster &&
-    (isCurrentMaster || !targetIsGM);
-
-  if (canEditTarget) {
-    const select = document.createElement("select");
-
-    const availableRoles = isCurrentMaster
-      ? ROLES
-      : ["MANAGER", "GUIDE", "USER"];
-
-    availableRoles.forEach(role => {
-      const option = document.createElement("option");
-
-      option.value = role;
-      option.textContent = ROLE_NAMES[role];
-      option.selected = member.role === role;
-
-      select.append(option);
-    });
-
-    const saveButton = document.createElement("button");
-    saveButton.type = "button";
-    saveButton.textContent = "권한 변경";
-
-    saveButton.addEventListener("click", async () => {
-      const newRole = select.value;
-
-      if (newRole === member.role) return;
-
-      const confirmed = confirm(
-        `${member.nickname || member.username} 회원의 권한을 ${ROLE_NAMES[newRole]}(으)로 변경할까요?`
-      );
-
-      if (!confirmed) return;
-
-      saveButton.disabled = true;
-
-      try {
-        await apiRequest("/admin/members/role", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            userId: member.id,
-            role: newRole
-          })
-        });
-
-        showMessage(
-          $("#memberMessage"),
-          "회원 권한이 변경되었습니다.",
-          "success"
+.hero-section {
+    position: relative;
+
+    min-height: 590px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 100px 24px;
+
+    overflow: hidden;
+
+    text-align: center;
+
+    background:
+        radial-gradient(
+            ellipse at center,
+            rgba(129, 111, 158, 0.12),
+            transparent 58%
+        ),
+        linear-gradient(
+            180deg,
+            #0d0c12,
+            #08080b
         );
 
-        await loadMembers();
-        await checkLoginStatus();
-
-      } catch (error) {
-        showMessage($("#memberMessage"), error.message);
-      } finally {
-        saveButton.disabled = false;
-      }
-    });
-
-    roleArea.append(select, saveButton);
-  }
-
-  article.append(information, roleArea);
-
-  return article;
+    border-bottom: 1px solid var(--border);
 }
 
-async function loadMembers() {
-  const list = $("#memberList");
+.hero-content {
+    position: relative;
+    z-index: 1;
 
-  if (!list) return;
-
-  list.replaceChildren();
-
-  const loading = document.createElement("p");
-  loading.textContent = "회원 정보를 불러오는 중입니다.";
-
-  list.append(loading);
-
-  try {
-    const data = await apiRequest("/admin/members");
-
-    list.replaceChildren();
-
-    if (!data.members?.length) {
-      const empty = document.createElement("p");
-      empty.textContent = "등록된 회원이 없습니다.";
-
-      list.append(empty);
-      return;
-    }
-
-    data.members.forEach(member => {
-      list.append(createMemberElement(member));
-    });
-
-  } catch (error) {
-    list.replaceChildren();
-
-    const message = document.createElement("p");
-    message.textContent = error.message;
-
-    list.append(message);
-  }
+    width: 100%;
+    max-width: 850px;
 }
 
+.hero-eyebrow {
+    margin-bottom: 22px;
+
+    color: var(--lavender);
+
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 5px;
+}
+
+.hero-content h1 {
+    color: var(--white);
+
+    font-family: 'Playfair Display', serif;
+
+    font-size: clamp(38px, 7vw, 76px);
+    font-weight: 500;
+    letter-spacing: 5px;
+    line-height: 1.2;
+}
+
+.hero-description {
+    margin-top: 25px;
+
+    color: var(--text-sub);
+
+    font-size: 14px;
+    font-weight: 300;
+    letter-spacing: 1.5px;
+}
+
+.hero-button {
+    min-width: 150px;
+    min-height: 44px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    margin-top: 42px;
+    padding: 0 26px;
+
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-small);
+
+    background: rgba(199, 185, 220, 0.08);
+    color: var(--lavender-light);
+
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2px;
+
+    transition: var(--transition);
+}
+
+.hero-button:hover {
+    background: var(--lavender);
+    border-color: var(--lavender-light);
+    color: var(--black);
+
+    transform: translateY(-2px);
+}
 
 /* =========================
-   PUBLIC MEMBER PROFILE
+   06. CONTENT SECTIONS
 ========================= */
 
-async function openPublicMemberProfile(userId) {
-  try {
-    const data = await apiRequest(
-      `/members/${encodeURIComponent(userId)}`
-    );
+.content-section {
+    width: 100%;
+    max-width: 1200px;
 
-    const member = data.member;
+    margin: 0 auto;
+    padding: 105px 40px;
 
-    $("#memberProfileNickname").textContent =
-      member.nickname || member.username || "회원";
-
-    $("#memberProfileRole").textContent =
-      member.roleName || ROLE_NAMES[member.role] || "일반 회원";
-
-    $("#memberProfileUsername").textContent =
-      member.username || "-";
-
-    $("#memberProfileJoined").textContent =
-      formatDate(member.createdAt);
-
-    $("#memberProfileRoleName").textContent =
-      member.isMasterGM
-        ? "관리자 · 마스터 GM"
-        : member.roleName || ROLE_NAMES[member.role] || "일반 회원";
-
-    $("#memberProfileModal")?.classList.add("active");
-    $("#memberProfileModal")?.setAttribute("aria-hidden", "false");
-
-  } catch (error) {
-    alert(error.message);
-  }
+    color: var(--text-main);
 }
 
-function closePublicMemberProfile() {
-  $("#memberProfileModal")?.classList.remove("active");
-  $("#memberProfileModal")?.setAttribute("aria-hidden", "true");
+.section-heading {
+    margin-bottom: 48px;
+    text-align: center;
 }
 
+.section-heading > span {
+    display: block;
+
+    margin-bottom: 12px;
+
+    color: var(--lavender);
+
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 3px;
+}
+
+.section-heading h2 {
+    color: var(--white);
+
+    font-family: 'Playfair Display', serif;
+
+    font-size: 32px;
+    font-weight: 500;
+    letter-spacing: 2px;
+}
+
+.section-heading p {
+    margin-top: 14px;
+
+    color: var(--text-muted);
+
+    font-size: 13px;
+    font-weight: 300;
+}
 
 /* =========================
-   SUPPORT BUTTON
+   07. ABOUT
 ========================= */
 
-function initializeSupportButton() {
-  $("#supportButton")?.addEventListener("click", () => {
-    alert("고객센터 기능은 다음 단계에서 연결할 예정입니다.");
-  });
+.about-content {
+    max-width: 760px;
+
+    margin: 0 auto;
+    padding: 35px 30px;
+
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+
+    text-align: center;
 }
 
+.about-content p {
+    color: var(--text-sub);
 
-/* =========================
-   EVENT INITIALIZATION
-========================= */
-
-function initializeEvents() {
-  $("#themeButton")?.addEventListener(
-    "click",
-    toggleTheme
-  );
-
-  $("#loginButton")?.addEventListener("click", () => {
-    if (currentUser) {
-      openProfilePanel();
-    } else {
-      openAuthModal("login");
-    }
-  });
-
-  $("#profileButton")?.addEventListener(
-    "click",
-    openProfilePanel
-  );
-
-  $("#adminButton")?.addEventListener(
-    "click",
-    openMemberModal
-  );
-
-  $("#closeProfileButton")?.addEventListener(
-    "click",
-    closeProfilePanel
-  );
-
-  $("#profileBackdrop")?.addEventListener(
-    "click",
-    closeProfilePanel
-  );
-
-  $("#closeAuthModal")?.addEventListener(
-    "click",
-    closeAuthModal
-  );
-
-  $("#closeMemberModal")?.addEventListener(
-    "click",
-    closeMemberModal
-  );
-
-  $("#closeMemberProfileModal")?.addEventListener(
-    "click",
-    closePublicMemberProfile
-  );
-
-  $("#showLoginTab")?.addEventListener(
-    "click",
-    () => switchAuthView("login")
-  );
-
-  $("#showRegisterTab")?.addEventListener(
-    "click",
-    () => switchAuthView("register")
-  );
-
-  $("#loginForm")?.addEventListener(
-    "submit",
-    handleLogin
-  );
-
-  $("#registerForm")?.addEventListener(
-    "submit",
-    handleRegister
-  );
-
-  $("#logoutButton")?.addEventListener(
-    "click",
-    handleLogout
-  );
-
-  $("#openMemberManagement")?.addEventListener(
-    "click",
-    openMemberModal
-  );
-
-  $("#memberModal")?.addEventListener("click", event => {
-    if (event.target.id === "memberModal") {
-      closeMemberModal();
-    }
-  });
-
-  $("#authModal")?.addEventListener("click", event => {
-    if (event.target.id === "authModal") {
-      closeAuthModal();
-    }
-  });
-
-  $("#memberProfileModal")?.addEventListener("click", event => {
-    if (event.target.id === "memberProfileModal") {
-      closePublicMemberProfile();
-    }
-  });
-
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape") {
-      closeAuthModal();
-      closeMemberModal();
-      closePublicMemberProfile();
-      closeProfilePanel();
-    }
-  });
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 2.2;
 }
 
-
 /* =========================
-   INITIALIZATION
+   08. CONTENT CARDS
 ========================= */
 
-document.addEventListener("DOMContentLoaded", async () => {
-  initializeTheme();
-  initializeNavigation();
-  initializeEvents();
-  initializeSupportButton();
+.content-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
 
-  await checkLoginStatus();
-});
+.content-card {
+    min-height: 185px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    padding: 28px;
+
+    background: var(--black-card);
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-medium);
+
+    transition:
+        border-color var(--transition),
+        background var(--transition),
+        transform var(--transition);
+}
+
+.content-card:hover {
+    background: var(--black-hover);
+    border-color: var(--border-strong);
+
+    transform: translateY(-4px);
+}
+
+.content-card > span {
+    margin-bottom: 15px;
+
+    color: var(--lavender-dark);
+
+    font-family: 'Playfair Display', serif;
+    font-size: 13px;
+    letter-spacing: 2px;
+}
+
+.content-card h3 {
+    color: var(--white);
+
+    font-family: 'Playfair Display', serif;
+
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+}
+
+.content-card p {
+    margin-top: 10px;
+
+    color: var(--text-muted);
+
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+/* =========================
+   09. NOTICE & RANKING
+========================= */
+
+.notice-list,
+.ranking-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.empty-state {
+    padding: 35px 20px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-medium);
+
+    background: var(--black-card);
+
+    color: var(--text-muted);
+
+    font-size: 13px;
+    text-align: center;
+}
+
+/* =========================
+   10. FOOTER
+========================= */
+
+.site-footer {
+    padding: 45px 20px;
+
+    border-top: 1px solid var(--border);
+
+    background: #07070a;
+
+    text-align: center;
+}
+
+.footer-logo {
+    color: var(--lavender-light);
+
+    font-family: 'Playfair Display', serif;
+
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: 3px;
+}
+
+.site-footer p {
+    margin-top: 12px;
+
+    color: var(--text-muted);
+
+    font-size: 9px;
+    letter-spacing: 1.5px;
+}
+
+/* =========================
+   11. PROFILE BACKDROP
+========================= */
+
+.profile-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1090;
+
+    visibility: hidden;
+    opacity: 0;
+
+    background: rgba(0, 0, 0, 0.7);
+
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+
+    transition:
+        opacity var(--transition),
+        visibility var(--transition);
+}
+
+body.profile-panel-open .profile-backdrop {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* =========================
+   12. PROFILE SIDEBAR
+========================= */
+
+.profile-sidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 1100;
+
+    width: min(390px, 90vw);
+    height: 100dvh;
+
+    display: flex;
+    flex-direction: column;
+
+    padding: 28px;
+
+    overflow-y: auto;
+
+    background: #111017;
+
+    border-left: 1px solid var(--border-strong);
+
+    box-shadow: var(--shadow);
+
+    transform: translateX(105%);
+    visibility: hidden;
+
+    transition:
+        transform 0.35s ease,
+        visibility 0.35s ease;
+}
+
+body.profile-panel-open .profile-sidebar {
+    transform: translateX(0);
+    visibility: visible;
+}
+
+.profile-sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding-bottom: 20px;
+
+    border-bottom: 1px solid var(--border);
+
+    color: var(--lavender-light);
+
+    font-family: 'Playfair Display', serif;
+    font-size: 15px;
+    letter-spacing: 2px;
+}
+
+.profile-sidebar-header button {
+    width: 32px;
+    height: 32px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+
+    background: transparent;
+    color: var(--silver);
+
+    font-size: 21px;
+
+    transition: var(--transition);
+}
+
+.profile-sidebar-header button:hover {
+    border-color: var(--lavender);
+    color: var(--white);
+}
+
+.profile-user-heading {
+    padding: 28px 0 24px;
+}
+
+.profile-user-heading h2 {
+    color: var(--white);
+
+    font-size: 21px;
+    font-weight: 500;
+}
+
+.profile-user-heading > span {
+    display: inline-block;
+
+    margin-top: 10px;
+    padding: 4px 11px;
+
+    border: 1px solid var(--border);
+    border-radius: 4px;
+
+    color: var(--lavender);
+
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.profile-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.profile-info-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    padding: 15px 0;
+
+    border-bottom: 1px solid rgba(199, 185, 220, 0.16);
+}
+
+.profile-info-row > span {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.profile-info-row strong {
+    color: var(--white-soft);
+    font-size: 13px;
+    font-weight: 500;
+
+    overflow-wrap: anywhere;
+}
+
+.profile-management {
+    margin-top: 24px;
+}
+
+.profile-management button,
+.logout-button {
+    width: 100%;
+    min-height: 42px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+
+    background: transparent;
+    color: var(--silver);
+
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+
+    transition: var(--transition);
+}
+
+.profile-management button:hover,
+.logout-button:hover {
+    border-color: var(--lavender);
+    background: rgba(199, 185, 220, 0.09);
+    color: var(--white);
+}
+
+.logout-button {
+    margin-top: auto;
+    flex-shrink: 0;
+    margin-top: 30px;
+}
+
+/* =========================
+   13. NICKNAME EDITOR
+========================= */
+
+.nickname-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    margin-top: 15px;
+}
+
+.nickname-editor button {
+    min-height: 35px;
+
+    padding: 0 13px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+
+    background: transparent;
+    color: var(--silver);
+
+    font-size: 11px;
+
+    transition: var(--transition);
+}
+
+.nickname-editor button:hover {
+    border-color: var(--lavender);
+    color: var(--white);
+}
+
+.nickname-edit-input {
+    width: 100%;
+    min-height: 40px;
+}
+
+.nickname-edit-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.nickname-edit-actions button {
+    flex: 1;
+}
+
+.nickname-save-button {
+    background: rgba(199, 185, 220, 0.12) !important;
+    border-color: var(--lavender) !important;
+    color: var(--lavender-light) !important;
+}
+
+.nickname-edit-message {
+    color: var(--text-sub);
+    font-size: 11px;
+}
+
+.nickname-edit-message[data-type="success"] {
+    color: #b8d8c2;
+}
+
+.nickname-edit-message[data-type="error"] {
+    color: #e4a9b2;
+}
+
+/* =========================
+   14. MODAL OVERLAY
+========================= */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+
+    overflow-y: auto;
+
+    background: rgba(0, 0, 0, 0.82);
+
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+/* =========================
+   15. AUTH MODAL
+========================= */
+
+.auth-modal,
+.member-modal,
+.member-profile-modal {
+    position: relative;
+
+    width: 100%;
+    max-width: 440px;
+    max-height: calc(100dvh - 40px);
+
+    padding: 38px;
+
+    overflow-y: auto;
+
+    background: #121118;
+
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-large);
+
+    box-shadow: var(--shadow);
+}
+
+.modal-close {
+    position: absolute;
+    top: 17px;
+    right: 17px;
+
+    width: 32px;
+    height: 32px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+
+    background: transparent;
+    color: var(--silver);
+
+    font-size: 20px;
+
+    transition: var(--transition);
+}
+
+.modal-close:hover {
+    border-color: var(--lavender);
+    color: var(--white);
+}
+
+/* =========================
+   16. AUTH HEADING
+========================= */
+
+.auth-heading {
+    margin-bottom: 28px;
+    text-align: center;
+}
+
+.auth-heading > span {
+    display: block;
+
+    margin-bottom: 10px;
+
+    color: var(--lavender);
+
+    font-family: 'Playfair Display', serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+}
+
+.auth-heading h2 {
+    color: var(--white);
+
+    font-family: 'Playfair Display', serif;
+    font-size: 25px;
+    font-weight: 500;
+    letter-spacing: 1px;
+}
+
+.auth-heading p {
+    margin-top: 10px;
+
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+/* =========================
+   17. AUTH TABS
+========================= */
+
+.auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    margin-bottom: 25px;
+
+    border-bottom: 1px solid var(--border);
+}
+
+.auth-tabs button {
+    padding: 13px 8px;
+
+    border: 0;
+    border-bottom: 2px solid transparent;
+
+    background: transparent;
+    color: var(--text-muted);
+
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+
+    transition: var(--transition);
+}
+
+.auth-tabs button.active {
+    border-bottom-color: var(--lavender);
+    color: var(--lavender-light);
+}
+
+/* =========================
+   18. FORM ELEMENTS
+========================= */
+
+.auth-modal form {
+    display: flex;
+    flex-direction: column;
+}
+
+.auth-modal label {
+    margin: 15px 0 7px;
+
+    color: var(--silver);
+
+    font-size: 11px;
+    font-weight: 500;
+}
+
+input,
+textarea,
+select {
+    width: 100%;
+    min-height: 43px;
+
+    padding: 10px 13px;
+
+    border: 1px solid rgba(199, 185, 220, 0.32);
+    border-radius: var(--radius-small);
+
+    background: #0b0a10;
+    color: var(--white);
+
+    font-size: 12px;
+
+    transition: var(--transition);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    border-color: var(--lavender);
+    box-shadow: 0 0 0 3px rgba(199, 185, 220, 0.08);
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #716b7a;
+}
+
+select {
+    cursor: pointer;
+}
+
+select option {
+    background: #121118;
+    color: var(--white);
+}
+
+.form-notice,
+.form-hint {
+    margin-top: 8px;
+
+    color: var(--text-muted);
+
+    font-size: 10px;
+    line-height: 1.8;
+}
+
+.form-notice {
+    color: #c9aeb5;
+}
+
+.form-message {
+    min-height: 18px;
+    margin-top: 12px;
+
+    color: #e4a9b2;
+
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.form-message[data-type="success"] {
+    color: #b8d8c2;
+}
+
+.form-message[data-type="info"] {
+    color: var(--lavender);
+}
+
+.submit-button {
+    width: 100%;
+    min-height: 46px;
+
+    margin-top: 18px;
+
+    border: 1px solid var(--lavender-light);
+    border-radius: var(--radius-small);
+
+    background: var(--lavender);
+    color: #17131d;
+
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+
+    transition: var(--transition);
+}
+
+.submit-button:hover {
+    background: var(--lavender-light);
+    border-color: var(--white);
+}
+
+/* =========================
+   19. MEMBER MANAGEMENT
+========================= */
+
+.member-modal {
+    max-width: 760px;
+}
+
+.member-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.member-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+
+    padding: 18px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-medium);
+
+    background: var(--black-card);
+
+    transition: var(--transition);
+}
+
+.member-card:hover {
+    border-color: var(--border-strong);
+}
+
+.member-card-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.member-card-info strong {
+    display: block;
+
+    color: var(--white);
+
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.member-card-info p {
+    margin-top: 4px;
+
+    color: var(--text-sub);
+    font-size: 11px;
+
+    overflow-wrap: anywhere;
+}
+
+.member-card-info small {
+    display: block;
+
+    margin-top: 5px;
+
+    color: var(--text-muted);
+    font-size: 10px;
+}
+
+.member-role-area {
+    min-width: 130px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.member-role-area > span {
+    color: var(--lavender);
+    font-size: 11px;
+}
+
+.member-role-area select {
+    min-height: 35px;
+}
+
+.member-role-area button {
+    min-height: 35px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+
+    background: rgba(199, 185, 220, 0.08);
+    color: var(--silver);
+
+    font-size: 10px;
+
+    transition: var(--transition);
+}
+
+.member-role-area button:hover {
+    border-color: var(--lavender);
+    color: var(--white);
+}
+
+/* =========================
+   20. PUBLIC MEMBER PROFILE
+========================= */
+
+.member-profile-modal {
+    max-width: 420px;
+}
+
+.member-profile-heading {
+    margin: 25px 0;
+
+    padding: 22px 15px;
+
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+
+    text-align: center;
+}
+
+.member-profile-heading h3 {
+    color: var(--white);
+    font-size: 19px;
+    font-weight: 500;
+}
+
+.member-profile-heading span {
+    display: inline-block;
+
+    margin-top: 10px;
+
+    color: var(--lavender);
+    font-size: 11px;
+}
+
+.member-profile-info {
+    display: flex;
+    flex-direction: column;
+}
+
+/* =========================
+   21. SUPPORT BUTTON
+========================= */
+
+.support-button {
+    position: fixed;
+    right: 28px;
+    bottom: 28px;
+    z-index: 900;
+
+    width: 48px;
+    height: 48px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+
+    background: #15121d;
+    color: var(--lavender-light);
+
+    font-size: 21px;
+
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.35);
+
+    transition: var(--transition);
+}
+
+.support-button:hover {
+    background: var(--lavender);
+    border-color: var(--white);
+    color: var(--black);
+
+    transform: translateY(-3px);
+}
+
+/* =========================
+   22. SCROLLBAR
+========================= */
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #746981 #0b0a10;
+}
+
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0b0a10;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #746981;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--lavender);
+}
+
+/* =========================
+   23. RESPONSIVE TABLET
+========================= */
+
+@media (max-width: 1000px) {
+    .site-header {
+        padding: 0 4%;
+    }
+
+    .main-nav {
+        gap: 18px;
+    }
+
+    .content-section {
+        padding: 85px 30px;
+    }
+
+    .content-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* =========================
+   24. RESPONSIVE MOBILE
+========================= */
+
+@media (max-width: 720px) {
+    html {
+        scroll-padding-top: 75px;
+    }
+
+    .site-header {
+        min-height: 68px;
+        padding: 0 20px;
+    }
+
+    .logo {
+        font-size: 16px;
+        letter-spacing: 2px;
+    }
+
+    .menu-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        order: 3;
+    }
+
+    .main-nav {
+        position: absolute;
+        top: 68px;
+        left: 0;
+        right: 0;
+
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+
+        padding: 12px 20px 20px;
+
+        background: #0d0c12;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .main-nav.active {
+        display: flex;
+    }
+
+    .main-nav a {
+        padding: 13px 5px;
+
+        border-bottom: 1px solid rgba(199, 185, 220, 0.12);
+
+        font-size: 11px;
+    }
+
+    .main-nav a::after {
+        display: none;
+    }
+
+    .header-actions {
+        gap: 6px;
+        margin-left: auto;
+        margin-right: 10px;
+    }
+
+    .header-button {
+        min-height: 33px;
+        padding: 0 10px;
+
+        font-size: 9px;
+    }
+
+    .icon-button {
+        width: 33px;
+        min-height: 33px;
+    }
+
+    .hero-section {
+        min-height: 490px;
+        padding: 80px 20px;
+    }
+
+    .hero-content h1 {
+        font-size: clamp(34px, 9vw, 52px);
+        letter-spacing: 2px;
+    }
+
+    .hero-description {
+        font-size: 12px;
+    }
+
+    .content-section {
+        padding: 75px 22px;
+    }
+
+    .section-heading {
+        margin-bottom: 35px;
+    }
+
+    .section-heading h2 {
+        font-size: 27px;
+    }
+
+    .content-grid {
+        grid-template-columns: 1fr;
+        gap: 13px;
+    }
+
+    .content-card {
+        min-height: 155px;
+        padding: 24px;
+    }
+
+    .about-content {
+        padding: 25px 15px;
+    }
+
+    .about-content p {
+        font-size: 12px;
+    }
+
+    .auth-modal,
+    .member-modal,
+    .member-profile-modal {
+        padding: 32px 22px;
+    }
+
+    .member-card {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .member-role-area {
+        width: 100%;
+    }
+
+    .support-button {
+        right: 18px;
+        bottom: 18px;
+
+        width: 44px;
+        height: 44px;
+    }
+}
+
+/* =========================
+   25. SMALL MOBILE
+========================= */
+
+@media (max-width: 390px) {
+    .site-header {
+        padding: 0 12px;
+    }
+
+    .logo {
+        font-size: 14px;
+        letter-spacing: 1px;
+    }
+
+    .header-actions {
+        gap: 4px;
+        margin-right: 6px;
+    }
+
+    .header-button {
+        padding: 0 7px;
+        font-size: 8px;
+    }
+
+    .menu-toggle {
+        width: 34px;
+        height: 34px;
+    }
+
+    .hero-content h1 {
+        font-size: 32px;
+    }
+
+    .content-section {
+        padding-right: 17px;
+        padding-left: 17px;
+    }
+}
