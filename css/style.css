@@ -33,7 +33,14 @@ body {
     transition: background 0.4s, color 0.4s;
 }
 
-/* HEADER */
+[hidden] {
+    display: none !important;
+}
+
+
+/* =========================
+   HEADER
+========================= */
 
 .header {
     width: 100%;
@@ -112,7 +119,10 @@ body {
     cursor: pointer;
 }
 
-/* ACCOUNT CONTROLS */
+
+/* =========================
+   ACCOUNT CONTROLS
+========================= */
 
 .account-controls {
     display: flex;
@@ -141,11 +151,10 @@ body {
     border-color: #c7a9f0;
 }
 
-[hidden] {
-    display: none !important;
-}
 
-/* HERO */
+/* =========================
+   HERO
+========================= */
 
 .hero {
     min-height: 680px;
@@ -301,7 +310,10 @@ body {
     color: #a99bbd;
 }
 
-/* COMMON SECTIONS */
+
+/* =========================
+   COMMON SECTIONS
+========================= */
 
 .section {
     padding: 100px 8%;
@@ -329,13 +341,19 @@ body {
     line-height: 2.2;
 }
 
-/* ABOUT */
+
+/* =========================
+   ABOUT
+========================= */
 
 .about {
     background: linear-gradient(180deg, #171326, #211a33);
 }
 
-/* CONTENTS */
+
+/* =========================
+   CONTENTS
+========================= */
 
 .contents {
     background: #211a33;
@@ -382,7 +400,10 @@ body {
     font-size: 11px;
 }
 
-/* NOTICE */
+
+/* =========================
+   NOTICE
+========================= */
 
 .notice {
     background: #171326;
@@ -398,13 +419,19 @@ body {
     font-size: 12px;
 }
 
-/* RANKING */
+
+/* =========================
+   RANKING
+========================= */
 
 .ranking {
     background: #211a33;
 }
 
-/* FOOTER */
+
+/* =========================
+   FOOTER
+========================= */
 
 .footer {
     padding: 55px 20px;
@@ -432,7 +459,10 @@ body {
     font-size: 9px;
 }
 
-/* LOGIN MODAL */
+
+/* =========================
+   MEMBER MODAL
+========================= */
 
 .modal-overlay {
     position: fixed;
@@ -469,6 +499,7 @@ body {
         opacity: 0;
         transform: translateY(15px) scale(0.97);
     }
+
     to {
         opacity: 1;
         transform: translateY(0) scale(1);
@@ -518,8 +549,8 @@ body {
     width: 100%;
     padding: 14px;
     margin-bottom: 10px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(220,205,245,0.3);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(220, 205, 245, 0.3);
     color: white;
     outline: none;
 }
@@ -536,6 +567,16 @@ body {
     color: #302340;
     letter-spacing: 3px;
     cursor: pointer;
+    transition: 0.3s;
+}
+
+.login-submit:hover {
+    box-shadow: 0 0 18px rgba(190, 160, 240, 0.25);
+}
+
+.login-submit:disabled {
+    opacity: 0.6;
+    cursor: wait;
 }
 
 .login-message {
@@ -545,14 +586,40 @@ body {
     font-size: 10px;
 }
 
+
+/* LOGIN / REGISTER SWITCH */
+
+#showRegister,
+#showLogin {
+    display: block;
+    margin: 18px auto 0;
+    padding: 8px 12px;
+    background: transparent;
+    border: none;
+    color: #c9b8ec;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+#showRegister:hover,
+#showLogin:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+
 /* =========================
-   LIGHT THEME - SUNSET
+   LIGHT THEME
 ========================= */
 
 body[data-theme="light"] {
     background: #F5EBDD;
     color: #594735;
 }
+
 
 /* HEADER */
 
@@ -583,6 +650,7 @@ body[data-theme="light"] .utility-button {
     background: #F3E4D3;
     border-color: #DFC2A7;
 }
+
 
 /* HERO */
 
@@ -631,7 +699,7 @@ body[data-theme="light"] .hero h2,
 body[data-theme="light"] .hero-content p,
 body[data-theme="light"] .hero .minecraft-symbol {
     color: #80583F;
-    text-shadow: 0 2px 12px rgba(255,255,255,0.5);
+    text-shadow: 0 2px 12px rgba(255, 255, 255, 0.5);
 }
 
 body[data-theme="light"] .eyebrow,
@@ -645,6 +713,7 @@ body[data-theme="light"] .main-button {
     color: #65452F;
     border-color: #D9AF8E;
 }
+
 
 /* SECTIONS */
 
@@ -670,6 +739,7 @@ body[data-theme="light"] .section-label {
     color: #BD8866;
 }
 
+
 /* CONTENT CARDS */
 
 body[data-theme="light"] .content-card {
@@ -686,12 +756,14 @@ body[data-theme="light"] .content-card p {
     color: #92765F;
 }
 
+
 /* NOTICE */
 
 body[data-theme="light"] .notice-empty {
     color: #92765F;
     border-color: #E5C9B0;
 }
+
 
 /* FOOTER */
 
@@ -709,7 +781,8 @@ body[data-theme="light"] .footer small {
     color: #96765D;
 }
 
-/* LOGIN - LIGHT THEME */
+
+/* MEMBER MODAL */
 
 body[data-theme="light"] .login-modal {
     background: linear-gradient(145deg, #FFF8EF, #F0DFCF);
@@ -741,9 +814,23 @@ body[data-theme="light"] .login-submit {
     color: #65452F;
 }
 
-/* MOBILE */
+body[data-theme="light"] #showRegister,
+body[data-theme="light"] #showLogin {
+    color: #9B6C4D;
+}
+
+body[data-theme="light"] #showRegister:hover,
+body[data-theme="light"] #showLogin:hover {
+    color: #80583F;
+}
+
+
+/* =========================
+   MOBILE
+========================= */
 
 @media (max-width: 700px) {
+
     .header {
         min-height: 70px;
         padding: 12px 6%;
@@ -834,42 +921,4 @@ body[data-theme="light"] .login-submit {
     .login-modal {
         padding: 40px 22px;
     }
-}
-
-/* =========================
-   MEMBER VIEW BUTTONS
-========================= */
-
-#showRegister,
-#showLogin {
-    display: block;
-    width: 100%;
-    margin-top: 18px;
-    padding: 12px 16px;
-
-    background: rgba(177, 157, 220, 0.08);
-    border: 1px solid rgba(190, 174, 225, 0.35);
-    border-radius: 8px;
-
-    color: #c9b8ec;
-    font-family: inherit;
-    font-size: 13px;
-    letter-spacing: 1.5px;
-
-    cursor: pointer;
-    transition: all 0.25s ease;
-}
-
-#showRegister:hover,
-#showLogin:hover {
-    background: rgba(177, 157, 220, 0.18);
-    border-color: #c9b8ec;
-    color: #ffffff;
-    box-shadow: 0 0 14px rgba(177, 157, 220, 0.16);
-}
-
-#showRegister:focus-visible,
-#showLogin:focus-visible {
-    outline: 2px solid #c9b8ec;
-    outline-offset: 3px;
 }
