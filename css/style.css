@@ -81,103 +81,79 @@ body::after {
 }
 
 /* =========================
-   LIGHT THEME — CELESTIAL SUNSET
-   Peach · Champagne · Lavender · Ivory
+   LIGHT THEME
+   SUNSET PALETTE
+   Ivory · Peach · Rose · Lavender
 ========================= */
 
 body[data-theme="light"] {
-  --beige: #fff2e7;
-  --sunset-peach: #f4c4ad;
-  --sunset-pink: #edb6bd;
-  --sunset-gold: #e9c99d;
-  --sunset-lavender: #c9b9df;
-  --sunset-silver: #e9dfe6;
+  --beige: #FFF0E5;
+  --sunset-ivory: #FFF0E5;
+  --sunset-peach: #F0C4AE;
+  --sunset-rose: #DDAEB8;
+  --sunset-lavender: #B9A9CC;
 
-  background: #fff0e5;
-  color: #66505a;
+  background: var(--sunset-ivory);
+  color: #59483d;
 }
 
-/* 석양이 물드는 하늘 */
 body[data-theme="light"]::before {
   background:
     radial-gradient(
-      ellipse at 50% 18%,
-      rgba(255, 230, 188, .92),
-      transparent 34%
+      ellipse at 50% 15%,
+      var(--sunset-peach),
+      transparent 55%
     ),
     radial-gradient(
-      ellipse at 50% 38%,
-      rgba(247, 190, 164, .58),
-      transparent 52%
-    ),
-    radial-gradient(
-      ellipse at 12% 72%,
-      rgba(240, 195, 205, .62),
+      ellipse at 15% 80%,
+      var(--sunset-rose),
       transparent 48%
     ),
     radial-gradient(
-      ellipse at 90% 68%,
-      rgba(197, 177, 218, .38),
-      transparent 48%
-    ),
-    radial-gradient(
-      ellipse at 50% 100%,
-      rgba(255, 222, 202, .8),
-      transparent 45%
+      ellipse at 90% 70%,
+      var(--sunset-lavender),
+      transparent 50%
     ),
     linear-gradient(
       145deg,
-      #fff2e8 0%,
-      #f9d9ca 28%,
-      #f4c6b9 48%,
-      #e8c5cf 72%,
-      #d8c9e2 100%
+      var(--sunset-ivory),
+      var(--sunset-peach) 55%,
+      var(--sunset-rose)
     );
 }
 
-/* 별빛과 반짝이는 석양의 입자 */
 body[data-theme="light"]::after {
-  opacity: .72;
+  opacity: .48;
 
   background-image:
     radial-gradient(
-      2px 2px at 10% 20%,
-      #fffdf5 99%,
+      1px 1px at 10% 20%,
+      var(--sunset-rose) 99%,
       transparent
     ),
     radial-gradient(
       1px 1px at 25% 70%,
-      #d7a77e 99%,
+      var(--sunset-peach) 99%,
       transparent
     ),
     radial-gradient(
       2px 2px at 40% 40%,
-      #fffaf0 99%,
+      var(--sunset-ivory) 99%,
       transparent
     ),
     radial-gradient(
       1px 1px at 55% 85%,
-      #c9a9c9 99%,
+      var(--sunset-lavender) 99%,
       transparent
     ),
     radial-gradient(
-      2px 2px at 70% 15%,
-      #fffdf5 99%,
+      1px 1px at 70% 15%,
+      var(--sunset-ivory) 99%,
       transparent
     ),
     radial-gradient(
-      1px 1px at 85% 55%,
-      #e6b99f 99%,
-      transparent
-    ),
-    radial-gradient(
-      2px 2px at 95% 90%,
-      #fffaf0 99%,
-      transparent
-    ),
-    radial-gradient(
-      1px 1px at 18% 92%,
-      #d6b8d9 99%,
+      2px 2px at 85% 55%,
+      var(--sunset-peach) 99%,
       transparent
     );
 
