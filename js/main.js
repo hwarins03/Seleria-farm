@@ -193,6 +193,7 @@ if (loginForm) {
 }
 
 
+
 /* =========================
    REGISTER
 ========================= */
@@ -225,8 +226,8 @@ if (registerForm) {
 
         if (!registerMessage || !submitButton) return;
 
-        // 아이디 검사
-        const usernamePattern = /^(?=.*[a-z])(?=.*[0-9])[a-z0-9]{4,20}$/;
+        const usernamePattern =
+            /^(?=.*[a-z])(?=.*[0-9])[a-z0-9]{4,20}$/;
 
         if (!usernamePattern.test(username)) {
             registerMessage.textContent =
@@ -234,24 +235,22 @@ if (registerForm) {
             return;
         }
 
-        // 비밀번호 길이 검사
         if (password.length < 8 || password.length > 128) {
             registerMessage.textContent =
                 "비밀번호는 8~128자로 입력해 주세요.";
             return;
         }
 
-        // 비밀번호 확인
         if (password !== passwordConfirm) {
             registerMessage.textContent =
                 "비밀번호가 서로 일치하지 않습니다.";
             return;
         }
 
-        // 중복 제출 방지
         submitButton.disabled = true;
         submitButton.textContent = "PROCESSING...";
-        registerMessage.textContent = "회원가입을 진행하고 있습니다.";
+        registerMessage.textContent =
+            "회원가입을 진행하고 있습니다.";
 
         try {
             const response = await fetch("/api/register", {
@@ -271,12 +270,11 @@ if (registerForm) {
 
             if (!response.ok || result.success !== true) {
                 throw new Error(
-                    result.detail || result.error || result.message ||
+                    result.detail ||
+                    result.error ||
+                    result.message ||
                     "회원가입 처리 중 오류가 발생했습니다."
                 );
-            }
-
-                return;
             }
 
             registerMessage.textContent =
@@ -284,7 +282,8 @@ if (registerForm) {
 
             registerForm.reset();
 
-            const loginUsername = document.getElementById("loginUsername");
+            const loginUsername =
+                document.getElementById("loginUsername");
 
             if (loginUsername) {
                 loginUsername.value = username;
@@ -299,7 +298,6 @@ if (registerForm) {
                 }
             }, 1200);
 
-        
         } catch (error) {
             console.error("회원가입 오류:", error);
 
