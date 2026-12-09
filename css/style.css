@@ -174,11 +174,11 @@ a {
 .hero-content h1,
 .footer-logo {
     color: var(--lavender-light);
-    font-family: var(--script);
-    font-style: italic;
+    font-family: var(--font);
+    font-style: normal;
     font-weight: 400;
     letter-spacing: 0;
-
+}
     text-shadow:
         0 2px 25px rgba(203, 189, 221, .18);
 
