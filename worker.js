@@ -1,4 +1,36 @@
 
+async function sendEmail(env, { to, subject, body }) {
+  if (!env.MAIL_API_URL || !env.MAIL_API_SECRET) {
+    throw new Error("Mail configuration is missing");
+  }
+
+  const response = await fetch(env.MAIL_API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      key: env.MAIL_API_SECRET,
+      to,
+      subject,
+      body
+    }),
+    redirect: "follow"
+  });
+
+  if (!response.ok) {
+    throw new Error("Mail service request failed");
+  }
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error("Email sending failed");
+  }
+
+  return true;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
