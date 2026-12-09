@@ -892,6 +892,7 @@ async function detectImageType(buffer) {
 async function uploadProfileImage(request, env) {
   let newKey = null;
   let uploaded = false;
+  let user = null;
 
   try {
     if (!requireSameOrigin(request)) {
