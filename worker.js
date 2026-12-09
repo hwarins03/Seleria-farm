@@ -135,7 +135,13 @@ button.addEventListener("click", async () => {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-
+if (url.pathname === "/api/mail-config-check") {
+  return Response.json({
+    testToken: Boolean(env.MAIL_TEST_TOKEN),
+    mailApiUrl: Boolean(env.MAIL_API_URL),
+    mailApiSecret: Boolean(env.MAIL_API_SECRET)
+  });
+}
     if (url.pathname === "/api/health") {
       try {
         const result = await env.DB
