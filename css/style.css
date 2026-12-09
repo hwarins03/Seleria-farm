@@ -81,34 +81,108 @@ body::after {
 }
 
 /* =========================
-   LIGHT THEME
+   LIGHT THEME — CELESTIAL SUNSET
+   Peach · Champagne · Lavender · Ivory
 ========================= */
 
 body[data-theme="light"] {
-  background: var(--beige);
-  color: #59483d;
+  --beige: #fff2e7;
+  --sunset-peach: #f4c4ad;
+  --sunset-pink: #edb6bd;
+  --sunset-gold: #e9c99d;
+  --sunset-lavender: #c9b9df;
+  --sunset-silver: #e9dfe6;
+
+  background: #fff0e5;
+  color: #66505a;
 }
 
+/* 석양이 물드는 하늘 */
 body[data-theme="light"]::before {
   background:
-    radial-gradient(ellipse at 50% 12%, rgba(233, 167, 125, .38), transparent 55%),
-    radial-gradient(ellipse at 15% 75%, rgba(242, 215, 192, .65), transparent 48%),
-    radial-gradient(ellipse at 90% 65%, rgba(233, 167, 125, .2), transparent 50%),
-    linear-gradient(145deg, #F5EBDD, #F8E8D8 55%, #F2D7C0);
+    radial-gradient(
+      ellipse at 50% 18%,
+      rgba(255, 230, 188, .92),
+      transparent 34%
+    ),
+    radial-gradient(
+      ellipse at 50% 38%,
+      rgba(247, 190, 164, .58),
+      transparent 52%
+    ),
+    radial-gradient(
+      ellipse at 12% 72%,
+      rgba(240, 195, 205, .62),
+      transparent 48%
+    ),
+    radial-gradient(
+      ellipse at 90% 68%,
+      rgba(197, 177, 218, .38),
+      transparent 48%
+    ),
+    radial-gradient(
+      ellipse at 50% 100%,
+      rgba(255, 222, 202, .8),
+      transparent 45%
+    ),
+    linear-gradient(
+      145deg,
+      #fff2e8 0%,
+      #f9d9ca 28%,
+      #f4c6b9 48%,
+      #e8c5cf 72%,
+      #d8c9e2 100%
+    );
 }
 
+/* 별빛과 반짝이는 석양의 입자 */
 body[data-theme="light"]::after {
-  opacity: .48;
-  background-image:
-    radial-gradient(1px 1px at 10% 20%, #c18c61 99%, transparent),
-    radial-gradient(1px 1px at 25% 70%, #d7a77e 99%, transparent),
-    radial-gradient(2px 2px at 40% 40%, #fffaf0 99%, transparent),
-    radial-gradient(1px 1px at 55% 85%, #c9956d 99%, transparent),
-    radial-gradient(1px 1px at 70% 15%, #fffaf0 99%, transparent),
-    radial-gradient(2px 2px at 85% 55%, #d7a77e 99%, transparent),
-    radial-gradient(1px 1px at 95% 90%, #fffaf0 99%, transparent);
-}
+  opacity: .72;
 
+  background-image:
+    radial-gradient(
+      2px 2px at 10% 20%,
+      #fffdf5 99%,
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 25% 70%,
+      #d7a77e 99%,
+      transparent
+    ),
+    radial-gradient(
+      2px 2px at 40% 40%,
+      #fffaf0 99%,
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 55% 85%,
+      #c9a9c9 99%,
+      transparent
+    ),
+    radial-gradient(
+      2px 2px at 70% 15%,
+      #fffdf5 99%,
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 85% 55%,
+      #e6b99f 99%,
+      transparent
+    ),
+    radial-gradient(
+      2px 2px at 95% 90%,
+      #fffaf0 99%,
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 18% 92%,
+      #d6b8d9 99%,
+      transparent
+    );
+
+  background-size: 290px 250px;
+}
 /* =========================
    COMMON
 ========================= */
