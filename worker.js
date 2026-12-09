@@ -758,7 +758,7 @@ async function getCurrentUser(request, env) {
 
 async function checkSession(request, env) {
   try {
-    user = await getCurrentUser(request, env);
+    const user = await getCurrentUser(request, env);
 
     if (!user) {
       return json({
@@ -782,7 +782,6 @@ async function checkSession(request, env) {
     );
   }
 }
-
 
 /* =========================
    LOGOUT
