@@ -31,6 +31,107 @@ async function sendEmail(env, { to, subject, body }) {
   return true;
 }
 
+function testPage() {
+  return new Response(`<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>셀레리아 메일 테스트</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 18px;
+  background: #f5f1fa;
+  color: #393044;
+  font-family: sans-serif;
+}
+main {
+  max-width: 440px;
+  margin: 50px auto;
+  padding: 26px 22px;
+  background: white;
+  border: 1px solid #e4d9ed;
+  border-radius: 18px;
+}
+h2 { color: #79618f; }
+p { line-height: 1.6; color: #756c7d; }
+input, button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 12px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+input { border: 1px solid #d8cde2; }
+button {
+  border: 0;
+  background: #88709f;
+  color: white;
+  font-weight: bold;
+}
+button:disabled { opacity: .6; }
+#result { margin-top: 18px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+<h2>SELERIA MAIL</h2>
+<p>셀레리아 이메일 발송 시스템 테스트</p>
+<p>받는 사람: hwarin1019@gmail.com</p>
+<input id="token" type="password"
+ placeholder="테스트 보안 키 입력"
+ autocomplete="off">
+<button id="send">테스트 메일 발송</button>
+<div id="result" role="status"></div>
+</main>
+<script>
+const button = document.getElementById("send");
+const result = document.getElementById("result");
+
+button.addEventListener("click", async () => {
+  const token = document.getElementById("token").value;
+
+  if (!token) {
+    result.textContent = "보안 키를 입력해 주세요.";
+    return;
+  }
+
+  button.disabled = true;
+  result.textContent = "메일 발송 요청 중입니다...";
+
+  try {
+    const response = await fetch("/api/mail-test", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + token
+      }
+    });
+
+    const data = await response.json();
+
+    result.textContent = data.success
+      ? "테스트 메일 발송 성공! 받은 편지함을 확인해 주세요."
+      : "발송 실패: " + (data.error || "오류 발생");
+
+  } catch (error) {
+    result.textContent = "연결 오류가 발생했습니다.";
+  } finally {
+    document.getElementById("token").value = "";
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>`, {
+    headers: {
+      "Content-Type": "text/html; charset=UTF-8",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -51,6 +152,14 @@ export default {
           error: "Database connection failed"
         }, { status: 500 });
       }
+    }
+
+    if (url.pathname === "/api/mail-test-page") {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+
+      return testPage();
     }
 
     if (url.pathname === "/api/mail-test") {
