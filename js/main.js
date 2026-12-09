@@ -57,28 +57,70 @@ applyTheme(savedTheme);
 if (themeButton) {
     themeButton.addEventListener("click", () => {
         const currentTheme = document.body.dataset.theme;
-
         applyTheme(currentTheme === "dark" ? "light" : "dark");
     });
 }
 
 
 /* =========================
-   LOGIN MODAL
+   MEMBER MODAL
 ========================= */
 
 const loginButton = document.getElementById("loginButton");
 const loginModal = document.getElementById("loginModal");
 const closeLogin = document.getElementById("closeLogin");
+
+const loginView = document.getElementById("loginView");
+const registerView = document.getElementById("registerView");
+
+const showRegister = document.getElementById("showRegister");
+const showLogin = document.getElementById("showLogin");
+
 const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+
 const loginMessage = document.getElementById("loginMessage");
+const registerMessage = document.getElementById("registerMessage");
+
+
+/* 화면 전환 */
+
+function changeMemberView(view) {
+    if (!loginView || !registerView) return;
+
+    const isLogin = view === "login";
+
+    loginView.hidden = !isLogin;
+    registerView.hidden = isLogin;
+
+    loginView.style.display = isLogin ? "" : "none";
+    registerView.style.display = isLogin ? "none" : "";
+
+    if (loginMessage) {
+        loginMessage.textContent = "SELERIA FARM MEMBER";
+    }
+
+    if (registerMessage) {
+        registerMessage.textContent = "JOIN SELERIA FARM";
+    }
+}
+
+changeMemberView("login");
+
+
+/* 모달 열기 */
 
 function openLoginModal() {
     if (!loginModal) return;
 
+    changeMemberView("login");
+
     loginModal.classList.add("active");
     document.body.style.overflow = "hidden";
 }
+
+
+/* 모달 닫기 */
 
 function closeLoginModal() {
     if (!loginModal) return;
@@ -107,21 +149,164 @@ if (loginModal) {
     });
 }
 
-// ESC 키로 로그인 창 닫기
+
+/* ESC 키로 닫기 */
+
 document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && loginModal?.classList.contains("active")) {
+    if (
+        event.key === "Escape" &&
+        loginModal?.classList.contains("active")
+    ) {
         closeLoginModal();
     }
 });
 
-// 로그인 제출
+
+/* 로그인 ↔ 회원가입 */
+
+if (showRegister) {
+    showRegister.addEventListener("click", () => {
+        changeMemberView("register");
+    });
+}
+
+if (showLogin) {
+    showLogin.addEventListener("click", () => {
+        changeMemberView("login");
+    });
+}
+
+
+/* =========================
+   LOGIN
+========================= */
+
 if (loginForm) {
     loginForm.addEventListener("submit", (event) => {
         event.preventDefault();
 
         if (loginMessage) {
             loginMessage.textContent =
-                "로그인 서버 연결이 아직 완료되지 않았습니다.";
+                "로그인 서버 연결을 준비하고 있습니다.";
+        }
+    });
+}
+
+
+/* =========================
+   REGISTER
+========================= */
+
+if (registerForm) {
+    registerForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const email = document
+            .getElementById("registerEmail")
+            .value.trim()
+            .toLowerCase();
+
+        const username = document
+            .getElementById("registerUsername")
+            .value.trim()
+            .toLowerCase();
+
+        const password = document
+            .getElementById("registerPassword")
+            .value;
+
+        const passwordConfirm = document
+            .getElementById("registerPasswordConfirm")
+            .value;
+
+        const submitButton = registerForm.querySelector(
+            'button[type="submit"]'
+        );
+
+        if (!registerMessage || !submitButton) return;
+
+        // 아이디 검사
+        const usernamePattern = /^(?=.*[a-z])(?=.*[0-9])[a-z0-9]{4,20}$/;
+
+        if (!usernamePattern.test(username)) {
+            registerMessage.textContent =
+                "아이디는 영문과 숫자를 조합한 4~20자로 입력해 주세요.";
+            return;
+        }
+
+        // 비밀번호 길이 검사
+        if (password.length < 8 || password.length > 128) {
+            registerMessage.textContent =
+                "비밀번호는 8~128자로 입력해 주세요.";
+            return;
+        }
+
+        // 비밀번호 확인
+        if (password !== passwordConfirm) {
+            registerMessage.textContent =
+                "비밀번호가 서로 일치하지 않습니다.";
+            return;
+        }
+
+        // 중복 제출 방지
+        submitButton.disabled = true;
+        submitButton.textContent = "PROCESSING...";
+        registerMessage.textContent = "회원가입을 진행하고 있습니다.";
+
+        try {
+            const response = await fetch("/api/register", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    email,
+                    username,
+                    password,
+                    passwordConfirm
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || result.success !== true) {
+                registerMessage.textContent =
+                    result.message ||
+                    result.error ||
+                    "회원가입에 실패했습니다. 입력 정보를 확인해 주세요.";
+
+                return;
+            }
+
+            registerMessage.textContent =
+                "회원가입이 완료되었습니다! 로그인해 주세요.";
+
+            registerForm.reset();
+
+            const loginUsername = document.getElementById("loginUsername");
+
+            if (loginUsername) {
+                loginUsername.value = username;
+            }
+
+            setTimeout(() => {
+                changeMemberView("login");
+
+                if (loginMessage) {
+                    loginMessage.textContent =
+                        "회원가입이 완료되었습니다. 로그인해 주세요.";
+                }
+            }, 1200);
+
+        } catch (error) {
+            console.error("회원가입 오류:", error);
+
+            registerMessage.textContent =
+                "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.";
+
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "CREATE ACCOUNT";
         }
     });
 }
