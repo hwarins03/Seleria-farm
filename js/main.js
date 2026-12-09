@@ -141,17 +141,24 @@ function closeAuthModal() {
 function switchAuthView(view) {
   const isLogin = view === "login";
 
-  $("#loginForm").hidden = !isLogin;
-  $("#registerForm").hidden = isLogin;
+  const loginForm = $("#loginForm");
+  const registerForm = $("#registerForm");
+
+  if (loginForm) loginForm.hidden = !isLogin;
+  if (registerForm) registerForm.hidden = isLogin;
 
   $("#showLoginTab")?.classList.toggle("active", isLogin);
   $("#showRegisterTab")?.classList.toggle("active", !isLogin);
 
-  $("#authTitle").textContent = isLogin ? "LOGIN" : "REGISTER";
+  if ($("#authTitle")) {
+    $("#authTitle").textContent = isLogin ? "LOGIN" : "REGISTER";
+  }
 
-  $("#authDescription").textContent = isLogin
-    ? "셀레리아팜에 오신 것을 환영합니다."
-    : "셀레리아팜의 회원이 되어 보세요.";
+  if ($("#authDescription")) {
+    $("#authDescription").textContent = isLogin
+      ? "셀레리아팜에 오신 것을 환영합니다."
+      : "셀레리아팜의 회원이 되어 보세요.";
+  }
 
   showMessage($("#loginMessage"), "");
   showMessage($("#registerMessage"), "");
@@ -164,10 +171,12 @@ function switchAuthView(view) {
 
 function openProfilePanel() {
   document.body.classList.add("profile-panel-open");
+  $("#profileSidebar")?.setAttribute("aria-hidden", "false");
 }
 
 function closeProfilePanel() {
   document.body.classList.remove("profile-panel-open");
+  $("#profileSidebar")?.setAttribute("aria-hidden", "true");
 }
 
 function updateAvatar(user) {
@@ -206,9 +215,6 @@ function displayProfile(user) {
   $("#profileUsernameInfo").textContent =
     user.username || "-";
 
-  $("#profileMinecraftGamertag").textContent =
-    user.minecraftGamertag || "-";
-
   $("#profileEmail").textContent =
     user.email || "-";
 
@@ -222,8 +228,11 @@ function displayProfile(user) {
 
   $("#loginButton").textContent = "MY PROFILE";
 
-  $("#adminButton").hidden = !user.canManageRoles;
+  if ($("#profileButton")) {
+    $("#profileButton").hidden = false;
+  }
 
+  $("#adminButton").hidden = !user.canManageRoles;
   $("#profileManagement").hidden = !user.canManageRoles;
 
   updateAvatar(user);
@@ -237,13 +246,17 @@ function clearProfile() {
   $("#profileUsername").textContent = "로그인 정보";
   $("#profileNickname").textContent = "-";
   $("#profileUsernameInfo").textContent = "-";
-  $("#profileMinecraftGamertag").textContent = "-";
   $("#profileEmail").textContent = "-";
   $("#profileJoined").textContent = "-";
   $("#profileRank").textContent = "USER";
   $("#profileRoleName").textContent = "일반 회원";
 
   $("#loginButton").textContent = "LOGIN";
+
+  if ($("#profileButton")) {
+    $("#profileButton").hidden = true;
+  }
+
   $("#adminButton").hidden = true;
   $("#profileManagement").hidden = true;
 
@@ -287,7 +300,12 @@ async function handleLogin(event) {
   const button = $("#loginForm button[type='submit']");
 
   button.disabled = true;
-  showMessage($("#loginMessage"), "로그인 중입니다...", "info");
+
+  showMessage(
+    $("#loginMessage"),
+    "로그인 중입니다...",
+    "info"
+  );
 
   try {
     await apiRequest("/login", {
@@ -302,9 +320,11 @@ async function handleLogin(event) {
     });
 
     $("#loginForm").reset();
+
     closeAuthModal();
 
     await checkLoginStatus();
+
     openProfilePanel();
 
   } catch (error) {
@@ -316,7 +336,7 @@ async function handleLogin(event) {
 
 
 /* =========================
-   REGISTER
+   REGISTER VALIDATION
 ========================= */
 
 function validateNickname(nickname) {
@@ -326,14 +346,17 @@ function validateNickname(nickname) {
   );
 }
 
+
+/* =========================
+   REGISTER
+========================= */
+
 async function handleRegister(event) {
   event.preventDefault();
 
   const email = $("#registerEmail").value.trim();
   const username = $("#registerUsername").value.trim();
   const nickname = $("#registerNickname").value.trim();
-  const minecraftGamertag =
-    $("#registerMinecraftGamertag").value.trim();
 
   const password = $("#registerPassword").value;
   const passwordConfirm =
@@ -344,7 +367,15 @@ async function handleRegister(event) {
   if (!validateNickname(nickname)) {
     showMessage(
       $("#registerMessage"),
-      "닉네임 형식을 확인해 주세요."
+      "닉네임은 한글 10자 또는 영문 20자 이내로 입력해 주세요. 숫자를 함께 사용할 수 있으며 한글과 영문은 혼합할 수 없습니다."
+    );
+    return;
+  }
+
+  if (password.length < 8 || password.length > 128) {
+    showMessage(
+      $("#registerMessage"),
+      "비밀번호는 8~128자로 입력해 주세요."
     );
     return;
   }
@@ -375,7 +406,6 @@ async function handleRegister(event) {
         email,
         username,
         nickname,
-        minecraftGamertag,
         password,
         passwordConfirm
       })
@@ -447,7 +477,9 @@ async function handleAvatarUpload(event) {
     const data = await response.json();
 
     if (!response.ok || !data.success) {
-      throw new Error(data.error || "사진 업로드에 실패했습니다.");
+      throw new Error(
+        data.error || "사진 업로드에 실패했습니다."
+      );
     }
 
     await checkLoginStatus();
@@ -511,38 +543,31 @@ function createMemberElement(member) {
   details.textContent =
     `${member.username} · ${member.email}`;
 
-  const gameTag = document.createElement("p");
-  gameTag.textContent =
-    `Minecraft: ${member.minecraftGamertag || "-"}`;
-
   const date = document.createElement("small");
-  date.textContent = `가입일: ${formatDate(member.createdAt)}`;
+  date.textContent =
+    `가입일: ${formatDate(member.createdAt)}`;
 
-  information.append(name, details, gameTag, date);
+  information.append(name, details, date);
 
   const roleArea = document.createElement("div");
   roleArea.className = "member-role-area";
 
   const roleLabel = document.createElement("span");
-  roleLabel.textContent = member.roleName || member.role;
+  roleLabel.textContent =
+    member.roleName || ROLE_NAMES[member.role] || member.role;
 
   roleArea.append(roleLabel);
 
-  const isMaster = member.isMasterGM === true;
-  const isCurrentMaster = currentUser?.isMasterGM === true;
-
-  if (currentUser?.canManageRoles && (!isMaster || isCurrentMaster)) {
+  if (currentUser?.canManageRoles) {
     const select = document.createElement("select");
 
-    const availableRoles = isCurrentMaster
-      ? ["GM", "MANAGER", "GUIDE", "USER"]
-      : ["MANAGER", "GUIDE", "USER"];
-
-    availableRoles.forEach(role => {
+    ROLES.forEach(role => {
       const option = document.createElement("option");
+
       option.value = role;
       option.textContent = ROLE_NAMES[role];
       option.selected = member.role === role;
+
       select.append(option);
     });
 
@@ -592,8 +617,6 @@ function createMemberElement(member) {
     });
 
     roleArea.append(select, saveButton);
-  } else if (isMaster) {
-    roleLabel.textContent += " · 최초 관리자";
   }
 
   article.append(information, roleArea);
@@ -610,6 +633,7 @@ async function loadMembers() {
 
   const loading = document.createElement("p");
   loading.textContent = "회원 정보를 불러오는 중입니다.";
+
   list.append(loading);
 
   try {
@@ -620,6 +644,7 @@ async function loadMembers() {
     if (!data.members?.length) {
       const empty = document.createElement("p");
       empty.textContent = "등록된 회원이 없습니다.";
+
       list.append(empty);
       return;
     }
@@ -636,6 +661,65 @@ async function loadMembers() {
 
     list.append(message);
   }
+}
+
+
+/* =========================
+   PUBLIC MEMBER PROFILE
+========================= */
+
+async function openPublicMemberProfile(userId) {
+  try {
+    const data = await apiRequest(
+      `/members/${encodeURIComponent(userId)}`
+    );
+
+    const member = data.member;
+
+    $("#memberProfileNickname").textContent =
+      member.nickname || member.username || "회원";
+
+    $("#memberProfileRole").textContent =
+      member.roleName || ROLE_NAMES[member.role] || "일반 회원";
+
+    $("#memberProfileUsername").textContent =
+      member.username || "-";
+
+    $("#memberProfileJoined").textContent =
+      formatDate(member.createdAt);
+
+    $("#memberProfileRoleName").textContent =
+      member.roleName || ROLE_NAMES[member.role] || "일반 회원";
+
+    const image = $("#memberProfileAvatarImage");
+    const fallback = $("#memberProfileAvatarFallback");
+
+    if (member.avatarUrl && image && fallback) {
+      image.src = `${member.avatarUrl}&v=${Date.now()}`;
+      image.hidden = false;
+      fallback.hidden = true;
+
+      image.onerror = () => {
+        image.hidden = true;
+        fallback.hidden = false;
+      };
+    } else if (image && fallback) {
+      image.removeAttribute("src");
+      image.hidden = true;
+      fallback.hidden = false;
+    }
+
+    $("#memberProfileModal")?.classList.add("active");
+    $("#memberProfileModal")?.setAttribute("aria-hidden", "false");
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function closePublicMemberProfile() {
+  $("#memberProfileModal")?.classList.remove("active");
+  $("#memberProfileModal")?.setAttribute("aria-hidden", "true");
 }
 
 
@@ -668,6 +752,11 @@ function initializeEvents() {
     }
   });
 
+  $("#profileButton")?.addEventListener(
+    "click",
+    openProfilePanel
+  );
+
   $("#adminButton")?.addEventListener(
     "click",
     openMemberModal
@@ -691,6 +780,11 @@ function initializeEvents() {
   $("#closeMemberModal")?.addEventListener(
     "click",
     closeMemberModal
+  );
+
+  $("#closeMemberProfileModal")?.addEventListener(
+    "click",
+    closePublicMemberProfile
   );
 
   $("#showLoginTab")?.addEventListener(
@@ -745,10 +839,17 @@ function initializeEvents() {
     }
   });
 
+  $("#memberProfileModal")?.addEventListener("click", event => {
+    if (event.target.id === "memberProfileModal") {
+      closePublicMemberProfile();
+    }
+  });
+
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       closeAuthModal();
       closeMemberModal();
+      closePublicMemberProfile();
       closeProfilePanel();
     }
   });
