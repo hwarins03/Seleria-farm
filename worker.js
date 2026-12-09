@@ -7,9 +7,6 @@
 const SESSION_COOKIE = "seleria_session";
 const SESSION_DURATION = 30 * 24 * 60 * 60;
 
-const MASTER_GM_USER_ID =
-  "4ad83469-0610-49a9-892a-3d95660e5e25";
-
 const ROLES = ["GM", "MANAGER", "GUIDE", "USER"];
 
 const ROLE_NAMES = {
@@ -55,12 +52,8 @@ function getAvatarUrl(userId) {
     : null;
 }
 
-function isMasterGM(user) {
-  return user?.id === MASTER_GM_USER_ID;
-}
-
 function canManageRoles(user) {
-  return isMasterGM(user) || user?.role === "GM";
+  return user?.role === "GM";
 }
 
 
@@ -343,12 +336,9 @@ function validateUsername(username) {
 }
 
 function validateNickname(nickname) {
-  const koreanPattern = /^[가-힣0-9]{1,10}$/;
-  const englishPattern = /^[A-Za-z0-9]{1,20}$/;
-
   return (
-    koreanPattern.test(nickname) ||
-    englishPattern.test(nickname)
+    /^[가-힣0-9]{1,10}$/.test(nickname) ||
+    /^[A-Za-z0-9]{1,20}$/.test(nickname)
   );
 }
 
@@ -390,7 +380,6 @@ async function registerUser(request, env) {
     ).trim();
 
     const password = String(data.password || "");
-
     const passwordConfirm =
       String(data.passwordConfirm || "");
 
@@ -732,9 +721,6 @@ async function getCurrentUser(request, env) {
     .run();
 
   const role = normalizeRole(session.role);
-  const master = isMasterGM({
-    id: session.user_id
-  });
 
   return {
     id: session.user_id,
@@ -748,8 +734,7 @@ async function getCurrentUser(request, env) {
       ? getAvatarUrl(session.user_id)
       : null,
     createdAt: session.created_at,
-    isMasterGM: master,
-    canManageRoles: master || role === "GM"
+    canManageRoles: canManageRoles({ role })
   };
 }
 
@@ -1218,7 +1203,6 @@ async function getMemberList(request, env) {
         id,
         username,
         nickname,
-        minecraft_gamertag,
         email,
         role,
         avatar_key,
@@ -1235,16 +1219,13 @@ async function getMemberList(request, env) {
         id: member.id,
         username: member.username,
         nickname: member.nickname || member.username,
-        minecraftGamertag:
-          member.minecraft_gamertag || "",
         email: member.email,
         role,
         roleName: ROLE_NAMES[role],
         avatarUrl: member.avatar_key
           ? getAvatarUrl(member.id)
           : null,
-        createdAt: member.created_at,
-        isMasterGM: member.id === MASTER_GM_USER_ID
+        createdAt: member.created_at
       };
     });
 
@@ -1270,7 +1251,6 @@ async function getMemberList(request, env) {
 
 async function getPublicMemberProfile(request, env, userId) {
   try {
-    // 회원 전용 프로필 조회
     const actor = await getCurrentUser(request, env);
 
     if (!actor) {
@@ -1284,8 +1264,8 @@ async function getPublicMemberProfile(request, env, userId) {
     const member = await env.DB.prepare(`
       SELECT
         id,
+        username,
         nickname,
-        minecraft_gamertag,
         role,
         avatar_key,
         created_at
@@ -1309,9 +1289,8 @@ async function getPublicMemberProfile(request, env, userId) {
       success: true,
       member: {
         id: member.id,
-        nickname: member.nickname || "이름 없음",
-        minecraftGamertag:
-          member.minecraft_gamertag || "",
+        username: member.username,
+        nickname: member.nickname || member.username,
         role,
         roleName: ROLE_NAMES[role],
         avatarUrl: member.avatar_key
@@ -1370,6 +1349,7 @@ async function changeMemberRole(request, env) {
       SELECT id, username, role
       FROM users
       WHERE id = ?
+      LIMIT 1
     `)
       .bind(targetId)
       .first();
@@ -1381,37 +1361,19 @@ async function changeMemberRole(request, env) {
       );
     }
 
-    const targetIsMaster =
-      target.id === MASTER_GM_USER_ID;
+    const oldRole = normalizeRole(target.role);
 
-    const targetIsGM =
-      normalizeRole(target.role) === "GM";
-
-    const actorIsMaster =
-      isMasterGM(actor);
-
-    // GM 권한 부여는 최초 가입 계정만 가능
-    if (newRole === "GM" && !actorIsMaster) {
-      return errorResponse(
-        "GM 권한은 최초 가입 계정만 부여할 수 있습니다.",
-        403
-      );
-    }
-
-    // 다른 GM은 기존 GM의 권한을 변경할 수 없음
-    if (targetIsGM && !actorIsMaster) {
-      return errorResponse(
-        "다른 GM의 권한은 변경할 수 없습니다.",
-        403
-      );
-    }
-
-    // 최초 가입 계정의 권한은 다른 사람이 변경할 수 없음
-    if (targetIsMaster && !actorIsMaster) {
-      return errorResponse(
-        "최초 가입 계정의 권한은 변경할 수 없습니다.",
-        403
-      );
+    if (oldRole === newRole) {
+      return json({
+        success: true,
+        message: "이미 동일한 권한입니다.",
+        user: {
+          id: targetId,
+          username: target.username,
+          role: newRole,
+          roleName: ROLE_NAMES[newRole]
+        }
+      });
     }
 
     await env.DB.prepare(`
