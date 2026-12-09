@@ -1445,3 +1445,587 @@ textarea::placeholder {
         transition-duration: .01ms !important;
     }
 }
+
+/* =========================================
+   SELERIA FARM
+   MIDNIGHT CELESTIAL THEME
+========================================= */
+
+/* 01. COLOR SYSTEM */
+
+:root {
+    --black: #070911;
+    --black-soft: #0b0e19;
+
+    --surface: #101421;
+    --surface-light: #171c2d;
+    --surface-hover: #20263a;
+
+    --white: #f4f0f8;
+    --text: #d0cadb;
+    --muted: #928da3;
+
+    --lavender: #c7b8dc;
+    --lavender-light: #e9e0f3;
+    --lavender-dark: #8f80aa;
+
+    --silver: #c9c4d4;
+
+    --line: rgba(196, 179, 222, .48);
+    --line-soft: rgba(196, 179, 222, .22);
+    --line-faint: rgba(196, 179, 222, .09);
+
+    --shadow:
+        0 18px 55px rgba(0, 0, 0, .38);
+
+    --glow:
+        0 0 35px rgba(176, 153, 211, .12);
+}
+
+/* 02. NIGHT SKY BACKGROUND */
+
+body {
+    background-color: #070911;
+
+    background-image:
+        radial-gradient(
+            ellipse at 50% -15%,
+            rgba(105, 91, 151, .22),
+            transparent 52%
+        ),
+        radial-gradient(
+            ellipse at 5% 38%,
+            rgba(91, 102, 150, .10),
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 95% 72%,
+            rgba(130, 105, 166, .10),
+            transparent 42%
+        ),
+        linear-gradient(
+            180deg,
+            #090d19 0%,
+            #080a13 45%,
+            #0a0b15 100%
+        );
+
+    background-attachment: fixed;
+}
+
+/* Subtle distant stars */
+
+body::before {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+
+    content: "";
+    pointer-events: none;
+
+    background-image:
+        radial-gradient(1px 1px at 8% 12%, rgba(235, 225, 255, .65) 50%, transparent 100%),
+        radial-gradient(1px 1px at 17% 64%, rgba(235, 225, 255, .38) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 29% 28%, rgba(220, 210, 245, .55) 50%, transparent 100%),
+        radial-gradient(1px 1px at 43% 83%, rgba(235, 225, 255, .35) 50%, transparent 100%),
+        radial-gradient(1px 1px at 58% 17%, rgba(235, 225, 255, .55) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 72% 51%, rgba(220, 210, 245, .45) 50%, transparent 100%),
+        radial-gradient(1px 1px at 84% 21%, rgba(235, 225, 255, .55) 50%, transparent 100%),
+        radial-gradient(1px 1px at 94% 77%, rgba(235, 225, 255, .4) 50%, transparent 100%);
+
+    background-size: 460px 420px;
+    opacity: .48;
+}
+
+/* 03. HEADER */
+
+.site-header {
+    background: rgba(8, 11, 21, .88);
+    border-bottom: 1px solid rgba(196, 179, 222, .35);
+
+    box-shadow:
+        0 8px 35px rgba(0, 0, 0, .20);
+
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+}
+
+.logo {
+    color: #e6dcef;
+    text-shadow: 0 0 22px rgba(191, 170, 220, .18);
+}
+
+.main-nav a {
+    color: #c5bfd0;
+    transition: color .25s ease;
+}
+
+.main-nav a:hover {
+    color: #f0e8fa;
+}
+
+.main-nav a::after {
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #cbb9e2,
+        transparent
+    );
+}
+
+/* 04. HERO */
+
+.hero-section {
+    min-height: 680px;
+
+    background:
+        radial-gradient(
+            ellipse at 50% 45%,
+            rgba(128, 108, 170, .19),
+            transparent 48%
+        ),
+        radial-gradient(
+            ellipse at 50% 100%,
+            rgba(70, 83, 130, .12),
+            transparent 55%
+        ),
+        linear-gradient(
+            180deg,
+            rgba(10, 14, 27, .18),
+            rgba(7, 9, 17, .65)
+        );
+
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.hero-section::before,
+.hero-section::after {
+    width: min(850px, 75%);
+    height: 1px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(203, 189, 221, .62),
+        transparent
+    );
+}
+
+.hero-eyebrow {
+    color: #c7b8dc;
+    letter-spacing: 6px;
+}
+
+.hero-content h1 {
+    color: #eee6f6;
+    text-shadow:
+        0 0 30px rgba(200, 180, 230, .17),
+        0 0 80px rgba(148, 125, 190, .12);
+}
+
+.hero-description {
+    color: #c1b9ce;
+}
+
+/* 05. BUTTONS */
+
+.header-button,
+.icon-button,
+.hero-button {
+    border-color: rgba(201, 185, 224, .42);
+    background: rgba(196, 179, 222, .045);
+    color: #ddd3e9;
+}
+
+.header-button:hover,
+.icon-button:hover {
+    border-color: #e2d4f0;
+    background: rgba(196, 179, 222, .14);
+    color: #fff;
+    box-shadow: 0 0 22px rgba(186, 164, 218, .12);
+}
+
+.hero-button {
+    min-width: 175px;
+    background: rgba(196, 179, 222, .08);
+}
+
+.hero-button:hover {
+    border-color: #e9def5;
+    background: #d8c9e8;
+    color: #171321;
+    box-shadow: 0 0 30px rgba(196, 179, 222, .20);
+}
+
+/* 06. SECTION DIVIDERS */
+
+.content-section {
+    position: relative;
+}
+
+.section-heading {
+    position: relative;
+}
+
+.section-heading > span {
+    color: #c7b8dc;
+    letter-spacing: 5px;
+}
+
+.section-heading h2 {
+    color: #e9e0f3;
+}
+
+.section-heading p {
+    color: #a49db2;
+}
+
+/* 07. ABOUT */
+
+.about-content {
+    position: relative;
+
+    border-top-color: rgba(196, 179, 222, .42);
+    border-bottom-color: rgba(196, 179, 222, .42);
+
+    background:
+        linear-gradient(
+            90deg,
+            transparent,
+            rgba(120, 105, 151, .055),
+            transparent
+        );
+}
+
+.about-content p {
+    color: #d1cadc;
+}
+
+/* 08. CONTENT CARDS */
+
+.content-card {
+    background:
+        linear-gradient(
+            145deg,
+            rgba(24, 29, 47, .92),
+            rgba(12, 15, 27, .96)
+        );
+
+    border: 1px solid rgba(196, 179, 222, .23);
+
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .025),
+        0 10px 30px rgba(0, 0, 0, .12);
+}
+
+.content-card::before {
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(224, 209, 243, .75),
+        transparent
+    );
+}
+
+.content-card:hover {
+    border-color: rgba(207, 190, 231, .62);
+
+    background:
+        linear-gradient(
+            145deg,
+            rgba(33, 36, 57, .98),
+            rgba(16, 19, 33, .98)
+        );
+
+    box-shadow:
+        0 15px 40px rgba(0, 0, 0, .30),
+        0 0 25px rgba(170, 146, 205, .09);
+
+    transform: translateY(-4px);
+}
+
+.content-card > span {
+    color: #c6b3de;
+}
+
+.content-card h3 {
+    color: #eee8f5;
+}
+
+.content-card p {
+    color: #aaa4b7;
+}
+
+/* 09. NOTICE & RANKING */
+
+.empty-state {
+    background: rgba(17, 21, 35, .78);
+    border: 1px solid rgba(196, 179, 222, .22);
+    color: #aaa4b7;
+}
+
+/* 10. FOOTER */
+
+.site-footer {
+    background:
+        linear-gradient(
+            180deg,
+            rgba(10, 13, 24, .92),
+            #070911
+        );
+
+    border-top: 1px solid rgba(196, 179, 222, .34);
+}
+
+.footer-logo {
+    color: #e8dff2;
+}
+
+.site-footer p {
+    color: #898497;
+}
+
+/* 11. PROFILE SIDEBAR */
+
+.profile-backdrop {
+    background: rgba(2, 4, 12, .76);
+    backdrop-filter: blur(5px);
+}
+
+.profile-sidebar {
+    background:
+        radial-gradient(
+            ellipse at 100% 0%,
+            rgba(129, 108, 169, .16),
+            transparent 48%
+        ),
+        linear-gradient(
+            155deg,
+            #171b2c,
+            #0b0e19 75%
+        );
+
+    border-left: 1px solid rgba(196, 179, 222, .42);
+    box-shadow: -20px 0 60px rgba(0, 0, 0, .32);
+}
+
+.profile-sidebar-header {
+    border-bottom-color: var(--line);
+    color: #e7ddf1;
+}
+
+.profile-user-heading h2 {
+    color: #f0eaf5;
+}
+
+.profile-user-heading span {
+    color: #d9cbe9;
+    background: rgba(196, 179, 222, .06);
+}
+
+.profile-info-row {
+    border-bottom-color: rgba(196, 179, 222, .16);
+}
+
+.profile-info-row span {
+    color: #a49bb2;
+}
+
+.profile-info-row strong {
+    color: #e1dbe9;
+}
+
+/* 12. MODALS */
+
+.modal-overlay {
+    background: rgba(3, 5, 13, .82);
+    backdrop-filter: blur(10px);
+}
+
+.auth-modal,
+.member-modal,
+.member-profile-modal {
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgba(127, 106, 166, .16),
+            transparent 52%
+        ),
+        linear-gradient(
+            145deg,
+            #191d30,
+            #0d101c
+        );
+
+    border: 1px solid rgba(196, 179, 222, .42);
+
+    box-shadow:
+        0 25px 80px rgba(0, 0, 0, .50),
+        0 0 35px rgba(151, 125, 190, .07);
+}
+
+.auth-heading > span {
+    color: #c7b8dc;
+}
+
+.auth-heading h2 {
+    color: #e9e0f3;
+}
+
+.auth-heading p {
+    color: #a49db2;
+}
+
+.auth-tabs {
+    border-bottom-color: rgba(196, 179, 222, .25);
+}
+
+.auth-tabs button {
+    color: #a49db2;
+}
+
+.auth-tabs button.active {
+    border-bottom-color: #d5c3e8;
+    color: #eee5f6;
+}
+
+/* 13. INPUTS */
+
+input,
+select,
+textarea {
+    background: rgba(6, 9, 17, .82);
+    border-color: rgba(196, 179, 222, .25);
+    color: #f1ebf7;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #cdb9e4;
+    box-shadow: 0 0 0 3px rgba(184, 158, 217, .09);
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #777286;
+}
+
+.auth-modal label {
+    color: #c9c0d5;
+}
+
+.form-notice,
+.form-hint {
+    color: #9992a7;
+}
+
+/* 14. SUBMIT BUTTON */
+
+.submit-button {
+    border-color: #d9c9e9;
+    background: linear-gradient(
+        135deg,
+        #d8c9e8,
+        #bca9d2
+    );
+
+    color: #171321;
+}
+
+.submit-button:hover {
+    background: #eee5f6;
+    box-shadow: 0 0 25px rgba(196, 179, 222, .22);
+}
+
+/* 15. MEMBER MANAGEMENT */
+
+.member-card {
+    background: rgba(16, 20, 34, .88);
+    border-color: rgba(196, 179, 222, .20);
+}
+
+.member-card:hover {
+    background: rgba(27, 32, 50, .96);
+    border-color: rgba(196, 179, 222, .48);
+}
+
+.member-card-info strong {
+    color: #eee8f5;
+}
+
+.member-card-info p,
+.member-card-info small {
+    color: #a49db2;
+}
+
+.member-role-area span {
+    color: #cdbbe1;
+}
+
+/* 16. SUPPORT BUTTON */
+
+.support-button {
+    background: rgba(18, 22, 37, .94);
+    border-color: rgba(196, 179, 222, .48);
+    color: #e2d6ef;
+
+    box-shadow:
+        0 8px 30px rgba(0, 0, 0, .30),
+        0 0 20px rgba(168, 143, 204, .08);
+}
+
+.support-button:hover {
+    background: #d5c5e6;
+    color: #171321;
+    border-color: #eee3f7;
+}
+
+/* 17. SCROLLBAR */
+
+* {
+    scrollbar-color: #786c91 #090c16;
+}
+
+::-webkit-scrollbar-track {
+    background: #090c16;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #786c91;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #b9a8d1;
+}
+
+/* 18. MOBILE */
+
+@media (max-width: 720px) {
+    .main-nav {
+        background: rgba(10, 13, 24, .98);
+        border-bottom-color: rgba(196, 179, 222, .32);
+    }
+
+    .main-nav a {
+        border-bottom-color: rgba(196, 179, 222, .13);
+    }
+
+    .hero-section {
+        background:
+            radial-gradient(
+                ellipse at 50% 45%,
+                rgba(128, 108, 170, .17),
+                transparent 55%
+            ),
+            linear-gradient(
+                180deg,
+                #0a0e1a,
+                #080a13
+            );
+    }
+
+    .content-card {
+        min-height: 155px;
+    }
+}
