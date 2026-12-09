@@ -18,7 +18,6 @@ const ROLE_NAMES = {
   USER: "일반 회원"
 };
 
-const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
 
 
 /* =========================
@@ -46,12 +45,6 @@ function normalizeRole(role) {
   const value = String(role || "USER").toUpperCase();
 
   return ROLES.includes(value) ? value : "USER";
-}
-
-function getAvatarUrl(userId) {
-  return userId
-    ? `/api/profile-image?userId=${encodeURIComponent(userId)}`
-    : null;
 }
 
 function isMasterGM(user) {
@@ -663,7 +656,6 @@ async function getCurrentUser(request, env) {
       users.nickname AS nickname,
       users.email AS email,
       users.role AS role,
-      users.avatar_key AS avatar_key,
       users.created_at AS created_at
     FROM sessions
     INNER JOIN users
@@ -695,9 +687,6 @@ async function getCurrentUser(request, env) {
     email: session.email,
     role,
     roleName: ROLE_NAMES[role],
-    avatarUrl: session.avatar_key
-      ? getAvatarUrl(session.user_id)
-      : null,
     createdAt: session.created_at
   };
 
@@ -1174,7 +1163,6 @@ async function getMemberList(request, env) {
         nickname,
         email,
         role,
-        avatar_key,
         created_at
       FROM users
       ORDER BY created_at DESC
@@ -1192,9 +1180,6 @@ async function getMemberList(request, env) {
         role,
         roleName: ROLE_NAMES[role],
         isMasterGM: member.id === MASTER_GM_USER_ID,
-        avatarUrl: member.avatar_key
-          ? getAvatarUrl(member.id)
-          : null,
         createdAt: member.created_at
       };
     });
@@ -1236,7 +1221,6 @@ async function getPublicMemberProfile(request, env, userId) {
         username,
         nickname,
         role,
-        avatar_key,
         created_at
       FROM users
       WHERE id = ?
@@ -1262,9 +1246,6 @@ async function getPublicMemberProfile(request, env, userId) {
         nickname: member.nickname || member.username,
         role,
         roleName: ROLE_NAMES[role],
-        avatarUrl: member.avatar_key
-          ? getAvatarUrl(member.id)
-          : null,
         createdAt: member.created_at
       }
     });
@@ -1582,29 +1563,7 @@ export default {
       return logoutUser(request, env);
     }
 
-    // 프로필 이미지 업로드 및 삭제
-    if (path === "/api/profile/avatar") {
-      if (method === "POST") {
-        return uploadProfileImage(request, env);
-      }
-
-      if (method === "DELETE") {
-        return deleteProfileImage(request, env);
-      }
-
-      return errorResponse("Method not allowed", 405);
-    }
-
-    // 공개 프로필 이미지
-    if (path === "/api/profile-image") {
-      if (method !== "GET") {
-        return errorResponse("Method not allowed", 405);
-      }
-
-      return getProfileImage(request, env);
-    }
-
-    // 회원 상세 프로필
+        // 회원 상세 프로필
     const publicProfileMatch =
       path.match(/^\/api\/members\/([a-f0-9-]+)$/i);
 
