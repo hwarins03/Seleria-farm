@@ -108,7 +108,10 @@ async function verifyPassword(password, storedHash) {
     const salt = fromBase64(parts[2]);
     const originalHash = fromBase64(parts[3]);
 
-    if (salt.length !== 16 || originalHash.length !== 32) {
+    if (
+      salt.length !== 16 ||
+      originalHash.length !== 32
+    ) {
       return false;
     }
 
@@ -170,7 +173,8 @@ async function hashToken(token) {
 }
 
 function getCookie(request, name) {
-  const cookieHeader = request.headers.get("Cookie") || "";
+  const cookieHeader =
+    request.headers.get("Cookie") || "";
 
   const cookies = cookieHeader.split(";");
 
@@ -213,107 +217,38 @@ function clearSessionCookie() {
 }
 
 
-
 /* =========================
-   LOGIN
+   LOGIN LOG SYSTEM
 ========================= */
 
-async function checkLoginStatus() {
-    if (!loginButton) return;
-
-    try {
-        const response = await fetch("/api/me", {
-            method: "GET",
-            credentials: "same-origin",
-            cache: "no-store"
-        });
-
-        const result = await response.json();
-
-        if (result.success && result.loggedIn) {
-            loginButton.textContent = result.user.username;
-            loginButton.dataset.loggedIn = "true";
-        } else {
-            loginButton.textContent = "LOGIN";
-            loginButton.dataset.loggedIn = "false";
-        }
-
-    } catch (error) {
-        console.error("로그인 상태 확인 오류:", error);
-    }
+async function recordLogin(
+  env,
+  request,
+  identifier,
+  userId,
+  status
+) {
+  await env.DB.prepare(`
+    INSERT INTO login_logs (
+      id,
+      user_id,
+      email,
+      status,
+      ip_address,
+      user_agent
+    )
+    VALUES (?, ?, ?, ?, ?, ?)
+  `)
+    .bind(
+      crypto.randomUUID(),
+      userId,
+      identifier,
+      status,
+      request.headers.get("CF-Connecting-IP"),
+      request.headers.get("User-Agent")
+    )
+    .run();
 }
-
-if (loginForm) {
-    loginForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-
-        const username = document
-            .getElementById("loginUsername")
-            .value.trim()
-            .toLowerCase();
-
-        const password = document
-            .getElementById("loginPassword")
-            .value;
-
-        const submitButton = loginForm.querySelector(
-            'button[type="submit"]'
-        );
-
-        if (!loginMessage || !submitButton) return;
-
-        submitButton.disabled = true;
-        submitButton.textContent = "PROCESSING...";
-        loginMessage.textContent = "로그인 확인 중입니다.";
-
-        try {
-            const response = await fetch("/api/login", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                credentials: "same-origin",
-                body: JSON.stringify({
-                    username,
-                    password
-                })
-            });
-
-            const result = await response.json();
-
-            if (!response.ok || result.success !== true) {
-                throw new Error(
-                    result.error ||
-                    "아이디 또는 비밀번호를 확인해 주세요."
-                );
-            }
-
-            loginMessage.textContent = "로그인되었습니다!";
-
-            loginForm.reset();
-
-            await checkLoginStatus();
-
-            setTimeout(() => {
-                closeLoginModal();
-            }, 1000);
-
-        } catch (error) {
-            console.error("로그인 오류:", error);
-
-            loginMessage.textContent =
-                error.message || "로그인 중 오류가 발생했습니다.";
-
-        } finally {
-            submitButton.disabled = false;
-            submitButton.textContent = "LOGIN";
-        }
-    });
-}
-
-/* 페이지 접속 시 로그인 상태 확인 */
-checkLoginStatus();
-
 
 
 /* =========================
@@ -333,12 +268,16 @@ async function registerUser(request, env) {
       .toLowerCase();
 
     const password = String(data.password || "");
-    const passwordConfirm = String(data.passwordConfirm || "");
+    const passwordConfirm =
+      String(data.passwordConfirm || "");
 
     const emailPattern =
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!emailPattern.test(email) || email.length > 254) {
+    if (
+      !emailPattern.test(email) ||
+      email.length > 254
+    ) {
       return Response.json({
         success: false,
         error: "올바른 이메일 주소를 입력해 주세요."
@@ -355,7 +294,10 @@ async function registerUser(request, env) {
       }, { status: 400 });
     }
 
-    if (password.length < 8 || password.length > 128) {
+    if (
+      password.length < 8 ||
+      password.length > 128
+    ) {
       return Response.json({
         success: false,
         error: "비밀번호는 8~128자로 입력해 주세요."
@@ -383,7 +325,8 @@ async function registerUser(request, env) {
 
     const existingUsername = await env.DB
       .prepare(`
-        SELECT id FROM users
+        SELECT id
+        FROM users
         WHERE username = ? COLLATE NOCASE
       `)
       .bind(username)
@@ -424,7 +367,10 @@ async function registerUser(request, env) {
   } catch (error) {
     console.error("회원가입 오류:", error);
 
-    if (error.message && error.message.includes("UNIQUE")) {
+    if (
+      error.message &&
+      error.message.includes("UNIQUE")
+    ) {
       return Response.json({
         success: false,
         error: "이미 사용 중인 이메일 또는 아이디입니다."
@@ -465,7 +411,11 @@ async function loginUser(request, env) {
     }
 
     const user = await env.DB.prepare(`
-      SELECT id, username, password_hash
+      SELECT
+        id,
+        username,
+        email,
+        password_hash
       FROM users
       WHERE username = ? COLLATE NOCASE
     `)
@@ -498,7 +448,7 @@ async function loginUser(request, env) {
       await recordLogin(
         env,
         request,
-        username,
+        user.email,
         user.id,
         "failure"
       );
@@ -512,8 +462,10 @@ async function loginUser(request, env) {
     const token = createSessionToken();
     const tokenHash = await hashToken(token);
 
+    const now = new Date();
+
     const expiresAt = new Date(
-      Date.now() + SESSION_DURATION * 1000
+      now.getTime() + SESSION_DURATION * 1000
     ).toISOString();
 
     await env.DB.prepare(`
@@ -531,14 +483,14 @@ async function loginUser(request, env) {
         user.id,
         tokenHash,
         expiresAt,
-        new Date().toISOString()
+        now.toISOString()
       )
       .run();
 
     await recordLogin(
       env,
       request,
-      username,
+      user.email,
       user.id,
       "success"
     );
@@ -571,7 +523,6 @@ async function loginUser(request, env) {
 /* =========================
    SESSION CHECK
 ========================= */
-
 
 async function getCurrentUser(request, env) {
   const token = getCookie(request, SESSION_COOKIE);
@@ -883,6 +834,8 @@ export default {
         });
 
       } catch (error) {
+        console.error("데이터베이스 연결 오류:", error);
+
         return Response.json({
           success: false,
           error: "Database connection failed"
@@ -933,6 +886,8 @@ export default {
         });
 
       } catch (error) {
+        console.error("메일 테스트 오류:", error);
+
         return Response.json({
           success: false,
           error: "Email sending failed"
