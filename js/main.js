@@ -270,10 +270,11 @@ if (registerForm) {
             const result = await response.json();
 
             if (!response.ok || result.success !== true) {
-                registerMessage.textContent =
-                    result.message ||
-                    result.error ||
-                    "회원가입에 실패했습니다. 입력 정보를 확인해 주세요.";
+                throw new Error(
+                    result.detail || result.error || result.message ||
+                    "회원가입 처리 중 오류가 발생했습니다."
+                );
+            }
 
                 return;
             }
@@ -298,11 +299,12 @@ if (registerForm) {
                 }
             }, 1200);
 
+        
         } catch (error) {
             console.error("회원가입 오류:", error);
 
             registerMessage.textContent =
-                "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.";
+                error.message || "회원가입 중 오류가 발생했습니다.";
 
         } finally {
             submitButton.disabled = false;
