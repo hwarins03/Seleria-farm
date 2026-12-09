@@ -53,6 +53,45 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/mail-test") {
+      if (request.method !== "POST") {
+        return Response.json({
+          success: false,
+          error: "Method not allowed"
+        }, { status: 405 });
+      }
+
+      const token = request.headers.get("Authorization");
+
+      if (
+        !env.MAIL_TEST_TOKEN ||
+        token !== `Bearer ${env.MAIL_TEST_TOKEN}`
+      ) {
+        return Response.json({
+          success: false,
+          error: "Unauthorized"
+        }, { status: 401 });
+      }
+
+      try {
+        await sendEmail(env, {
+          to: "hwarin1019@gmail.com",
+          subject: "[셀레리아] 이메일 발송 테스트",
+          body: "안녕하세요. 셀레리아입니다.\n\n이메일 발송 시스템 테스트가 진행되었습니다."
+        });
+
+        return Response.json({
+          success: true,
+          message: "Test email sent"
+        });
+      } catch (error) {
+        return Response.json({
+          success: false,
+          error: "Email sending failed"
+        }, { status: 500 });
+      }
+    }
+
     if (
       url.pathname === "/api" ||
       url.pathname.startsWith("/api/")
