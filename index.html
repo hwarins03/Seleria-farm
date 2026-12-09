@@ -15,53 +15,58 @@
 
     <link rel="stylesheet" href="css/style.css?v=2">
 </head>
+
 <body>
 
-    
-<header class="header">
-    <a href="#" class="logo">
-        <span>Seleria</span>
-        <small>F A R M</small>
-    </a>
+    <!-- HEADER -->
+    <header class="header">
 
-    <button class="menu-button" id="menuButton">
-        ☰
-    </button>
+        <a href="#" class="logo">
+            <span>Seleria</span>
+            <small>F A R M</small>
+        </a>
 
-    <nav class="navigation" id="navigation">
-        <a href="#">HOME</a>
-        <a href="#about">ABOUT</a>
-        <a href="#contents">CONTENTS</a>
-        <a href="#notice">NOTICE</a>
-        <a href="#ranking">RANKING</a>
-    </nav>
-
-    <!-- 로그인 및 화면 설정 -->
-    <div class="account-controls">
-
-        <button id="themeButton" class="utility-button">
-            ☀ 밝은 모드
+        <button class="menu-button" id="menuButton">
+            ☰
         </button>
 
-        <button id="loginButton" class="utility-button login-button">
-            LOGIN
-        </button>
+        <nav class="navigation" id="navigation">
+            <a href="#">HOME</a>
+            <a href="#about">ABOUT</a>
+            <a href="#contents">CONTENTS</a>
+            <a href="#notice">NOTICE</a>
+            <a href="#ranking">RANKING</a>
+        </nav>
 
-        <button id="adminButton" class="utility-button admin-button" hidden>
-            ADMIN
-        </button>
+        <div class="account-controls">
 
-    </div>
+            <button id="themeButton" class="utility-button">
+                ☀ 밝은 모드
+            </button>
 
-</header>
+            <button id="loginButton" class="utility-button login-button">
+                LOGIN
+            </button>
+
+            <button id="adminButton" class="utility-button admin-button" hidden>
+                ADMIN
+            </button>
+
+        </div>
+
+    </header>
 
 
+    <!-- MAIN -->
     <main>
 
+        <!-- HERO -->
         <section class="hero">
+
             <div class="stars"></div>
 
             <div class="hero-content">
+
                 <span class="eyebrow">
                     ✦ A WORLD BEYOND THE STARS ✦
                 </span>
@@ -83,15 +88,21 @@
                 <a href="#about" class="main-button">
                     EXPLORE WORLD
                 </a>
+
             </div>
 
             <div class="hero-bottom">
                 EST. SELERIA FARM
             </div>
+
         </section>
 
+
+        <!-- ABOUT -->
         <section class="about section" id="about">
+
             <span class="section-label">WELCOME TO SELERIA</span>
+
             <h2>새로운 세계로의 초대</h2>
 
             <p>
@@ -99,13 +110,19 @@
                 다양한 생활 콘텐츠와 함께<br>
                 나만의 이야기를 만들어 가세요.
             </p>
+
         </section>
 
+
+        <!-- CONTENTS -->
         <section class="contents section" id="contents">
+
             <span class="section-label">OUR WORLD</span>
+
             <h2>WORLD CONTENTS</h2>
 
             <div class="content-grid">
+
                 <div class="content-card">
                     <span>▦</span>
                     <h3>FARM</h3>
@@ -129,29 +146,43 @@
                     <h3>HUNTING</h3>
                     <p>사냥과 모험</p>
                 </div>
+
             </div>
+
         </section>
 
+
+        <!-- NOTICE -->
         <section class="notice section" id="notice">
+
             <span class="section-label">LATEST NEWS</span>
+
             <h2>NOTICE</h2>
 
             <div class="notice-empty">
                 새로운 소식을 준비하고 있습니다.
             </div>
+
         </section>
 
+
+        <!-- RANKING -->
         <section class="ranking section" id="ranking">
+
             <span class="section-label">CHALLENGE YOURSELF</span>
+
             <h2>RANKING</h2>
 
-            <p>셀레리아팜의 명예로운 기록을 만나보세요.</p>
+            <p>
+                셀레리아팜의 명예로운 기록을 만나보세요.
+            </p>
+
         </section>
 
-    
     </main>
 
-    <!-- LOGIN MODAL -->
+
+    <!-- MEMBER MODAL -->
     <div class="modal-overlay" id="loginModal">
 
         <div class="login-modal">
@@ -160,47 +191,162 @@
                 ×
             </button>
 
-            <div class="modal-logo">Seleria</div>
-            <div class="modal-subtitle">MEMBER LOGIN</div>
 
-            <form id="loginForm">
+            <!-- LOGIN VIEW -->
+            <section id="loginView">
 
-                <label for="loginEmail">EMAIL</label>
-                <input
-                    type="email"
-                    id="loginEmail"
-                    placeholder="이메일을 입력해 주세요"
-                    required
-                >
+                <div class="modal-logo">Seleria</div>
 
-                <label for="loginPassword">PASSWORD</label>
-                <input
-                    type="password"
-                    id="loginPassword"
-                    placeholder="비밀번호를 입력해 주세요"
-                    required
-                >
+                <div class="modal-subtitle">
+                    MEMBER LOGIN
+                </div>
 
-                <button type="submit" class="login-submit">
-                    LOGIN
+                <form id="loginForm">
+
+                    <label for="loginUsername">
+                        USERNAME
+                    </label>
+
+                    <input
+                        type="text"
+                        id="loginUsername"
+                        placeholder="아이디를 입력해 주세요"
+                        autocomplete="username"
+                        required
+                    >
+
+                    <label for="loginPassword">
+                        PASSWORD
+                    </label>
+
+                    <input
+                        type="password"
+                        id="loginPassword"
+                        placeholder="비밀번호를 입력해 주세요"
+                        autocomplete="current-password"
+                        required
+                    >
+
+                    <button type="submit" class="login-submit">
+                        LOGIN
+                    </button>
+
+                </form>
+
+                <p class="login-message" id="loginMessage">
+                    SELERIA FARM MEMBER
+                </p>
+
+                <button type="button" id="showRegister">
+                    회원가입
                 </button>
 
-            </form>
+            </section>
 
-            <p class="login-message" id="loginMessage">
-                SELERIA FARM MEMBER
-            </p>
+
+            <!-- REGISTER VIEW -->
+            <section id="registerView" hidden>
+
+                <div class="modal-logo">Seleria</div>
+
+                <div class="modal-subtitle">
+                    CREATE ACCOUNT
+                </div>
+
+                <form id="registerForm">
+
+                    <label for="registerEmail">
+                        EMAIL
+                    </label>
+
+                    <input
+                        type="email"
+                        id="registerEmail"
+                        placeholder="이메일 주소를 입력해 주세요"
+                        autocomplete="email"
+                        required
+                    >
+
+                    <label for="registerUsername">
+                        USERNAME
+                    </label>
+
+                    <input
+                        type="text"
+                        id="registerUsername"
+                        placeholder="영문과 숫자 조합 (4~20자)"
+                        minlength="4"
+                        maxlength="20"
+                        autocomplete="username"
+                        required
+                    >
+
+                    <label for="registerPassword">
+                        PASSWORD
+                    </label>
+
+                    <input
+                        type="password"
+                        id="registerPassword"
+                        placeholder="비밀번호 8~128자"
+                        minlength="8"
+                        maxlength="128"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                    <label for="registerPasswordConfirm">
+                        CONFIRM PASSWORD
+                    </label>
+
+                    <input
+                        type="password"
+                        id="registerPasswordConfirm"
+                        placeholder="비밀번호를 다시 입력해 주세요"
+                        minlength="8"
+                        maxlength="128"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                    <button type="submit" class="login-submit">
+                        CREATE ACCOUNT
+                    </button>
+
+                </form>
+
+                <p class="login-message" id="registerMessage">
+                    JOIN SELERIA FARM
+                </p>
+
+                <button type="button" id="showLogin">
+                    로그인으로 돌아가기
+                </button>
+
+            </section>
 
         </div>
 
     </div>
 
+
+    <!-- FOOTER -->
     <footer class="footer">
-        <div class="footer-logo">SELERIA FARM</div>
+
+        <div class="footer-logo">
+            SELERIA FARM
+        </div>
+
         <p>A WORLD BEYOND THE STARS</p>
-        <small>© SELERIA FARM. ALL RIGHTS RESERVED.</small>
+
+        <small>
+            © SELERIA FARM. ALL RIGHTS RESERVED.
+        </small>
+
     </footer>
 
+
+    <!-- JAVASCRIPT -->
     <script src="js/main.js?v=2"></script>
 
 </body>
