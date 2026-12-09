@@ -78,7 +78,7 @@ async function hashPassword(password) {
     {
       name: "PBKDF2",
       salt,
-      iterations: 310000,
+      iterations: 100000,
       hash: "SHA-256"
     },
     key,
@@ -87,7 +87,7 @@ async function hashPassword(password) {
 
   return [
     "pbkdf2_sha256",
-    "310000",
+    "100000",
     toBase64(salt),
     toBase64(new Uint8Array(hash))
   ].join("$");
@@ -100,7 +100,7 @@ async function verifyPassword(password, storedHash) {
     if (
       parts.length !== 4 ||
       parts[0] !== "pbkdf2_sha256" ||
-      parts[1] !== "310000"
+      parts[1] !== "100000"
     ) {
       return false;
     }
@@ -127,7 +127,7 @@ async function verifyPassword(password, storedHash) {
       {
         name: "PBKDF2",
         salt,
-        iterations: 310000,
+        iterations: 100000,
         hash: "SHA-256"
       },
       key,
