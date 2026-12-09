@@ -178,9 +178,12 @@ async function registerUser(request, env) {
     }, { status: 201 });
 
   } catch (error) {
+    console.error("회원가입 오류:", error);
+
     return Response.json({
       success: false,
-      error: "회원가입 처리 중 오류가 발생했습니다."
+      error: "회원가입 처리 중 오류가 발생했습니다.",
+      detail: error.message || "Unknown error"
     }, { status: 500 });
   }
 }
