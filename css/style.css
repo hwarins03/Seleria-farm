@@ -126,14 +126,13 @@ a {
     backdrop-filter: blur(16px);
 }
 
-.logo {
+.logo,
+.hero-content h1,
+.footer-logo {
     color: var(--lavender-light);
-    font-family: var(--script);
-    font-size: 36px;
-    font-weight: 400;
-    letter-spacing: 1px;
-    white-space: nowrap;
-    transition: var(--transition);
+    font-family: var(--font);
+    font-weight: 500;
+    letter-spacing: 3px;
 }
 
 .logo:hover {
