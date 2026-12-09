@@ -6,6 +6,8 @@
 
 const API = "/api";
 
+const ROLES = ["GM", "MANAGER", "GUIDE", "USER"];
+
 const ROLE_NAMES = {
   GM: "관리자",
   MANAGER: "매니저",
@@ -179,28 +181,6 @@ function closeProfilePanel() {
   $("#profileSidebar")?.setAttribute("aria-hidden", "true");
 }
 
-function updateAvatar(user) {
-  const image = $("#profileAvatarImage");
-  const fallback = $("#profileAvatarFallback");
-
-  if (!image || !fallback) return;
-
-  if (user?.avatarUrl) {
-    image.src = `${user.avatarUrl}&v=${Date.now()}`;
-    image.hidden = false;
-    fallback.hidden = true;
-
-    image.onerror = () => {
-      image.hidden = true;
-      fallback.hidden = false;
-    };
-  } else {
-    image.removeAttribute("src");
-    image.hidden = true;
-    fallback.hidden = false;
-  }
-}
-
 function displayProfile(user) {
   currentUser = user;
 
@@ -224,7 +204,9 @@ function displayProfile(user) {
   $("#profileRank").textContent = role;
 
   $("#profileRoleName").textContent =
-    user.roleName || ROLE_NAMES[role] || "일반 회원";
+    user.isMasterGM
+      ? "관리자 · 마스터 GM"
+      : user.roleName || ROLE_NAMES[role] || "일반 회원";
 
   $("#loginButton").textContent = "MY PROFILE";
 
@@ -234,8 +216,6 @@ function displayProfile(user) {
 
   $("#adminButton").hidden = !user.canManageRoles;
   $("#profileManagement").hidden = !user.canManageRoles;
-
-  updateAvatar(user);
 
   document.body.classList.add("member-logged-in");
 }
@@ -259,8 +239,6 @@ function clearProfile() {
 
   $("#adminButton").hidden = true;
   $("#profileManagement").hidden = true;
-
-  updateAvatar(null);
 
   document.body.classList.remove("member-logged-in");
   closeProfilePanel();
@@ -450,70 +428,6 @@ async function handleLogout() {
 
 
 /* =========================
-   PROFILE IMAGE
-========================= */
-
-async function handleAvatarUpload(event) {
-  const file = event.target.files?.[0];
-
-  if (!file) return;
-
-  if (file.size > 2 * 1024 * 1024) {
-    alert("프로필 사진은 2MB 이하만 업로드할 수 있습니다.");
-    event.target.value = "";
-    return;
-  }
-
-  const formData = new FormData();
-  formData.append("avatar", file);
-
-  try {
-    const response = await fetch(`${API}/profile/avatar`, {
-      method: "POST",
-      credentials: "same-origin",
-      body: formData
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      throw new Error(
-        data.error || "사진 업로드에 실패했습니다."
-      );
-    }
-
-    await checkLoginStatus();
-
-    alert("프로필 사진이 변경되었습니다.");
-
-  } catch (error) {
-    alert(error.message);
-  } finally {
-    event.target.value = "";
-  }
-}
-
-async function handleAvatarDelete() {
-  if (!confirm("프로필 사진을 삭제하시겠습니까?")) {
-    return;
-  }
-
-  try {
-    await apiRequest("/profile/avatar", {
-      method: "DELETE"
-    });
-
-    await checkLoginStatus();
-
-    alert("프로필 사진이 삭제되었습니다.");
-
-  } catch (error) {
-    alert(error.message);
-  }
-}
-
-
-/* =========================
    MEMBER MANAGEMENT
 ========================= */
 
@@ -553,15 +467,30 @@ function createMemberElement(member) {
   roleArea.className = "member-role-area";
 
   const roleLabel = document.createElement("span");
-  roleLabel.textContent =
-    member.roleName || ROLE_NAMES[member.role] || member.role;
+
+  roleLabel.textContent = member.isMasterGM
+    ? "관리자 · 마스터 GM"
+    : member.roleName || ROLE_NAMES[member.role] || member.role;
 
   roleArea.append(roleLabel);
 
-  if (currentUser?.canManageRoles) {
+  const isCurrentMaster = currentUser?.isMasterGM === true;
+  const isTargetMaster = member.isMasterGM === true;
+  const targetIsGM = member.role === "GM";
+
+  const canEditTarget =
+    currentUser?.canManageRoles &&
+    !isTargetMaster &&
+    (isCurrentMaster || !targetIsGM);
+
+  if (canEditTarget) {
     const select = document.createElement("select");
 
-    ROLES.forEach(role => {
+    const availableRoles = isCurrentMaster
+      ? ROLES
+      : ["MANAGER", "GUIDE", "USER"];
+
+    availableRoles.forEach(role => {
       const option = document.createElement("option");
 
       option.value = role;
@@ -689,25 +618,9 @@ async function openPublicMemberProfile(userId) {
       formatDate(member.createdAt);
 
     $("#memberProfileRoleName").textContent =
-      member.roleName || ROLE_NAMES[member.role] || "일반 회원";
-
-    const image = $("#memberProfileAvatarImage");
-    const fallback = $("#memberProfileAvatarFallback");
-
-    if (member.avatarUrl && image && fallback) {
-      image.src = `${member.avatarUrl}&v=${Date.now()}`;
-      image.hidden = false;
-      fallback.hidden = true;
-
-      image.onerror = () => {
-        image.hidden = true;
-        fallback.hidden = false;
-      };
-    } else if (image && fallback) {
-      image.removeAttribute("src");
-      image.hidden = true;
-      fallback.hidden = false;
-    }
+      member.isMasterGM
+        ? "관리자 · 마스터 GM"
+        : member.roleName || ROLE_NAMES[member.role] || "일반 회원";
 
     $("#memberProfileModal")?.classList.add("active");
     $("#memberProfileModal")?.setAttribute("aria-hidden", "false");
@@ -810,16 +723,6 @@ function initializeEvents() {
   $("#logoutButton")?.addEventListener(
     "click",
     handleLogout
-  );
-
-  $("#avatarInput")?.addEventListener(
-    "change",
-    handleAvatarUpload
-  );
-
-  $("#deleteAvatarButton")?.addEventListener(
-    "click",
-    handleAvatarDelete
   );
 
   $("#openMemberManagement")?.addEventListener(
