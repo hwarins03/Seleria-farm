@@ -3127,3 +3127,218 @@ body[data-theme="light"] .site-header .main-nav {
     box-shadow: 0 12px 28px rgba(65,51,87,.10);
   }
 }
+
+
+/* =========================================================
+   SELERIA FARM — REFINED LAVENDER NIGHT / APRICOT SUNSET
+   Dark: deep plum, midnight violet, silver lavender
+   Light: ivory, champagne, apricot and sunset orange
+   Existing layout, responsive rules and interactions preserved.
+========================================================= */
+
+/* DARK MODE — deeper and more luxurious, without a moon spotlight */
+:root,
+body:not([data-theme="light"]) {
+  --lavender: #d9c9f2;
+  --silver: #eee9f7;
+  --purple: #bda5e8;
+  --purple-dark: #806b9f;
+  --night: #090711;
+  --night-soft: #100d1b;
+  --night-panel: #171326;
+  --night-raised: #211a32;
+  --text-main: #f6f1fb;
+  --text-sub: #d1c8df;
+  --text-muted: #a99db9;
+  --line: rgba(205,185,232,.20);
+  --panel: rgba(231,218,250,.055);
+  --shadow: rgba(0,0,0,.38);
+}
+body:not([data-theme="light"]) {
+  color: var(--text-main);
+  background: #090711;
+}
+body:not([data-theme="light"])::before {
+  background:
+    radial-gradient(ellipse at 14% 18%, rgba(93,67,125,.13), transparent 38%),
+    radial-gradient(ellipse at 86% 78%, rgba(74,58,111,.12), transparent 42%),
+    linear-gradient(138deg,#080610 0%,#100c1b 42%,#171126 72%,#090711 100%);
+}
+body:not([data-theme="light"])::after {
+  opacity: .34;
+  background-image:
+    radial-gradient(1px 1px at 8% 17%,rgba(244,238,255,.9) 99%,transparent),
+    radial-gradient(1px 1px at 23% 68%,rgba(211,195,239,.8) 99%,transparent),
+    radial-gradient(1px 1px at 41% 29%,rgba(255,255,255,.8) 99%,transparent),
+    radial-gradient(1px 1px at 63% 81%,rgba(204,188,232,.8) 99%,transparent),
+    radial-gradient(1px 1px at 78% 23%,rgba(255,255,255,.8) 99%,transparent),
+    radial-gradient(1px 1px at 92% 57%,rgba(211,195,239,.75) 99%,transparent);
+  background-size: 360px 310px;
+}
+body:not([data-theme="light"]) .site-header,
+body:not([data-theme="light"]) .main-nav {
+  background: rgba(15,11,25,.88);
+  border-color: rgba(205,185,232,.16);
+  box-shadow: 0 12px 34px rgba(0,0,0,.22);
+  backdrop-filter: blur(18px);
+}
+body:not([data-theme="light"]) .about-content,
+body:not([data-theme="light"]) .content-card,
+body:not([data-theme="light"]) .empty-state {
+  background: linear-gradient(145deg,rgba(35,27,52,.94),rgba(20,16,32,.96));
+  border-color: rgba(205,185,232,.18);
+  box-shadow: 0 14px 34px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035);
+}
+body:not([data-theme="light"]) .content-card:hover {
+  border-color: rgba(205,185,232,.42);
+  box-shadow: 0 18px 38px rgba(0,0,0,.3),0 0 22px rgba(153,125,194,.07);
+}
+body:not([data-theme="light"]) .profile-sidebar,
+body:not([data-theme="light"]) .auth-modal,
+body:not([data-theme="light"]) .member-modal {
+  background: linear-gradient(155deg,#211a31,#130f20 78%,#0d0a17);
+  border-color: rgba(205,185,232,.2);
+  box-shadow: 0 22px 60px rgba(0,0,0,.42);
+}
+body:not([data-theme="light"]) input,
+body:not([data-theme="light"]) select,
+body:not([data-theme="light"]) textarea {
+  background: rgba(9,7,17,.72);
+  color: #f6f1fb;
+  border-color: rgba(205,185,232,.22);
+}
+
+/* LIGHT MODE — ivory and white with an orange sunset glow, not brown */
+body[data-theme="light"] {
+  --lavender: #f1d7c6;
+  --silver: #fffaf5;
+  --purple: #e9a47d;
+  --purple-dark: #cf7955;
+  --night: #fffaf4;
+  --night-soft: #fff4e9;
+  --night-panel: #fffdf9;
+  --night-raised: #fff0e3;
+  --text-main: #594b45;
+  --text-sub: #79675d;
+  --text-muted: #9b8274;
+  --line: rgba(225,151,111,.25);
+  --panel: rgba(255,255,255,.72);
+  --shadow: rgba(194,119,78,.10);
+  color: var(--text-main);
+  background: #fff8ef;
+}
+body[data-theme="light"]::before {
+  background:
+    radial-gradient(ellipse at 12% 12%,rgba(255,214,177,.48),transparent 38%),
+    radial-gradient(ellipse at 88% 24%,rgba(255,190,151,.28),transparent 42%),
+    radial-gradient(ellipse at 52% 100%,rgba(255,224,190,.38),transparent 44%),
+    linear-gradient(145deg,#fffaf4 0%,#fff3e8 48%,#fce8d8 100%);
+}
+body[data-theme="light"]::after {
+  opacity: .13;
+  background-image:
+    radial-gradient(1px 1px at 9% 18%,#fff 99%,transparent),
+    radial-gradient(1px 1px at 28% 73%,#e9a47d 99%,transparent),
+    radial-gradient(1px 1px at 49% 31%,#fff 99%,transparent),
+    radial-gradient(1px 1px at 71% 82%,#e9a47d 99%,transparent),
+    radial-gradient(1px 1px at 91% 43%,#fff 99%,transparent);
+  background-size: 390px 330px;
+}
+body[data-theme="light"] .site-header,
+body[data-theme="light"] .main-nav,
+body[data-theme="light"] .site-header .main-nav {
+  background: rgba(255,250,244,.94);
+  border-color: rgba(225,151,111,.24);
+  box-shadow: 0 10px 30px rgba(190,119,78,.08);
+  backdrop-filter: blur(18px);
+}
+body[data-theme="light"] .logo,
+body[data-theme="light"] .section-heading > span,
+body[data-theme="light"] .content-card > span,
+body[data-theme="light"] .section-label {
+  color: #d47e55;
+}
+body[data-theme="light"] .section-heading h2,
+body[data-theme="light"] .content-card h3,
+body[data-theme="light"] .profile-sidebar-header,
+body[data-theme="light"] .profile-user-heading h2,
+body[data-theme="light"] .auth-heading h2,
+body[data-theme="light"] .member-card-info strong {
+  color: #665047;
+  text-shadow: none;
+}
+body[data-theme="light"] .section-heading p,
+body[data-theme="light"] .content-card p,
+body[data-theme="light"] .about-content,
+body[data-theme="light"] .profile-info-row span,
+body[data-theme="light"] .member-card-info p,
+body[data-theme="light"] .auth-heading p {
+  color: #897366;
+}
+body[data-theme="light"] .about-content,
+body[data-theme="light"] .content-card,
+body[data-theme="light"] .empty-state {
+  background: linear-gradient(145deg,rgba(255,255,255,.96),rgba(255,244,233,.91));
+  border: 1px solid rgba(225,151,111,.22);
+  box-shadow: 0 12px 30px rgba(190,119,78,.075),inset 0 1px rgba(255,255,255,.96);
+  backdrop-filter: blur(14px);
+}
+body[data-theme="light"] .content-card:hover {
+  border-color: rgba(220,132,88,.48);
+  box-shadow: 0 16px 34px rgba(190,119,78,.12),inset 0 1px rgba(255,255,255,.98);
+}
+body[data-theme="light"] .profile-sidebar,
+body[data-theme="light"] .auth-modal,
+body[data-theme="light"] .member-modal {
+  background: linear-gradient(155deg,#fffdf9 0%,#fff4e9 72%,#fce8d8 100%);
+  border-color: rgba(225,151,111,.25);
+  box-shadow: 0 20px 52px rgba(169,103,68,.13),inset 0 1px rgba(255,255,255,.98);
+}
+body[data-theme="light"] input,
+body[data-theme="light"] select,
+body[data-theme="light"] textarea,
+body[data-theme="light"] .auth-modal input,
+body[data-theme="light"] .member-modal input,
+body[data-theme="light"] .member-modal select,
+body[data-theme="light"] .nickname-edit-input,
+body[data-theme="light"] .member-role-area select {
+  color: #665047;
+  background: rgba(255,255,255,.86);
+  border-color: rgba(225,151,111,.3);
+}
+body[data-theme="light"] .submit-button,
+body[data-theme="light"] .nickname-save-button,
+body[data-theme="light"] .profile-management button,
+body[data-theme="light"] .hero-section .main-button {
+  color: #fffdf9;
+  background: linear-gradient(135deg,#f0ad83,#df895f 58%,#cf7955);
+  border-color: rgba(255,255,255,.86);
+  box-shadow: 0 7px 20px rgba(213,126,82,.18);
+}
+body[data-theme="light"] .submit-button:hover,
+body[data-theme="light"] .nickname-save-button:hover,
+body[data-theme="light"] .profile-management button:hover,
+body[data-theme="light"] .hero-section .main-button:hover {
+  background: linear-gradient(135deg,#e99a6d,#d97950);
+  box-shadow: 0 10px 24px rgba(213,126,82,.23);
+}
+body[data-theme="light"] .site-footer {
+  color: #897366;
+  border-top-color: rgba(225,151,111,.22);
+  background: linear-gradient(180deg,rgba(255,244,233,.92),rgba(252,232,216,.98));
+}
+body[data-theme="light"] .footer-logo,
+body[data-theme="light"] .site-footer p,
+body[data-theme="light"] .site-footer small {
+  color: #80675a;
+}
+body[data-theme="light"] .modal-overlay {
+  background: rgba(91,60,48,.34);
+  backdrop-filter: blur(9px);
+}
+@media (max-width: 768px) {
+  body[data-theme="light"] .site-header .main-nav {
+    background: rgba(255,250,244,.97);
+    box-shadow: 0 12px 28px rgba(190,119,78,.09);
+  }
+}
