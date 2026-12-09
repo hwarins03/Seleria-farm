@@ -1756,3 +1756,700 @@ body[data-theme="light"] select:focus-visible {
     transition-duration: .01ms !important;
   }
 }
+
+/* =================================================
+   SELERIA FARM
+   GALAXY & SUNSET THEME
+   DARK : BLACK · SILVER · LAVENDER
+   LIGHT : IVORY · SUNSET · WARM BROWN
+   기존 레이아웃 및 기능 유지
+================================================= */
+
+
+/* =================================================
+   01. DARK THEME
+================================================= */
+
+body:not([data-theme="light"]) {
+    --theme-bg: #0D0B17;
+    --theme-surface: #171326;
+    --theme-card: #211B35;
+    --theme-primary: #C9B9ED;
+    --theme-secondary: #E3DFF0;
+    --theme-text: #F9F6FF;
+    --theme-muted: #B9B0CB;
+    --theme-border: rgba(201, 185, 237, .22);
+    --theme-accent: #D6C9F0;
+
+    background:
+        radial-gradient(
+            ellipse at 50% 35%,
+            rgba(104, 80, 151, .16),
+            transparent 58%
+        ),
+        #0D0B17;
+
+    color: var(--theme-text);
+}
+
+/* 은하수 배경 */
+
+body:not([data-theme="light"])::before {
+    background:
+        radial-gradient(
+            ellipse at 50% 30%,
+            rgba(116, 88, 169, .23),
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 15% 65%,
+            rgba(92, 69, 139, .15),
+            transparent 42%
+        ),
+        radial-gradient(
+            ellipse at 88% 75%,
+            rgba(116, 91, 160, .12),
+            transparent 45%
+        ),
+        linear-gradient(
+            145deg,
+            #0B0914,
+            #171226 48%,
+            #211B35 78%,
+            #0D0B17
+        );
+}
+
+body:not([data-theme="light"])::after {
+    opacity: .65;
+
+    background-image:
+        radial-gradient(2px 2px at 8% 12%, #FFFFFF 99%, transparent),
+        radial-gradient(1px 1px at 18% 32%, #E3DFF0 99%, transparent),
+        radial-gradient(2px 2px at 27% 75%, #C9B9ED 99%, transparent),
+        radial-gradient(1px 1px at 39% 18%, #FFFFFF 99%, transparent),
+        radial-gradient(2px 2px at 48% 55%, #FFFFFF 99%, transparent),
+        radial-gradient(1px 1px at 59% 83%, #E3DFF0 99%, transparent),
+        radial-gradient(2px 2px at 68% 24%, #C9B9ED 99%, transparent),
+        radial-gradient(1px 1px at 78% 64%, #FFFFFF 99%, transparent),
+        radial-gradient(2px 2px at 91% 38%, #FFFFFF 99%, transparent),
+        radial-gradient(1px 1px at 95% 90%, #C9B9ED 99%, transparent);
+
+    background-size: 310px 290px;
+}
+
+/* 헤더 */
+
+body:not([data-theme="light"]) .site-header {
+    background: rgba(13, 11, 23, .94);
+    border-bottom: 1px solid var(--theme-border);
+
+    box-shadow:
+        0 8px 30px rgba(0, 0, 0, .24),
+        0 1px 15px rgba(160, 135, 215, .05);
+}
+
+body:not([data-theme="light"]) .site-header .logo {
+    color: #E9DFFF;
+    text-shadow: 0 0 16px rgba(201, 185, 237, .28);
+}
+
+body:not([data-theme="light"]) .site-header .main-nav a {
+    color: #D5CDE8;
+    transition: color .25s ease, text-shadow .25s ease;
+}
+
+body:not([data-theme="light"]) .site-header .main-nav a:hover {
+    color: #FFFFFF;
+    text-shadow: 0 0 12px rgba(201, 185, 237, .65);
+}
+
+body:not([data-theme="light"]) .header-actions button,
+body:not([data-theme="light"]) .utility-button {
+    background: rgba(201, 185, 237, .08);
+    border: 1px solid rgba(227, 223, 240, .3);
+    color: var(--theme-secondary);
+    transition: .25s ease;
+}
+
+body:not([data-theme="light"]) .header-actions button:hover,
+body:not([data-theme="light"]) .utility-button:hover {
+    background: rgba(185, 162, 226, .2);
+    border-color: var(--theme-primary);
+    box-shadow: 0 0 16px rgba(201, 185, 237, .13);
+}
+
+/* 메인 히어로 */
+
+body:not([data-theme="light"]) .hero-section {
+    background:
+        radial-gradient(
+            ellipse at 50% 45%,
+            rgba(119, 91, 169, .25),
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 50% 90%,
+            rgba(77, 60, 118, .2),
+            transparent 55%
+        ),
+        linear-gradient(
+            180deg,
+            #211B35,
+            #171226 58%,
+            #0D0B17
+        );
+
+    border-bottom: 1px solid var(--theme-border);
+}
+
+body:not([data-theme="light"]) .hero-section .eyebrow {
+    color: #D6C9F0;
+    text-shadow: 0 0 12px rgba(201, 185, 237, .35);
+}
+
+body:not([data-theme="light"]) .hero-section .minecraft-symbol {
+    color: #FFFFFF;
+    text-shadow:
+        0 0 12px #FFFFFF,
+        0 0 28px rgba(201, 185, 237, .8);
+}
+
+body:not([data-theme="light"]) .hero-section .main-logo {
+    color: #F9F6FF;
+    text-shadow:
+        0 0 12px rgba(255, 255, 255, .25),
+        0 0 32px rgba(201, 185, 237, .3);
+}
+
+body:not([data-theme="light"]) .hero-section h2 {
+    color: #D6C9F0;
+}
+
+body:not([data-theme="light"]) .hero-section p {
+    color: #E3DFF0;
+    text-shadow: 0 0 12px rgba(201, 185, 237, .15);
+}
+
+body:not([data-theme="light"]) .hero-section .ornament,
+body:not([data-theme="light"]) .hero-section .hero-bottom {
+    color: #C9B9ED;
+}
+
+body:not([data-theme="light"]) .hero-section .main-button {
+    background: linear-gradient(
+        135deg,
+        #F9F6FF,
+        #D6C9F0 55%,
+        #B9A2E2
+    );
+
+    border: 1px solid rgba(255, 255, 255, .65);
+    color: #171226;
+
+    box-shadow:
+        0 5px 22px rgba(201, 185, 237, .18),
+        0 0 35px rgba(185, 162, 226, .1);
+
+    transition: .25s ease;
+}
+
+body:not([data-theme="light"]) .hero-section .main-button:hover {
+    background: #FFFFFF;
+    box-shadow: 0 0 28px rgba(201, 185, 237, .4);
+}
+
+/* 콘텐츠 영역 */
+
+body:not([data-theme="light"]) .content-section {
+    color: var(--theme-text);
+}
+
+body:not([data-theme="light"]) .content-section h2 {
+    color: #F0EAFB;
+    text-shadow: 0 0 16px rgba(201, 185, 237, .13);
+}
+
+body:not([data-theme="light"]) .content-section p {
+    color: #C9C2D8;
+}
+
+body:not([data-theme="light"]) .content-section .section-label {
+    color: #C9B9ED;
+}
+
+/* 소개 영역 */
+
+body:not([data-theme="light"]) .about-content {
+    background: rgba(201, 185, 237, .055);
+    border: 1px solid var(--theme-border);
+    color: #D9D2E8;
+
+    box-shadow:
+        0 8px 28px rgba(0, 0, 0, .12),
+        inset 0 1px rgba(255, 255, 255, .035);
+}
+
+/* 콘텐츠 카드 */
+
+body:not([data-theme="light"]) .content-card {
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgba(201, 185, 237, .1),
+            transparent 65%
+        ),
+        linear-gradient(
+            145deg,
+            rgba(39, 32, 59, .9),
+            rgba(17, 14, 29, .96)
+        );
+
+    border: 1px solid var(--theme-border);
+
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, .2),
+        inset 0 1px rgba(255, 255, 255, .045);
+
+    transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+body:not([data-theme="light"]) .content-card:hover {
+    border-color: rgba(227, 223, 240, .6);
+    box-shadow:
+        0 12px 32px rgba(0, 0, 0, .25),
+        0 0 20px rgba(201, 185, 237, .12);
+    transform: translateY(-4px);
+}
+
+body:not([data-theme="light"]) .content-card span {
+    color: #C9B9ED;
+}
+
+body:not([data-theme="light"]) .content-card h3 {
+    color: #F0EAFB;
+}
+
+body:not([data-theme="light"]) .content-card p {
+    color: #BEB5D1;
+}
+
+/* 공지 및 빈 화면 */
+
+body:not([data-theme="light"]) .empty-state {
+    background: rgba(201, 185, 237, .045);
+    border: 1px solid var(--theme-border);
+    color: #C9C2D8;
+}
+
+/* 프로필 사이드바 */
+
+body:not([data-theme="light"]) .profile-sidebar {
+    background: linear-gradient(
+        160deg,
+        #211B35,
+        #171226 72%,
+        #0D0B17
+    );
+
+    border-left-color: var(--theme-border);
+    box-shadow: -12px 0 35px rgba(0, 0, 0, .3);
+}
+
+/* 로그인 및 회원 관리 모달 */
+
+body:not([data-theme="light"]) .modal-overlay {
+    background: rgba(5, 4, 12, .82);
+    backdrop-filter: blur(8px);
+}
+
+body:not([data-theme="light"]) .auth-modal,
+body:not([data-theme="light"]) .member-modal {
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgba(201, 185, 237, .13),
+            transparent 60%
+        ),
+        #171326;
+
+    border: 1px solid rgba(201, 185, 237, .3);
+
+    box-shadow:
+        0 22px 65px rgba(0, 0, 0, .45),
+        0 0 25px rgba(185, 162, 226, .08);
+}
+
+/* 입력창 */
+
+body:not([data-theme="light"]) .auth-modal input,
+body:not([data-theme="light"]) .member-modal input,
+body:not([data-theme="light"]) .member-modal select,
+body:not([data-theme="light"]) .nickname-edit-input {
+    background: rgba(5, 4, 12, .5);
+    border-color: rgba(201, 185, 237, .25);
+    color: #F9F6FF;
+}
+
+body:not([data-theme="light"]) .auth-modal input:focus,
+body:not([data-theme="light"]) .member-modal input:focus,
+body:not([data-theme="light"]) .nickname-edit-input:focus {
+    border-color: #C9B9ED;
+    box-shadow: 0 0 0 3px rgba(201, 185, 237, .1);
+    outline: none;
+}
+
+/* 주요 버튼 */
+
+body:not([data-theme="light"]) .submit-button,
+body:not([data-theme="light"]) .nickname-save-button {
+    background: linear-gradient(135deg, #D6C9F0, #A993CF);
+    border-color: #D6C9F0;
+    color: #171226;
+    transition: .25s ease;
+}
+
+body:not([data-theme="light"]) .submit-button:hover,
+body:not([data-theme="light"]) .nickname-save-button:hover {
+    background: #F9F6FF;
+    box-shadow: 0 0 18px rgba(201, 185, 237, .25);
+}
+
+/* 푸터 */
+
+body:not([data-theme="light"]) .site-footer {
+    background: linear-gradient(
+        180deg,
+        #171326,
+        #0D0B17
+    );
+
+    border-top: 1px solid var(--theme-border);
+}
+
+body:not([data-theme="light"]) .site-footer p,
+body:not([data-theme="light"]) .site-footer small {
+    color: #AFA5C8;
+}
+
+
+/* =================================================
+   02. LIGHT THEME
+================================================= */
+
+body[data-theme="light"] {
+    --theme-bg: #F5E9DC;
+    --theme-surface: #FFF8EF;
+    --theme-card: #FFF7EE;
+    --theme-primary: #C8875A;
+    --theme-secondary: #A96F4D;
+    --theme-text: #55463D;
+    --theme-muted: #806F61;
+    --theme-border: rgba(128, 88, 63, .17);
+    --theme-accent: #80583F;
+
+    background: #F5E9DC;
+    color: var(--theme-text);
+}
+
+/* 석양 배경 */
+
+body[data-theme="light"]::before {
+    background:
+        radial-gradient(
+            ellipse at 50% 75%,
+            rgba(200, 135, 90, .2),
+            transparent 55%
+        ),
+        radial-gradient(
+            ellipse at 15% 20%,
+            rgba(255, 244, 224, .7),
+            transparent 45%
+        ),
+        linear-gradient(
+            160deg,
+            #F5E9DC,
+            #F0DFCD 55%,
+            #E9D3C0
+        );
+}
+
+body[data-theme="light"]::after {
+    opacity: .25;
+
+    background-image:
+        radial-gradient(2px 2px at 8% 12%, #FFFFFF 99%, transparent),
+        radial-gradient(1px 1px at 18% 32%, #C8875A 99%, transparent),
+        radial-gradient(2px 2px at 27% 75%, #FFFFFF 99%, transparent),
+        radial-gradient(1px 1px at 39% 18%, #A96F4D 99%, transparent),
+        radial-gradient(2px 2px at 68% 24%, #FFFFFF 99%, transparent),
+        radial-gradient(1px 1px at 91% 38%, #C8875A 99%, transparent);
+
+    background-size: 310px 290px;
+}
+
+/* 헤더 */
+
+body[data-theme="light"] .site-header {
+    background: rgba(245, 233, 220, .96);
+    border-bottom: 1px solid var(--theme-border);
+    box-shadow: 0 5px 20px rgba(85, 70, 61, .05);
+}
+
+body[data-theme="light"] .site-header .logo {
+    color: #80583F;
+    text-shadow: none;
+}
+
+body[data-theme="light"] .site-header .main-nav a {
+    color: #725D4F;
+}
+
+body[data-theme="light"] .site-header .main-nav a:hover {
+    color: #C8875A;
+}
+
+body[data-theme="light"] .header-actions button,
+body[data-theme="light"] .utility-button {
+    background: rgba(200, 135, 90, .08);
+    border-color: rgba(128, 88, 63, .25);
+    color: #80583F;
+    transition: .25s ease;
+}
+
+body[data-theme="light"] .header-actions button:hover,
+body[data-theme="light"] .utility-button:hover {
+    background: #C8875A;
+    border-color: #C8875A;
+    color: #FFF7EE;
+}
+
+/* 메인 히어로 */
+
+body[data-theme="light"] .hero-section {
+    background:
+        radial-gradient(
+            ellipse at 50% 80%,
+            rgba(200, 135, 90, .23),
+            transparent 60%
+        ),
+        radial-gradient(
+            ellipse at 50% 10%,
+            rgba(255, 225, 192, .55),
+            transparent 60%
+        ),
+        linear-gradient(
+            160deg,
+            #F5E9DC,
+            #EFDDCA 65%,
+            #E8D0BC
+        );
+
+    border-bottom: 1px solid var(--theme-border);
+}
+
+body[data-theme="light"] .hero-section .eyebrow,
+body[data-theme="light"] .hero-section .ornament,
+body[data-theme="light"] .hero-section .hero-bottom {
+    color: #A96F4D;
+}
+
+body[data-theme="light"] .hero-section .main-logo,
+body[data-theme="light"] .hero-section .minecraft-symbol {
+    color: #80583F;
+    text-shadow: none;
+}
+
+body[data-theme="light"] .hero-section h2,
+body[data-theme="light"] .hero-section p {
+    color: #725D4F;
+    text-shadow: none;
+}
+
+body[data-theme="light"] .hero-section .main-button {
+    background: #C8875A;
+    border: 1px solid #C8875A;
+    color: #FFF7EE;
+    box-shadow: 0 5px 18px rgba(200, 135, 90, .15);
+    transition: .25s ease;
+}
+
+body[data-theme="light"] .hero-section .main-button:hover {
+    background: #A96F4D;
+    border-color: #A96F4D;
+    color: #FFFFFF;
+}
+
+/* 콘텐츠 영역 */
+
+body[data-theme="light"] .content-section {
+    color: #55463D;
+}
+
+body[data-theme="light"] .content-section h2 {
+    color: #80583F;
+    text-shadow: none;
+}
+
+body[data-theme="light"] .content-section p {
+    color: #806F61;
+}
+
+body[data-theme="light"] .content-section .section-label {
+    color: #A96F4D;
+}
+
+/* 소개 영역 */
+
+body[data-theme="light"] .about-content {
+    background: rgba(255, 247, 238, .75);
+    border: 1px solid var(--theme-border);
+    color: #665448;
+    box-shadow: 0 8px 25px rgba(85, 70, 61, .04);
+}
+
+/* 콘텐츠 카드 */
+
+body[data-theme="light"] .content-card {
+    background: linear-gradient(
+        145deg,
+        rgba(255, 249, 240, .96),
+        rgba(255, 241, 225, .9)
+    );
+
+    border: 1px solid var(--theme-border);
+    box-shadow: 0 8px 24px rgba(85, 70, 61, .045);
+    transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+body[data-theme="light"] .content-card:hover {
+    border-color: rgba(200, 135, 90, .6);
+    box-shadow: 0 10px 25px rgba(85, 70, 61, .08);
+    transform: translateY(-4px);
+}
+
+body[data-theme="light"] .content-card span {
+    color: #A96F4D;
+}
+
+body[data-theme="light"] .content-card h3 {
+    color: #59483D;
+}
+
+body[data-theme="light"] .content-card p {
+    color: #806F61;
+}
+
+/* 공지 및 빈 화면 */
+
+body[data-theme="light"] .empty-state {
+    background: rgba(255, 247, 238, .75);
+    border: 1px solid var(--theme-border);
+    color: #806F61;
+}
+
+/* 프로필 사이드바 */
+
+body[data-theme="light"] .profile-sidebar {
+    background: linear-gradient(
+        160deg,
+        #FFF8EF,
+        #F8EEE3
+    );
+
+    border-left-color: var(--theme-border);
+    box-shadow: -12px 0 35px rgba(85, 70, 61, .1);
+}
+
+/* 로그인 및 회원 관리 모달 */
+
+body[data-theme="light"] .modal-overlay {
+    background: rgba(65, 48, 38, .42);
+    backdrop-filter: blur(8px);
+}
+
+body[data-theme="light"] .auth-modal,
+body[data-theme="light"] .member-modal {
+    background: linear-gradient(
+        145deg,
+        #FFF8EF,
+        #F0DFCF
+    );
+
+    border: 1px solid rgba(128, 88, 63, .2);
+    box-shadow: 0 20px 55px rgba(85, 70, 61, .13);
+}
+
+/* 입력창 */
+
+body[data-theme="light"] .auth-modal input,
+body[data-theme="light"] .member-modal input,
+body[data-theme="light"] .member-modal select,
+body[data-theme="light"] .nickname-edit-input {
+    background: #F5E9DC;
+    border: 1px solid rgba(128, 88, 63, .22);
+    color: #55463D;
+}
+
+body[data-theme="light"] .auth-modal input:focus,
+body[data-theme="light"] .member-modal input:focus,
+body[data-theme="light"] .nickname-edit-input:focus {
+    border-color: #C8875A;
+    box-shadow: 0 0 0 3px rgba(200, 135, 90, .12);
+    outline: none;
+}
+
+/* 주요 버튼 */
+
+body[data-theme="light"] .submit-button,
+body[data-theme="light"] .nickname-save-button {
+    background: #C8875A;
+    border-color: #C8875A;
+    color: #FFF7EE;
+    transition: .25s ease;
+}
+
+body[data-theme="light"] .submit-button:hover,
+body[data-theme="light"] .nickname-save-button:hover {
+    background: #A96F4D;
+    border-color: #A96F4D;
+    color: #FFFFFF;
+}
+
+/* 푸터 */
+
+body[data-theme="light"] .site-footer {
+    background: #E9D8C6;
+    border-top: 1px solid var(--theme-border);
+}
+
+body[data-theme="light"] .site-footer p,
+body[data-theme="light"] .site-footer small {
+    color: #725D4F;
+}
+
+/* 모바일 메뉴 */
+
+@media (max-width: 768px) {
+    body:not([data-theme="light"]) .site-header .main-nav {
+        background: rgba(17, 14, 29, .98);
+        border: 1px solid rgba(201, 185, 237, .22);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, .3);
+    }
+
+    body[data-theme="light"] .site-header .main-nav {
+        background: #F8EEE3;
+        border: 1px solid rgba(128, 88, 63, .2);
+        box-shadow: 0 10px 25px rgba(85, 70, 61, .08);
+    }
+}
+
+/* 접근성 */
+
+@media (prefers-reduced-motion: reduce) {
+    body:not([data-theme="light"]) *,
+    body[data-theme="light"] * {
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+    }
+}
