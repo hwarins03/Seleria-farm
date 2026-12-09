@@ -572,6 +572,7 @@ async function loginUser(request, env) {
    SESSION CHECK
 ========================= */
 
+
 async function getCurrentUser(request, env) {
   const token = getCookie(request, SESSION_COOKIE);
 
@@ -586,7 +587,9 @@ async function getCurrentUser(request, env) {
     SELECT
       sessions.id AS session_id,
       users.id AS user_id,
-      users.username AS username
+      users.username AS username,
+      users.email AS email,
+      users.created_at AS created_at
     FROM sessions
     INNER JOIN users
       ON users.id = sessions.user_id
@@ -612,7 +615,9 @@ async function getCurrentUser(request, env) {
 
   return {
     id: session.user_id,
-    username: session.username
+    username: session.username,
+    email: session.email,
+    createdAt: session.created_at
   };
 }
 
