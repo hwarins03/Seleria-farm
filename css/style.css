@@ -1271,3 +1271,408 @@ body[data-theme="light"] .support-button:hover {
     padding: 28px 17px;
   }
 }
+
+/* =========================
+   SELERIA FARM
+   GALAXY THEME ENHANCEMENT
+========================= */
+
+/* NIGHT SKY */
+
+body::before {
+  background:
+    radial-gradient(
+      circle at 82% 17%,
+      rgba(255, 246, 224, .88) 0,
+      rgba(255, 246, 224, .55) 1.1%,
+      rgba(220, 201, 246, .16) 2.5%,
+      transparent 5%
+    ),
+    radial-gradient(
+      ellipse at 75% 35%,
+      rgba(126, 91, 175, .25),
+      transparent 35%
+    ),
+    radial-gradient(
+      ellipse at 20% 65%,
+      rgba(91, 70, 145, .23),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 55% 90%,
+      rgba(157, 119, 190, .13),
+      transparent 40%
+    ),
+    linear-gradient(
+      145deg,
+      #080711 0%,
+      #151125 35%,
+      #211a35 65%,
+      #0b0a16 100%
+    );
+}
+
+body::after {
+  opacity: .75;
+  background-image:
+    radial-gradient(1px 1px at 5% 12%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 15% 45%, #e8dafa 99%, transparent),
+    radial-gradient(1px 1px at 25% 80%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 35% 20%, #d9c8f5 99%, transparent),
+    radial-gradient(1px 1px at 45% 60%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 55% 10%, #e8e4f0 99%, transparent),
+    radial-gradient(1px 1px at 65% 75%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 75% 40%, #d9c8f5 99%, transparent),
+    radial-gradient(1px 1px at 85% 90%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 95% 25%, #e8e4f0 99%, transparent);
+  background-size: 280px 240px;
+  animation: star-drift 100s linear infinite;
+}
+
+/* SUNSET GALAXY */
+
+body[data-theme="light"]::before {
+  background:
+    radial-gradient(
+      circle at 82% 17%,
+      rgba(255, 249, 230, .95) 0,
+      rgba(255, 239, 211, .75) 1.2%,
+      rgba(255, 211, 186, .25) 3%,
+      transparent 5%
+    ),
+    radial-gradient(
+      ellipse at 70% 30%,
+      rgba(222, 157, 179, .35),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 20% 65%,
+      rgba(192, 164, 213, .35),
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 85% 85%,
+      rgba(238, 183, 151, .4),
+      transparent 42%
+    ),
+    linear-gradient(
+      145deg,
+      #f8eddf 0%,
+      #f6dfd0 40%,
+      #ecd8df 72%,
+      #e8d9ed 100%
+    );
+}
+
+body[data-theme="light"]::after {
+  opacity: .65;
+  background-image:
+    radial-gradient(1px 1px at 5% 12%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 15% 45%, #c49ab5 99%, transparent),
+    radial-gradient(1px 1px at 25% 80%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 35% 20%, #d4a6bd 99%, transparent),
+    radial-gradient(1px 1px at 45% 60%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 55% 10%, #c6a6d7 99%, transparent),
+    radial-gradient(1px 1px at 65% 75%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 75% 40%, #d9b0c4 99%, transparent),
+    radial-gradient(1px 1px at 85% 90%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 95% 25%, #c6a6d7 99%, transparent);
+  background-size: 280px 240px;
+}
+
+/* GALAXY HERO */
+
+.hero-section {
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 50% 40%,
+      rgba(169, 145, 209, .2),
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 15% 80%,
+      rgba(108, 83, 157, .18),
+      transparent 40%
+    ),
+    linear-gradient(
+      145deg,
+      rgba(14, 11, 28, .78),
+      rgba(36, 27, 57, .72),
+      rgba(12, 11, 24, .82)
+    );
+}
+
+body[data-theme="light"] .hero-section {
+  background:
+    radial-gradient(
+      ellipse at 50% 35%,
+      rgba(240, 180, 166, .45),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 15% 80%,
+      rgba(194, 164, 213, .3),
+      transparent 45%
+    ),
+    linear-gradient(
+      145deg,
+      rgba(249, 233, 218, .65),
+      rgba(239, 211, 209, .65),
+      rgba(228, 213, 232, .65)
+    );
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-content h1 {
+  text-shadow:
+    0 0 15px rgba(217, 200, 245, .22),
+    0 0 40px rgba(169, 145, 209, .16);
+}
+
+body[data-theme="light"] .hero-content h1 {
+  text-shadow:
+    0 0 18px rgba(219, 157, 161, .28),
+    0 0 38px rgba(193, 155, 202, .2);
+}
+
+/* GALAXY SURFACES */
+
+.about-content,
+.content-card,
+.empty-state,
+.member-card {
+  backdrop-filter: blur(12px);
+}
+
+.about-content {
+  background: rgba(169, 145, 209, .055);
+  border-color: rgba(217, 200, 245, .2);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .12);
+}
+
+.content-card {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(169, 145, 209, .1),
+      rgba(255, 255, 255, .018)
+    );
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .1);
+}
+
+body[data-theme="light"] .about-content {
+  background: rgba(255, 255, 255, .43);
+  border-color: rgba(193, 132, 160, .25);
+  box-shadow: 0 12px 35px rgba(166, 117, 112, .08);
+}
+
+body[data-theme="light"] .content-card {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, .72),
+      rgba(225, 195, 218, .3)
+    );
+  border-color: rgba(193, 132, 160, .24);
+}
+
+/* PROFILE GALAXY */
+
+.profile-sidebar {
+  background:
+    radial-gradient(
+      ellipse at 80% 5%,
+      rgba(169, 145, 209, .16),
+      transparent 45%
+    ),
+    linear-gradient(160deg, #211a35, #171426 75%);
+  border-left-color: rgba(217, 200, 245, .25);
+}
+
+body[data-theme="light"] .profile-sidebar {
+  background:
+    radial-gradient(
+      ellipse at 80% 5%,
+      rgba(222, 157, 179, .2),
+      transparent 45%
+    ),
+    linear-gradient(160deg, #fff6ed, #f3e4e4 75%);
+  border-left-color: rgba(193, 132, 160, .25);
+}
+
+/* NICKNAME EDITOR */
+
+.nickname-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 10px;
+}
+
+.nickname-edit-button,
+.nickname-save-button,
+.nickname-cancel-button {
+  min-height: 35px;
+  padding: 8px 12px;
+  border: 1px solid rgba(169, 145, 209, .45);
+  border-radius: 6px;
+  background: rgba(169, 145, 209, .1);
+  color: var(--lavender);
+  font-size: 11px;
+  transition: var(--transition);
+}
+
+.nickname-edit-button:hover,
+.nickname-save-button:hover {
+  background: var(--purple-dark);
+  color: white;
+}
+
+.nickname-edit-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid rgba(169, 145, 209, .4);
+  border-radius: 6px;
+  outline: none;
+  background: rgba(255, 255, 255, .06);
+  color: #eeeaf5;
+  font-size: 12px;
+}
+
+.nickname-edit-input::placeholder {
+  color: #958ba5;
+}
+
+.nickname-edit-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.nickname-edit-actions button {
+  flex: 1;
+}
+
+.nickname-cancel-button {
+  border-color: rgba(217, 200, 245, .2);
+  background: transparent;
+  color: #c9c2d4;
+}
+
+.nickname-cancel-button:hover {
+  border-color: #c78c9a;
+  color: #e6a9b5;
+}
+
+.nickname-edit-message {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.nickname-edit-message[data-type="success"] {
+  color: #9fc9ad;
+}
+
+.nickname-edit-message[data-type="error"] {
+  color: #e6a9b5;
+}
+
+/* LIGHT NICKNAME EDITOR */
+
+body[data-theme="light"] .nickname-edit-button,
+body[data-theme="light"] .nickname-save-button {
+  border-color: rgba(193, 132, 160, .4);
+  background: rgba(222, 157, 179, .13);
+  color: #a66e70;
+}
+
+body[data-theme="light"] .nickname-edit-button:hover,
+body[data-theme="light"] .nickname-save-button:hover {
+  background: #c98c83;
+  color: white;
+}
+
+body[data-theme="light"] .nickname-edit-input {
+  border-color: rgba(193, 132, 160, .35);
+  background: rgba(255, 255, 255, .65);
+  color: #59483d;
+}
+
+body[data-theme="light"] .nickname-edit-input::placeholder {
+  color: #a48a91;
+}
+
+body[data-theme="light"] .nickname-cancel-button {
+  border-color: rgba(180, 125, 125, .25);
+  color: #806b5b;
+}
+
+body[data-theme="light"] .nickname-cancel-button:hover {
+  border-color: #c98c83;
+  color: #b97952;
+}
+
+body[data-theme="light"] .nickname-edit-message[data-type="success"] {
+  color: #628b68;
+}
+
+body[data-theme="light"] .nickname-edit-message[data-type="error"] {
+  color: #b96f70;
+}
+
+/* FORM AND MODAL FINISHING */
+
+.auth-modal,
+.member-modal {
+  backdrop-filter: blur(18px);
+  background:
+    radial-gradient(
+      ellipse at 85% 0%,
+      rgba(169, 145, 209, .12),
+      transparent 45%
+    ),
+    #1c182a;
+}
+
+body[data-theme="light"] .auth-modal,
+body[data-theme="light"] .member-modal {
+  background:
+    radial-gradient(
+      ellipse at 85% 0%,
+      rgba(222, 157, 179, .17),
+      transparent 45%
+    ),
+    #fbf2e7;
+}
+
+/* ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+  body::after {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* MOBILE NICKNAME EDITOR */
+
+@media (max-width: 680px) {
+  .nickname-editor {
+    width: 100%;
+  }
+
+  .nickname-edit-actions {
+    width: 100%;
+  }
+}
