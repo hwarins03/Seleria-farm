@@ -1,4 +1,16 @@
 
+/* =========================
+   CONFIGURATION
+========================= */
+
+const SESSION_COOKIE = "seleria_session";
+const SESSION_DURATION = 30 * 24 * 60 * 60;
+
+
+/* =========================
+   EMAIL SYSTEM
+========================= */
+
 async function sendEmail(env, { to, subject, body }) {
   if (!env.MAIL_API_URL || !env.MAIL_API_SECRET) {
     throw new Error("Mail configuration is missing");
@@ -32,6 +44,21 @@ async function sendEmail(env, { to, subject, body }) {
 }
 
 
+/* =========================
+   PASSWORD SYSTEM
+========================= */
+
+function toBase64(bytes) {
+  return btoa(String.fromCharCode(...bytes));
+}
+
+function fromBase64(value) {
+  return Uint8Array.from(
+    atob(value),
+    char => char.charCodeAt(0)
+  );
+}
+
 async function hashPassword(password) {
   const encoder = new TextEncoder();
 
@@ -58,9 +85,6 @@ async function hashPassword(password) {
     256
   );
 
-  const toBase64 = (bytes) =>
-    btoa(String.fromCharCode(...bytes));
-
   return [
     "pbkdf2_sha256",
     "310000",
@@ -69,8 +93,159 @@ async function hashPassword(password) {
   ].join("$");
 }
 
-async function registerUser(request, env) {
+async function verifyPassword(password, storedHash) {
+  try {
+    const parts = storedHash.split("$");
 
+    if (
+      parts.length !== 4 ||
+      parts[0] !== "pbkdf2_sha256" ||
+      parts[1] !== "310000"
+    ) {
+      return false;
+    }
+
+    const salt = fromBase64(parts[2]);
+    const originalHash = fromBase64(parts[3]);
+
+    if (salt.length !== 16 || originalHash.length !== 32) {
+      return false;
+    }
+
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(password),
+      "PBKDF2",
+      false,
+      ["deriveBits"]
+    );
+
+    const result = await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        salt,
+        iterations: 310000,
+        hash: "SHA-256"
+      },
+      key,
+      256
+    );
+
+    const newHash = new Uint8Array(result);
+
+    let difference = 0;
+
+    for (let i = 0; i < originalHash.length; i++) {
+      difference |= originalHash[i] ^ newHash[i];
+    }
+
+    return difference === 0;
+
+  } catch (error) {
+    return false;
+  }
+}
+
+
+/* =========================
+   TOKEN SYSTEM
+========================= */
+
+function createSessionToken() {
+  return toBase64(
+    crypto.getRandomValues(new Uint8Array(32))
+  )
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=/g, "");
+}
+
+async function hashToken(token) {
+  const result = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(token)
+  );
+
+  return toBase64(new Uint8Array(result));
+}
+
+function getCookie(request, name) {
+  const cookieHeader = request.headers.get("Cookie") || "";
+
+  const cookies = cookieHeader.split(";");
+
+  for (const cookie of cookies) {
+    const separator = cookie.indexOf("=");
+
+    if (separator === -1) continue;
+
+    const key = cookie.slice(0, separator).trim();
+    const value = cookie.slice(separator + 1).trim();
+
+    if (key === name) {
+      return value;
+    }
+  }
+
+  return null;
+}
+
+function createSessionCookie(token) {
+  return [
+    `${SESSION_COOKIE}=${token}`,
+    "HttpOnly",
+    "Secure",
+    "SameSite=Lax",
+    "Path=/",
+    `Max-Age=${SESSION_DURATION}`
+  ].join("; ");
+}
+
+function clearSessionCookie() {
+  return [
+    `${SESSION_COOKIE}=`,
+    "HttpOnly",
+    "Secure",
+    "SameSite=Lax",
+    "Path=/",
+    "Max-Age=0"
+  ].join("; ");
+}
+
+
+/* =========================
+   LOGIN LOG
+========================= */
+
+async function recordLogin(env, request, username, userId, status) {
+  await env.DB.prepare(`
+    INSERT INTO login_logs (
+      id,
+      user_id,
+      email,
+      status,
+      ip_address,
+      user_agent
+    )
+    VALUES (?, ?, ?, ?, ?, ?)
+  `)
+    .bind(
+      crypto.randomUUID(),
+      userId || null,
+      username,
+      status,
+      request.headers.get("CF-Connecting-IP"),
+      request.headers.get("User-Agent")
+    )
+    .run();
+}
+
+
+/* =========================
+   REGISTER
+========================= */
+
+async function registerUser(request, env) {
   try {
     const data = await request.json();
 
@@ -85,7 +260,6 @@ async function registerUser(request, env) {
     const password = String(data.password || "");
     const passwordConfirm = String(data.passwordConfirm || "");
 
-    // 이메일 검사
     const emailPattern =
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -96,7 +270,6 @@ async function registerUser(request, env) {
       }, { status: 400 });
     }
 
-    // 아이디 검사: 영문과 숫자 조합, 4~20자
     const usernamePattern =
       /^(?=.*[a-z])(?=.*[0-9])[a-z0-9]{4,20}$/;
 
@@ -107,7 +280,6 @@ async function registerUser(request, env) {
       }, { status: 400 });
     }
 
-    // 비밀번호 검사
     if (password.length < 8 || password.length > 128) {
       return Response.json({
         success: false,
@@ -122,7 +294,6 @@ async function registerUser(request, env) {
       }, { status: 400 });
     }
 
-    // 이메일 중복 검사
     const existingEmail = await env.DB
       .prepare("SELECT id FROM users WHERE email = ?")
       .bind(email)
@@ -135,9 +306,11 @@ async function registerUser(request, env) {
       }, { status: 409 });
     }
 
-    // 아이디 중복 검사
     const existingUsername = await env.DB
-      .prepare("SELECT id FROM users WHERE username = ? COLLATE NOCASE")
+      .prepare(`
+        SELECT id FROM users
+        WHERE username = ? COLLATE NOCASE
+      `)
       .bind(username)
       .first();
 
@@ -148,22 +321,18 @@ async function registerUser(request, env) {
       }, { status: 409 });
     }
 
-    // 비밀번호 해시 처리
     const passwordHash = await hashPassword(password);
-
-    // 회원 정보 저장
     const userId = crypto.randomUUID();
 
-    await env.DB
-      .prepare(`
-        INSERT INTO users (
-          id,
-          email,
-          username,
-          password_hash
-        )
-        VALUES (?, ?, ?, ?)
-      `)
+    await env.DB.prepare(`
+      INSERT INTO users (
+        id,
+        email,
+        username,
+        password_hash
+      )
+      VALUES (?, ?, ?, ?)
+    `)
       .bind(
         userId,
         email,
@@ -180,13 +349,283 @@ async function registerUser(request, env) {
   } catch (error) {
     console.error("회원가입 오류:", error);
 
+    if (error.message && error.message.includes("UNIQUE")) {
+      return Response.json({
+        success: false,
+        error: "이미 사용 중인 이메일 또는 아이디입니다."
+      }, { status: 409 });
+    }
+
     return Response.json({
       success: false,
-      error: "회원가입 처리 중 오류가 발생했습니다.",
-      detail: error.message || "Unknown error"
+      error: "회원가입 처리 중 오류가 발생했습니다."
     }, { status: 500 });
   }
 }
+
+
+/* =========================
+   LOGIN
+========================= */
+
+async function loginUser(request, env) {
+  try {
+    const data = await request.json();
+
+    const username = String(data.username || "")
+      .trim()
+      .toLowerCase();
+
+    const password = String(data.password || "");
+
+    if (
+      !/^(?=.*[a-z])(?=.*[0-9])[a-z0-9]{4,20}$/.test(username) ||
+      password.length < 8 ||
+      password.length > 128
+    ) {
+      return Response.json({
+        success: false,
+        error: "아이디 또는 비밀번호를 확인해 주세요."
+      }, { status: 400 });
+    }
+
+    const user = await env.DB.prepare(`
+      SELECT id, username, password_hash
+      FROM users
+      WHERE username = ? COLLATE NOCASE
+    `)
+      .bind(username)
+      .first();
+
+    if (!user) {
+      await hashPassword(password);
+
+      await recordLogin(
+        env,
+        request,
+        username,
+        null,
+        "failure"
+      );
+
+      return Response.json({
+        success: false,
+        error: "아이디 또는 비밀번호가 올바르지 않습니다."
+      }, { status: 401 });
+    }
+
+    const passwordValid = await verifyPassword(
+      password,
+      user.password_hash
+    );
+
+    if (!passwordValid) {
+      await recordLogin(
+        env,
+        request,
+        username,
+        user.id,
+        "failure"
+      );
+
+      return Response.json({
+        success: false,
+        error: "아이디 또는 비밀번호가 올바르지 않습니다."
+      }, { status: 401 });
+    }
+
+    const token = createSessionToken();
+    const tokenHash = await hashToken(token);
+
+    const expiresAt = new Date(
+      Date.now() + SESSION_DURATION * 1000
+    ).toISOString();
+
+    await env.DB.prepare(`
+      INSERT INTO sessions (
+        id,
+        user_id,
+        token_hash,
+        expires_at,
+        last_seen_at
+      )
+      VALUES (?, ?, ?, ?, ?)
+    `)
+      .bind(
+        crypto.randomUUID(),
+        user.id,
+        tokenHash,
+        expiresAt,
+        new Date().toISOString()
+      )
+      .run();
+
+    await recordLogin(
+      env,
+      request,
+      username,
+      user.id,
+      "success"
+    );
+
+    return Response.json({
+      success: true,
+      message: "로그인되었습니다.",
+      user: {
+        id: user.id,
+        username: user.username
+      }
+    }, {
+      headers: {
+        "Set-Cookie": createSessionCookie(token),
+        "Cache-Control": "no-store"
+      }
+    });
+
+  } catch (error) {
+    console.error("로그인 오류:", error);
+
+    return Response.json({
+      success: false,
+      error: "로그인 처리 중 오류가 발생했습니다."
+    }, { status: 500 });
+  }
+}
+
+
+/* =========================
+   SESSION CHECK
+========================= */
+
+async function getCurrentUser(request, env) {
+  const token = getCookie(request, SESSION_COOKIE);
+
+  if (!token) {
+    return null;
+  }
+
+  const tokenHash = await hashToken(token);
+  const now = new Date().toISOString();
+
+  const session = await env.DB.prepare(`
+    SELECT
+      sessions.id AS session_id,
+      users.id AS user_id,
+      users.username AS username
+    FROM sessions
+    INNER JOIN users
+      ON users.id = sessions.user_id
+    WHERE sessions.token_hash = ?
+      AND sessions.revoked_at IS NULL
+      AND sessions.expires_at > ?
+    LIMIT 1
+  `)
+    .bind(tokenHash, now)
+    .first();
+
+  if (!session) {
+    return null;
+  }
+
+  await env.DB.prepare(`
+    UPDATE sessions
+    SET last_seen_at = ?
+    WHERE id = ?
+  `)
+    .bind(now, session.session_id)
+    .run();
+
+  return {
+    id: session.user_id,
+    username: session.username
+  };
+}
+
+async function checkSession(request, env) {
+  try {
+    const user = await getCurrentUser(request, env);
+
+    if (!user) {
+      return Response.json({
+        success: true,
+        loggedIn: false
+      }, {
+        headers: {
+          "Cache-Control": "no-store"
+        }
+      });
+    }
+
+    return Response.json({
+      success: true,
+      loggedIn: true,
+      user
+    }, {
+      headers: {
+        "Cache-Control": "no-store"
+      }
+    });
+
+  } catch (error) {
+    console.error("세션 확인 오류:", error);
+
+    return Response.json({
+      success: false,
+      error: "로그인 상태를 확인할 수 없습니다."
+    }, { status: 500 });
+  }
+}
+
+
+/* =========================
+   LOGOUT
+========================= */
+
+async function logoutUser(request, env) {
+  try {
+    const token = getCookie(request, SESSION_COOKIE);
+
+    if (token) {
+      const tokenHash = await hashToken(token);
+
+      await env.DB.prepare(`
+        UPDATE sessions
+        SET revoked_at = ?
+        WHERE token_hash = ?
+          AND revoked_at IS NULL
+      `)
+        .bind(
+          new Date().toISOString(),
+          tokenHash
+        )
+        .run();
+    }
+
+    return Response.json({
+      success: true,
+      message: "로그아웃되었습니다."
+    }, {
+      headers: {
+        "Set-Cookie": clearSessionCookie(),
+        "Cache-Control": "no-store"
+      }
+    });
+
+  } catch (error) {
+    console.error("로그아웃 오류:", error);
+
+    return Response.json({
+      success: false,
+      error: "로그아웃 처리 중 오류가 발생했습니다."
+    }, { status: 500 });
+  }
+}
+
+
+/* =========================
+   MAIL TEST PAGE
+========================= */
+
 function testPage() {
   return new Response(`<!DOCTYPE html>
 <html lang="ko">
@@ -288,11 +727,17 @@ button.addEventListener("click", async () => {
   });
 }
 
+
+/* =========================
+   MAIN ROUTER
+========================= */
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    
-    if (url.pathname === "/api/register") {
+    const path = url.pathname;
+
+    if (path === "/api/register") {
       if (request.method !== "POST") {
         return Response.json({
           success: false,
@@ -303,14 +748,48 @@ export default {
       return registerUser(request, env);
     }
 
-if (url.pathname === "/api/mail-config-check") {
-  return Response.json({
-    testToken: Boolean(env.MAIL_TEST_TOKEN),
-    mailApiUrl: Boolean(env.MAIL_API_URL),
-    mailApiSecret: Boolean(env.MAIL_API_SECRET)
-  });
-}
-    if (url.pathname === "/api/health") {
+    if (path === "/api/login") {
+      if (request.method !== "POST") {
+        return Response.json({
+          success: false,
+          error: "Method not allowed"
+        }, { status: 405 });
+      }
+
+      return loginUser(request, env);
+    }
+
+    if (path === "/api/me") {
+      if (request.method !== "GET") {
+        return Response.json({
+          success: false,
+          error: "Method not allowed"
+        }, { status: 405 });
+      }
+
+      return checkSession(request, env);
+    }
+
+    if (path === "/api/logout") {
+      if (request.method !== "POST") {
+        return Response.json({
+          success: false,
+          error: "Method not allowed"
+        }, { status: 405 });
+      }
+
+      return logoutUser(request, env);
+    }
+
+    if (path === "/api/mail-config-check") {
+      return Response.json({
+        testToken: Boolean(env.MAIL_TEST_TOKEN),
+        mailApiUrl: Boolean(env.MAIL_API_URL),
+        mailApiSecret: Boolean(env.MAIL_API_SECRET)
+      });
+    }
+
+    if (path === "/api/health") {
       try {
         const result = await env.DB
           .prepare("SELECT 1 AS connected")
@@ -318,8 +797,11 @@ if (url.pathname === "/api/mail-config-check") {
 
         return Response.json({
           success: true,
-          database: result.connected === 1 ? "connected" : "error"
+          database: result.connected === 1
+            ? "connected"
+            : "error"
         });
+
       } catch (error) {
         return Response.json({
           success: false,
@@ -328,15 +810,17 @@ if (url.pathname === "/api/mail-config-check") {
       }
     }
 
-    if (url.pathname === "/api/mail-test-page") {
+    if (path === "/api/mail-test-page") {
       if (request.method !== "GET") {
-        return new Response("Method Not Allowed", { status: 405 });
+        return new Response("Method Not Allowed", {
+          status: 405
+        });
       }
 
       return testPage();
     }
 
-    if (url.pathname === "/api/mail-test") {
+    if (path === "/api/mail-test") {
       if (request.method !== "POST") {
         return Response.json({
           success: false,
@@ -367,6 +851,7 @@ if (url.pathname === "/api/mail-config-check") {
           success: true,
           message: "Test email sent"
         });
+
       } catch (error) {
         return Response.json({
           success: false,
@@ -376,10 +861,11 @@ if (url.pathname === "/api/mail-config-check") {
     }
 
     if (
-      url.pathname === "/api" ||
-      url.pathname.startsWith("/api/")
+      path === "/api" ||
+      path.startsWith("/api/")
     ) {
       return Response.json({
+        success: false,
         error: "API endpoint not found"
       }, { status: 404 });
     }
