@@ -4,7 +4,7 @@
    Elegant Black · Lavender Silver
 ===================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap');
 
 :root {
     color-scheme: dark;
@@ -126,13 +126,41 @@ a {
     backdrop-filter: blur(16px);
 }
 
+
+/* =========================
+   SELERIA LOGO DESIGN
+========================= */
+
 .logo,
 .hero-content h1,
 .footer-logo {
+    display: inline-block;
     color: var(--lavender-light);
     font-family: var(--font);
     font-weight: 500;
+    letter-spacing: 2px;
+    text-shadow: 0 0 25px rgba(203, 189, 221, .18);
+}
+
+.logo {
+    font-size: 23px;
+    transition: .3s ease;
+}
+
+.logo:hover {
+    color: #fff;
+    text-shadow: 0 0 22px rgba(203, 189, 221, .5);
+}
+
+.hero-content h1 {
+    font-size: clamp(65px, 10vw, 112px);
+    line-height: 1.35;
     letter-spacing: 3px;
+}
+
+.footer-logo {
+    font-size: 25px;
+    letter-spacing: 2px;
 }
 
 .logo:hover {
@@ -214,9 +242,22 @@ a {
     text-align: center;
 
     background:
-        radial-gradient(ellipse at center, rgba(151, 130, 183, .15), transparent 55%),
-        linear-gradient(180deg, rgba(18, 15, 25, .55), transparent);
-    border-bottom: 1px solid var(--line);
+    radial-gradient(
+        ellipse at 50% 5%,
+        rgba(135, 111, 167, .19),
+        transparent 48%
+    ),
+    radial-gradient(
+        ellipse at 15% 75%,
+        rgba(100, 85, 130, .07),
+        transparent 40%
+    ),
+    radial-gradient(
+        ellipse at 90% 90%,
+        rgba(170, 150, 195, .06),
+        transparent 35%
+    ),
+    #08080b;
 }
 
 .hero-section::before,
@@ -355,24 +396,36 @@ a {
 }
 
 .content-card {
-    min-height: 175px;
-    padding: 27px;
+    position: relative;
+    min-height: 190px;
+    padding: 30px;
 
     display: flex;
     flex-direction: column;
     justify-content: center;
 
-    background: linear-gradient(145deg, rgba(25, 22, 32, .95), rgba(13, 12, 17, .95));
-    border: 1px solid var(--line-soft);
-    border-radius: var(--radius);
+    background: linear-gradient(
+        145deg,
+        rgba(28, 24, 36, .95),
+        rgba(12, 11, 16, .98)
+    );
 
-    transition: var(--transition);
+    border: 1px solid rgba(203, 189, 221, .14);
+    border-radius: 12px;
+
+    transition: .3s ease;
 }
 
 .content-card:hover {
-    border-color: var(--line);
-    background: var(--surface-light);
-    transform: translateY(-4px);
+    border-color: rgba(203, 189, 221, .55);
+    background: linear-gradient(
+        145deg,
+        rgba(38, 31, 49, .98),
+        rgba(17, 15, 23, .98)
+    );
+
+    transform: translateY(-5px);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, .25);
 }
 
 .content-card > span {
