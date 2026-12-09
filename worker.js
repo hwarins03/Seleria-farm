@@ -71,9 +71,7 @@ function canManageRoles(user) {
 function checkSameOrigin(request) {
   const origin = request.headers.get("Origin");
 
-  if (!origin) {
-    return false;
-  }
+  if (!origin) return false;
 
   try {
     return new URL(origin).origin ===
@@ -267,9 +265,7 @@ function getCookie(request, name) {
     const key = cookie.slice(0, separator).trim();
     const value = cookie.slice(separator + 1).trim();
 
-    if (key === name) {
-      return value;
-    }
+    if (key === name) return value;
   }
 
   return null;
@@ -698,9 +694,7 @@ async function loginUser(request, env) {
 async function getCurrentUser(request, env) {
   const token = getCookie(request, SESSION_COOKIE);
 
-  if (!token) {
-    return null;
-  }
+  if (!token) return null;
 
   const tokenHash = await hashToken(token);
   const now = new Date().toISOString();
@@ -727,9 +721,7 @@ async function getCurrentUser(request, env) {
     .bind(tokenHash, now)
     .first();
 
-  if (!session) {
-    return null;
-  }
+  if (!session) return null;
 
   await env.DB.prepare(`
     UPDATE sessions
@@ -740,7 +732,6 @@ async function getCurrentUser(request, env) {
     .run();
 
   const role = normalizeRole(session.role);
-
   const master = isMasterGM({
     id: session.user_id
   });
@@ -848,7 +839,6 @@ async function logoutUser(request, env) {
 async function detectImageType(buffer) {
   const bytes = new Uint8Array(buffer);
 
-  // JPEG
   if (
     bytes.length >= 3 &&
     bytes[0] === 0xFF &&
@@ -861,7 +851,6 @@ async function detectImageType(buffer) {
     };
   }
 
-  // PNG
   if (
     bytes.length >= 8 &&
     bytes[0] === 0x89 &&
@@ -879,7 +868,6 @@ async function detectImageType(buffer) {
     };
   }
 
-  // WEBP
   if (
     bytes.length >= 12 &&
     String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
@@ -960,7 +948,6 @@ async function uploadProfileImage(request, env) {
       );
     }
 
-    // 기존 이미지 경로 보관
     const currentAvatar = await env.DB.prepare(`
       SELECT avatar_key
       FROM users
@@ -974,7 +961,6 @@ async function uploadProfileImage(request, env) {
     newKey =
       `avatars/${user.id}/${crypto.randomUUID()}.${imageType.extension}`;
 
-    // 새 이미지를 R2에 저장
     await env.PROFILE_BUCKET.put(newKey, buffer, {
       httpMetadata: {
         contentType: imageType.contentType,
@@ -984,7 +970,6 @@ async function uploadProfileImage(request, env) {
 
     uploaded = true;
 
-    // DB에 새 이미지 경로 반영
     const updateResult = await env.DB.prepare(`
       UPDATE users
       SET
@@ -1006,7 +991,6 @@ async function uploadProfileImage(request, env) {
       throw new Error("User avatar update failed");
     }
 
-    // DB 반영 성공 후 이전 이미지 삭제
     if (previousKey && previousKey !== newKey) {
       try {
         await env.PROFILE_BUCKET.delete(previousKey);
@@ -1027,7 +1011,6 @@ async function uploadProfileImage(request, env) {
   } catch (error) {
     console.error("프로필 이미지 업로드 오류:", error);
 
-    // 새 이미지가 DB에서 사용되지 않을 때만 삭제
     if (newKey && uploaded && user) {
       try {
         const saved = await env.DB.prepare(`
@@ -1098,7 +1081,6 @@ async function deleteProfileImage(request, env) {
       });
     }
 
-    // 먼저 DB에서 이미지 연결 해제
     await env.DB.prepare(`
       UPDATE users
       SET
@@ -1112,7 +1094,6 @@ async function deleteProfileImage(request, env) {
       )
       .run();
 
-    // DB 반영 후 R2 파일 삭제
     try {
       await env.PROFILE_BUCKET.delete(previousKey);
     } catch (deleteError) {
@@ -1140,7 +1121,7 @@ async function deleteProfileImage(request, env) {
 
 
 /* =========================
-   PUBLIC PROFILE IMAGE
+   PROFILE IMAGE VIEW
 ========================= */
 
 async function getProfileImage(request, env) {
@@ -1277,6 +1258,74 @@ async function getMemberList(request, env) {
 
     return errorResponse(
       "회원 목록을 불러오지 못했습니다.",
+      500
+    );
+  }
+}
+
+
+/* =========================
+   PUBLIC MEMBER PROFILE
+========================= */
+
+async function getPublicMemberProfile(request, env, userId) {
+  try {
+    // 회원 전용 프로필 조회
+    const actor = await getCurrentUser(request, env);
+
+    if (!actor) {
+      return errorResponse("로그인이 필요합니다.", 401);
+    }
+
+    if (!userId) {
+      return errorResponse("회원 정보가 필요합니다.");
+    }
+
+    const member = await env.DB.prepare(`
+      SELECT
+        id,
+        nickname,
+        minecraft_gamertag,
+        role,
+        avatar_key,
+        created_at
+      FROM users
+      WHERE id = ?
+      LIMIT 1
+    `)
+      .bind(userId)
+      .first();
+
+    if (!member) {
+      return errorResponse(
+        "회원을 찾을 수 없습니다.",
+        404
+      );
+    }
+
+    const role = normalizeRole(member.role);
+
+    return json({
+      success: true,
+      member: {
+        id: member.id,
+        nickname: member.nickname || "이름 없음",
+        minecraftGamertag:
+          member.minecraft_gamertag || "",
+        role,
+        roleName: ROLE_NAMES[role],
+        avatarUrl: member.avatar_key
+          ? getAvatarUrl(member.id)
+          : null,
+        createdAt: member.created_at
+      }
+    });
+
+  } catch (error) {
+    console.error("공개 프로필 조회 오류:", error);
+
+    return errorResponse(
+      "회원 프로필을 불러오지 못했습니다.",
       500
     );
   }
@@ -1575,7 +1624,7 @@ export default {
       return logoutUser(request, env);
     }
 
-    // 프로필 이미지
+    // 프로필 이미지 업로드 및 삭제
     if (path === "/api/profile/avatar") {
       if (method === "POST") {
         return uploadProfileImage(request, env);
@@ -1595,6 +1644,22 @@ export default {
       }
 
       return getProfileImage(request, env);
+    }
+
+    // 회원 상세 프로필
+    const publicProfileMatch =
+      path.match(/^\/api\/members\/([a-f0-9-]+)$/i);
+
+    if (publicProfileMatch) {
+      if (method !== "GET") {
+        return errorResponse("Method not allowed", 405);
+      }
+
+      return getPublicMemberProfile(
+        request,
+        env,
+        publicProfileMatch[1]
+      );
     }
 
     // 회원 목록
