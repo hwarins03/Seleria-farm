@@ -6,6 +6,8 @@
 
 const SESSION_COOKIE = "seleria_session";
 const SESSION_DURATION = 30 * 24 * 60 * 60;
+const MASTER_GM_USER_ID =
+  "4ad83469-0610-49a9-892a-3d95660e5e25";
 
 const ROLES = ["GM", "MANAGER", "GUIDE", "USER"];
 
@@ -52,10 +54,13 @@ function getAvatarUrl(userId) {
     : null;
 }
 
-function canManageRoles(user) {
-  return user?.role === "GM";
+function isMasterGM(user) {
+  return user?.id === MASTER_GM_USER_ID;
 }
 
+function canManageRoles(user) {
+  return user?.role === "GM" || isMasterGM(user);
+}
 
 /* =========================
    SECURITY
@@ -342,20 +347,11 @@ function validateNickname(nickname) {
   );
 }
 
-function validateMinecraftGamertag(value) {
-  const length = Array.from(value).length;
-
-  return (
-    length >= 1 &&
-    length <= 32 &&
-    !/[\u0000-\u001F\u007F]/.test(value)
-  );
-}
-
 
 /* =========================
    REGISTER
 ========================= */
+
 
 async function registerUser(request, env) {
   try {
@@ -374,10 +370,6 @@ async function registerUser(request, env) {
 
     const nickname = String(data.nickname || "")
       .trim();
-
-    const minecraftGamertag = String(
-      data.minecraftGamertag || ""
-    ).trim();
 
     const password = String(data.password || "");
     const passwordConfirm =
@@ -404,12 +396,6 @@ async function registerUser(request, env) {
     if (!validateNickname(nickname)) {
       return errorResponse(
         "닉네임은 한글 10자 또는 영문 20자 이내로 입력해 주세요. 숫자를 함께 사용할 수 있습니다."
-      );
-    }
-
-    if (!validateMinecraftGamertag(minecraftGamertag)) {
-      return errorResponse(
-        "마인크래프트 게이머태그를 1~32자로 입력해 주세요."
       );
     }
 
@@ -476,22 +462,6 @@ async function registerUser(request, env) {
       );
     }
 
-    const existingGamertag = await env.DB.prepare(`
-      SELECT id
-      FROM users
-      WHERE minecraft_gamertag = ? COLLATE NOCASE
-      LIMIT 1
-    `)
-      .bind(minecraftGamertag)
-      .first();
-
-    if (existingGamertag) {
-      return errorResponse(
-        "이미 사용 중인 마인크래프트 게이머태그입니다.",
-        409
-      );
-    }
-
     const passwordHash = await hashPassword(password);
     const userId = crypto.randomUUID();
 
@@ -501,18 +471,16 @@ async function registerUser(request, env) {
         email,
         username,
         nickname,
-        minecraft_gamertag,
         password_hash,
         role
       )
-      VALUES (?, ?, ?, ?, ?, ?, 'USER')
+      VALUES (?, ?, ?, ?, ?, 'USER')
     `)
       .bind(
         userId,
         email,
         username,
         nickname,
-        minecraftGamertag,
         passwordHash
       )
       .run();
@@ -541,7 +509,6 @@ async function registerUser(request, env) {
     );
   }
 }
-
 
 /* =========================
    LOGIN
@@ -694,7 +661,6 @@ async function getCurrentUser(request, env) {
       users.id AS user_id,
       users.username AS username,
       users.nickname AS nickname,
-      users.minecraft_gamertag AS minecraft_gamertag,
       users.email AS email,
       users.role AS role,
       users.avatar_key AS avatar_key,
@@ -722,22 +688,25 @@ async function getCurrentUser(request, env) {
 
   const role = normalizeRole(session.role);
 
-  return {
+  const user = {
     id: session.user_id,
     username: session.username,
     nickname: session.nickname || session.username,
-    minecraftGamertag: session.minecraft_gamertag || "",
     email: session.email,
     role,
     roleName: ROLE_NAMES[role],
     avatarUrl: session.avatar_key
       ? getAvatarUrl(session.user_id)
       : null,
-    createdAt: session.created_at,
-    canManageRoles: canManageRoles({ role })
+    createdAt: session.created_at
+  };
+
+  return {
+    ...user,
+    isMasterGM: isMasterGM(user),
+    canManageRoles: canManageRoles(user)
   };
 }
-
 
 /* =========================
    SESSION CHECK
@@ -1222,6 +1191,7 @@ async function getMemberList(request, env) {
         email: member.email,
         role,
         roleName: ROLE_NAMES[role],
+        isMasterGM: member.id === MASTER_GM_USER_ID,
         avatarUrl: member.avatar_key
           ? getAvatarUrl(member.id)
           : null,
@@ -1243,7 +1213,6 @@ async function getMemberList(request, env) {
     );
   }
 }
-
 
 /* =========================
    PUBLIC MEMBER PROFILE
@@ -1363,6 +1332,34 @@ async function changeMemberRole(request, env) {
 
     const oldRole = normalizeRole(target.role);
 
+    const actorIsMaster = isMasterGM(actor);
+    const targetIsMaster =
+      target.id === MASTER_GM_USER_ID;
+
+    // 마스터 GM 본인의 권한은 누구도 변경할 수 없음
+    if (targetIsMaster) {
+      return errorResponse(
+        "최초 관리자의 권한은 변경할 수 없습니다.",
+        403
+      );
+    }
+
+    // 일반 GM은 다른 계정을 GM으로 승격할 수 없음
+    if (newRole === "GM" && !actorIsMaster) {
+      return errorResponse(
+        "GM 권한은 최초 관리자만 부여할 수 있습니다.",
+        403
+      );
+    }
+
+    // 일반 GM은 기존 GM의 권한을 변경할 수 없음
+    if (oldRole === "GM" && !actorIsMaster) {
+      return errorResponse(
+        "다른 관리자의 권한은 최초 관리자만 변경할 수 있습니다.",
+        403
+      );
+    }
+
     if (oldRole === newRole) {
       return json({
         success: true,
@@ -1410,7 +1407,6 @@ async function changeMemberRole(request, env) {
     );
   }
 }
-
 
 /* =========================
    MAIL TEST PAGE
