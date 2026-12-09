@@ -678,7 +678,9 @@ async function getCurrentUser(request, env) {
     .bind(now, session.session_id)
     .run();
 
-  const role = normalizeRole(session.role);
+const role = isMasterGM({ id: session.user_id })
+  ? "GM"
+  : normalizeRole(session.role);
 
   const user = {
     id: session.user_id,
@@ -807,7 +809,9 @@ async function getMemberList(request, env) {
     `).all();
 
     const members = (result.results || []).map(member => {
-      const role = normalizeRole(member.role);
+const role = isMasterGM(member)
+  ? "GM"
+  : normalizeRole(member.role);
 
       return {
         id: member.id,
@@ -873,7 +877,9 @@ async function getPublicMemberProfile(request, env, userId) {
       );
     }
 
-    const role = normalizeRole(member.role);
+const role = isMasterGM(member)
+  ? "GM"
+  : normalizeRole(member.role);
 
     return json({
       success: true,
@@ -1021,6 +1027,92 @@ async function changeMemberRole(request, env) {
 
     return errorResponse(
       "회원 권한 변경에 실패했습니다.",
+      500
+    );
+  }
+}
+
+/* =========================
+   NICKNAME MANAGEMENT
+========================= */
+
+async function changeNickname(request, env) {
+  try {
+    if (!requireSameOrigin(request)) {
+      return errorResponse("잘못된 요청입니다.", 403);
+    }
+
+    const user = await getCurrentUser(request, env);
+
+    if (!user) {
+      return errorResponse("로그인이 필요합니다.", 401);
+    }
+
+    const data = await request.json();
+    const nickname = String(data.nickname || "").trim();
+
+    if (!validateNickname(nickname)) {
+      return errorResponse(
+        "닉네임은 한글 10자 또는 영문 20자 이내로 입력해 주세요. 숫자를 함께 사용할 수 있습니다."
+      );
+    }
+
+    const existingNickname = await env.DB.prepare(`
+      SELECT id
+      FROM users
+      WHERE nickname = ? COLLATE NOCASE
+        AND id != ?
+      LIMIT 1
+    `)
+      .bind(nickname, user.id)
+      .first();
+
+    if (existingNickname) {
+      return errorResponse(
+        "이미 사용 중인 닉네임입니다.",
+        409
+      );
+    }
+
+    await env.DB.prepare(`
+      UPDATE users
+      SET
+        nickname = ?,
+        updated_at = ?
+      WHERE id = ?
+    `)
+      .bind(
+        nickname,
+        new Date().toISOString(),
+        user.id
+      )
+      .run();
+
+    return json({
+      success: true,
+      message: "닉네임이 변경되었습니다.",
+      user: {
+        id: user.id,
+        username: user.username,
+        nickname
+      }
+    });
+
+  } catch (error) {
+    console.error("닉네임 변경 오류:", error);
+
+    if (
+      error.message &&
+      error.message.includes("UNIQUE")
+    ) {
+      return errorResponse(
+        "이미 사용 중인 닉네임입니다.",
+        409
+      );
+    }
+
+    return errorResponse(
+      "닉네임 변경에 실패했습니다.",
       500
     );
   }
@@ -1181,7 +1273,14 @@ export default {
 
       return loginUser(request, env);
     }
+     // 닉네임 변경
+if (path === "/api/profile/nickname") {
+  if (method !== "POST") {
+    return errorResponse("Method not allowed", 405);
+  }
 
+  return changeNickname(request, env);
+}
     // 로그인 상태
     if (path === "/api/me") {
       if (method !== "GET") {
