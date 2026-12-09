@@ -288,6 +288,18 @@ button.addEventListener("click", async () => {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    
+    if (url.pathname === "/api/register") {
+      if (request.method !== "POST") {
+        return Response.json({
+          success: false,
+          error: "Method not allowed"
+        }, { status: 405 });
+      }
+
+      return registerUser(request, env);
+    }
+
 if (url.pathname === "/api/mail-config-check") {
   return Response.json({
     testToken: Boolean(env.MAIL_TEST_TOKEN),
