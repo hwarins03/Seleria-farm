@@ -2453,3 +2453,305 @@ body[data-theme="light"] .site-footer small {
         animation-duration: .01ms !important;
     }
 }
+
+/* =========================================================
+   SELERIA FARM — CELESTIAL LAVENDER DREAM
+   Reference mood: moonlit lavender sky, silver starlight,
+   soft clouds and delicate celestial ornament.
+   Dark mode only. Existing layout and functionality preserved.
+========================================================= */
+
+body:not([data-theme="light"]) {
+    --theme-bg: #171322;
+    --theme-surface: rgba(37, 30, 53, .76);
+    --theme-card: rgba(43, 35, 62, .82);
+    --theme-primary: #e4d8ff;
+    --theme-secondary: #c9b8ed;
+    --theme-text: #fbf8ff;
+    --theme-muted: #c8bddb;
+    --theme-border: rgba(232, 221, 255, .25);
+    --theme-accent: #f0e7ff;
+
+    color: #fbf8ff;
+    background: #171322;
+}
+
+/* A softer violet nebula with cloudy layers */
+body:not([data-theme="light"])::before {
+    background:
+        radial-gradient(ellipse at 50% 12%, rgba(218, 197, 255, .27), transparent 31%),
+        radial-gradient(ellipse at 8% 26%, rgba(193, 164, 226, .25), transparent 34%),
+        radial-gradient(ellipse at 94% 35%, rgba(190, 167, 226, .22), transparent 36%),
+        radial-gradient(ellipse at 22% 78%, rgba(130, 109, 164, .22), transparent 38%),
+        radial-gradient(ellipse at 78% 82%, rgba(151, 128, 185, .2), transparent 40%),
+        radial-gradient(ellipse at 50% 108%, rgba(219, 199, 245, .18), transparent 37%),
+        linear-gradient(155deg, #211b31 0%, #302641 34%, #292239 62%, #171322 100%);
+    opacity: 1;
+}
+
+/* Fine stars, bright four-point glints and drifting stardust */
+body:not([data-theme="light"])::after {
+    opacity: .92;
+    background-image:
+        radial-gradient(1px 1px at 4% 13%, #fff 99%, transparent),
+        radial-gradient(2px 2px at 11% 42%, #f7efff 99%, transparent),
+        radial-gradient(1px 1px at 18% 77%, #d9c9f5 99%, transparent),
+        radial-gradient(2px 2px at 26% 22%, #fff 99%, transparent),
+        radial-gradient(1px 1px at 34% 61%, #eee4ff 99%, transparent),
+        radial-gradient(2px 2px at 43% 9%, #fff 99%, transparent),
+        radial-gradient(1px 1px at 52% 48%, #d9c9f5 99%, transparent),
+        radial-gradient(2px 2px at 61% 17%, #fff 99%, transparent),
+        radial-gradient(1px 1px at 69% 73%, #f7efff 99%, transparent),
+        radial-gradient(2px 2px at 77% 31%, #fff 99%, transparent),
+        radial-gradient(1px 1px at 86% 58%, #e8dcff 99%, transparent),
+        radial-gradient(2px 2px at 95% 12%, #fff 99%, transparent),
+        radial-gradient(3px 3px at 16% 18%, rgba(255,255,255,.95) 35%, rgba(255,255,255,.16) 60%, transparent 100%),
+        radial-gradient(3px 3px at 73% 12%, rgba(255,255,255,.95) 35%, rgba(255,255,255,.16) 60%, transparent 100%),
+        radial-gradient(3px 3px at 89% 69%, rgba(255,255,255,.9) 35%, rgba(255,255,255,.14) 60%, transparent 100%);
+    background-size: 360px 320px, 360px 320px, 360px 320px, 360px 320px,
+        360px 320px, 360px 320px, 360px 320px, 360px 320px,
+        360px 320px, 360px 320px, 360px 320px, 360px 320px,
+        100% 100%, 100% 100%, 100% 100%;
+    animation: celestial-drift 90s linear infinite;
+}
+
+@keyframes celestial-drift {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-1.5%, 1%, 0); }
+}
+
+/* Silver-lavender glass header */
+body:not([data-theme="light"]) .site-header {
+    background: rgba(29, 23, 43, .86);
+    border-bottom: 1px solid rgba(235, 224, 255, .25);
+    box-shadow: 0 8px 32px rgba(10, 7, 19, .2), 0 1px 18px rgba(205, 184, 245, .07);
+    backdrop-filter: blur(20px) saturate(125%);
+}
+
+body:not([data-theme="light"]) .site-header .logo,
+body:not([data-theme="light"]) .footer-logo {
+    color: #f2eaff;
+    text-shadow: 0 0 18px rgba(222, 205, 255, .42);
+}
+
+body:not([data-theme="light"]) .site-header .main-nav a {
+    color: #d9cfe9;
+}
+
+body:not([data-theme="light"]) .site-header .main-nav a:hover {
+    color: #fff;
+    text-shadow: 0 0 13px rgba(238, 224, 255, .72);
+}
+
+body:not([data-theme="light"]) .header-actions button,
+body:not([data-theme="light"]) .utility-button {
+    border-color: rgba(230, 216, 255, .34);
+    background: linear-gradient(145deg, rgba(255,255,255,.1), rgba(194,170,235,.08));
+    color: #f2eaff;
+    box-shadow: inset 0 1px rgba(255,255,255,.08);
+}
+
+body:not([data-theme="light"]) .header-actions button:hover,
+body:not([data-theme="light"]) .utility-button:hover {
+    border-color: rgba(255,255,255,.72);
+    background: linear-gradient(135deg, rgba(205,185,242,.38), rgba(139,117,178,.35));
+    box-shadow: 0 0 22px rgba(208,188,248,.2);
+}
+
+/* Dreamlike hero: luminous moon, silver halo and misty cloud banks */
+body:not([data-theme="light"]) .hero-section {
+    isolation: isolate;
+    background:
+        radial-gradient(circle at 78% 27%, rgba(255,255,255,.94) 0 1px, transparent 2px),
+        radial-gradient(circle at 78% 27%, rgba(255,255,255,.22), transparent 13%),
+        radial-gradient(ellipse at 50% 95%, rgba(205,184,238,.3), transparent 43%),
+        radial-gradient(ellipse at 8% 100%, rgba(210,190,236,.25), transparent 32%),
+        radial-gradient(ellipse at 95% 88%, rgba(199,178,232,.24), transparent 35%),
+        linear-gradient(160deg, rgba(66,53,88,.96), rgba(43,35,63,.94) 52%, rgba(27,22,42,.98));
+    border-bottom: 1px solid rgba(235,224,255,.25);
+}
+
+body:not([data-theme="light"]) .hero-section::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    width: min(72vw, 690px);
+    height: min(72vw, 690px);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border: 1px solid rgba(235,224,255,.26);
+    border-radius: 50%;
+    box-shadow: 0 0 0 10px rgba(235,224,255,.025), 0 0 55px rgba(218,198,255,.12), inset 0 0 55px rgba(218,198,255,.08);
+    background:
+        radial-gradient(circle at 78% 22%, rgba(255,255,255,.95) 0 1px, transparent 2px),
+        radial-gradient(circle at 78% 22%, rgba(255,255,255,.3), transparent 14%),
+        radial-gradient(circle at 78% 22%, rgba(246,240,255,.82) 0 7%, rgba(221,208,247,.34) 7.3%, transparent 8.5%);
+    opacity: .78;
+}
+
+body:not([data-theme="light"]) .hero-section::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    inset: auto -5% -55px;
+    height: 190px;
+    background:
+        radial-gradient(ellipse at 8% 100%, rgba(231,219,250,.24) 0 12%, transparent 44%),
+        radial-gradient(ellipse at 28% 110%, rgba(205,187,231,.22) 0 15%, transparent 48%),
+        radial-gradient(ellipse at 72% 110%, rgba(218,203,242,.22) 0 15%, transparent 48%),
+        radial-gradient(ellipse at 96% 100%, rgba(235,224,255,.2) 0 12%, transparent 43%);
+    filter: blur(13px);
+}
+
+body:not([data-theme="light"]) .hero-content {
+    z-index: 2;
+}
+
+body:not([data-theme="light"]) .hero-section .eyebrow,
+body:not([data-theme="light"]) .hero-section .ornament,
+body:not([data-theme="light"]) .hero-section .hero-bottom {
+    color: #e4d5ff;
+    text-shadow: 0 0 16px rgba(230,213,255,.36);
+}
+
+body:not([data-theme="light"]) .hero-section .main-logo,
+body:not([data-theme="light"]) .hero-section .minecraft-symbol,
+body:not([data-theme="light"]) .hero-section h1 {
+    color: #fffaff;
+    text-shadow: 0 0 10px rgba(255,255,255,.36), 0 0 30px rgba(221,203,255,.42), 0 3px 18px rgba(17,12,29,.45);
+}
+
+body:not([data-theme="light"]) .hero-section h2,
+body:not([data-theme="light"]) .hero-section p {
+    color: #e8def6;
+    text-shadow: 0 1px 12px rgba(20,14,33,.42);
+}
+
+body:not([data-theme="light"]) .hero-section .main-button {
+    border: 1px solid rgba(255,255,255,.78);
+    background: linear-gradient(135deg, #f8f3ff, #d9c9f2 58%, #b8a4d8);
+    color: #352844;
+    box-shadow: 0 6px 24px rgba(207,185,245,.22), inset 0 1px rgba(255,255,255,.8);
+}
+
+body:not([data-theme="light"]) .hero-section .main-button:hover {
+    background: #fff;
+    box-shadow: 0 0 30px rgba(235,220,255,.42);
+}
+
+/* Soft translucent panels, like silver ornaments against a night sky */
+body:not([data-theme="light"]) .about-content,
+body:not([data-theme="light"]) .content-card,
+body:not([data-theme="light"]) .empty-state {
+    border-color: rgba(231,219,255,.22);
+    background: linear-gradient(145deg, rgba(230,216,255,.09), rgba(115,94,151,.08) 48%, rgba(24,19,38,.72));
+    box-shadow: 0 12px 34px rgba(8,5,17,.18), inset 0 1px rgba(255,255,255,.09);
+    backdrop-filter: blur(16px) saturate(120%);
+}
+
+body:not([data-theme="light"]) .content-card:hover {
+    border-color: rgba(245,237,255,.58);
+    box-shadow: 0 15px 38px rgba(8,5,17,.22), 0 0 25px rgba(205,183,244,.15), inset 0 1px rgba(255,255,255,.12);
+}
+
+body:not([data-theme="light"]) .section-heading > span,
+body:not([data-theme="light"]) .content-card > span {
+    color: #d8c6fa;
+    text-shadow: 0 0 13px rgba(216,198,250,.28);
+}
+
+body:not([data-theme="light"]) .section-heading h2,
+body:not([data-theme="light"]) .content-card h3 {
+    color: #f6f0ff;
+}
+
+body:not([data-theme="light"]) .section-heading p,
+body:not([data-theme="light"]) .content-card p,
+body:not([data-theme="light"]) .empty-state,
+body:not([data-theme="light"]) .about-content {
+    color: #d5cbe5;
+}
+
+/* Profile, dialogs and forms share the same moonlit glass finish */
+body:not([data-theme="light"]) .profile-sidebar,
+body:not([data-theme="light"]) .auth-modal,
+body:not([data-theme="light"]) .member-modal {
+    border-color: rgba(231,219,255,.28);
+    background: radial-gradient(ellipse at 85% 0%, rgba(218,198,255,.17), transparent 48%), linear-gradient(155deg, #342a48, #211a31 72%, #191426);
+    box-shadow: 0 20px 60px rgba(7,4,15,.4), inset 0 1px rgba(255,255,255,.08);
+}
+
+body:not([data-theme="light"]) .profile-sidebar-header,
+body:not([data-theme="light"]) .profile-user-heading h2,
+body:not([data-theme="light"]) .auth-heading h2,
+body:not([data-theme="light"]) .member-card-info strong {
+    color: #f4edff;
+}
+
+body:not([data-theme="light"]) .profile-info-row span,
+body:not([data-theme="light"]) .member-card-info p,
+body:not([data-theme="light"]) .auth-heading p {
+    color: #c8bddb;
+}
+
+body:not([data-theme="light"]) .auth-modal input,
+body:not([data-theme="light"]) .member-modal input,
+body:not([data-theme="light"]) .member-modal select,
+body:not([data-theme="light"]) .nickname-edit-input,
+body:not([data-theme="light"]) .member-role-area select {
+    border-color: rgba(231,219,255,.25);
+    background: rgba(16,12,26,.52);
+    color: #fbf8ff;
+}
+
+body:not([data-theme="light"]) .submit-button,
+body:not([data-theme="light"]) .nickname-save-button,
+body:not([data-theme="light"]) .profile-management button {
+    border-color: rgba(245,237,255,.55);
+    background: linear-gradient(135deg, #e7dcfa, #bda9df);
+    color: #30243e;
+    box-shadow: 0 5px 20px rgba(201,180,239,.15);
+}
+
+body:not([data-theme="light"]) .submit-button:hover,
+body:not([data-theme="light"]) .nickname-save-button:hover,
+body:not([data-theme="light"]) .profile-management button:hover {
+    background: #fffaff;
+    color: #30243e;
+    box-shadow: 0 0 24px rgba(230,213,255,.28);
+}
+
+body:not([data-theme="light"]) .site-footer {
+    border-top-color: rgba(231,219,255,.2);
+    background: linear-gradient(180deg, rgba(38,30,55,.96), #171322);
+}
+
+body:not([data-theme="light"]) .site-footer p,
+body:not([data-theme="light"]) .site-footer small {
+    color: #bfb3d2;
+}
+
+@media (max-width: 768px) {
+    body:not([data-theme="light"]) .site-header .main-nav {
+        border-color: rgba(231,219,255,.25);
+        background: rgba(35,27,51,.97);
+        box-shadow: 0 12px 30px rgba(8,5,17,.3);
+        backdrop-filter: blur(18px);
+    }
+}
+
+@media (max-width: 680px) {
+    body:not([data-theme="light"]) .hero-section::before {
+        width: 88vw;
+        height: 88vw;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body:not([data-theme="light"])::after {
+        animation: none;
+    }
+}
