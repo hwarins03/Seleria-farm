@@ -213,32 +213,107 @@ function clearSessionCookie() {
 }
 
 
+
 /* =========================
-   LOGIN LOG
+   LOGIN
 ========================= */
 
-async function recordLogin(env, request, username, userId, status) {
-  await env.DB.prepare(`
-    INSERT INTO login_logs (
-      id,
-      user_id,
-      email,
-      status,
-      ip_address,
-      user_agent
-    )
-    VALUES (?, ?, ?, ?, ?, ?)
-  `)
-    .bind(
-      crypto.randomUUID(),
-      userId || null,
-      username,
-      status,
-      request.headers.get("CF-Connecting-IP"),
-      request.headers.get("User-Agent")
-    )
-    .run();
+async function checkLoginStatus() {
+    if (!loginButton) return;
+
+    try {
+        const response = await fetch("/api/me", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+
+        const result = await response.json();
+
+        if (result.success && result.loggedIn) {
+            loginButton.textContent = result.user.username;
+            loginButton.dataset.loggedIn = "true";
+        } else {
+            loginButton.textContent = "LOGIN";
+            loginButton.dataset.loggedIn = "false";
+        }
+
+    } catch (error) {
+        console.error("로그인 상태 확인 오류:", error);
+    }
 }
+
+if (loginForm) {
+    loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const username = document
+            .getElementById("loginUsername")
+            .value.trim()
+            .toLowerCase();
+
+        const password = document
+            .getElementById("loginPassword")
+            .value;
+
+        const submitButton = loginForm.querySelector(
+            'button[type="submit"]'
+        );
+
+        if (!loginMessage || !submitButton) return;
+
+        submitButton.disabled = true;
+        submitButton.textContent = "PROCESSING...";
+        loginMessage.textContent = "로그인 확인 중입니다.";
+
+        try {
+            const response = await fetch("/api/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                credentials: "same-origin",
+                body: JSON.stringify({
+                    username,
+                    password
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || result.success !== true) {
+                throw new Error(
+                    result.error ||
+                    "아이디 또는 비밀번호를 확인해 주세요."
+                );
+            }
+
+            loginMessage.textContent = "로그인되었습니다!";
+
+            loginForm.reset();
+
+            await checkLoginStatus();
+
+            setTimeout(() => {
+                closeLoginModal();
+            }, 1000);
+
+        } catch (error) {
+            console.error("로그인 오류:", error);
+
+            loginMessage.textContent =
+                error.message || "로그인 중 오류가 발생했습니다.";
+
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "LOGIN";
+        }
+    });
+}
+
+/* 페이지 접속 시 로그인 상태 확인 */
+checkLoginStatus();
+
 
 
 /* =========================
