@@ -758,7 +758,7 @@ async function getCurrentUser(request, env) {
 
 async function checkSession(request, env) {
   try {
-    const user = await getCurrentUser(request, env);
+    user = await getCurrentUser(request, env);
 
     if (!user) {
       return json({
