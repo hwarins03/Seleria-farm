@@ -1958,3 +1958,267 @@ body[data-theme="light"] select:focus-visible {
     box-shadow: 0 12px 28px rgba(135, 91, 58, .10);
   }
 }
+/* =========================================================
+   SELERIA FARM - PC 데스크톱 최적화 은하수 퍼플 테마
+   ========================================================= */
+:root {
+  --bg-top: #090810;
+  --bg-mid: #19132B;
+  --bg-bottom: #0B0914;
+  --ring-border: rgba(216, 180, 254, 0.22); /* 흐리고 은은한 원형 테두리 선 */
+  --ring-glow: rgba(192, 132, 252, 0.32);   /* 테두리 주변 몽환적 빛번짐 */
+  --card-bg: rgba(255, 255, 255, 0.03);
+  --card-border: rgba(216, 180, 254, 0.16);
+  --accent-purple: #C4B5FD;
+  --text-main: #FFFFFF;
+  --text-sub: #C8BFE0;
+}
+
+/* 밝은 테마(☼) 전환 시 자동 대응 */
+body.light-mode,
+body.light-theme,
+[data-theme="light"] {
+  --bg-top: #F8F7FC;
+  --bg-mid: #EFEBF8;
+  --bg-bottom: #F5F3FA;
+  --ring-border: rgba(139, 92, 246, 0.25);
+  --ring-glow: rgba(167, 139, 250, 0.22);
+  --card-bg: rgba(255, 255, 255, 0.85);
+  --card-border: rgba(139, 92, 246, 0.2);
+  --accent-purple: #7C3AED;
+  --text-main: #181426;
+  --text-sub: #5B5270;
+}
+
+body {
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-bottom) 100%) !important;
+  color: var(--text-main) !important;
+  font-family: 'Pretendard', sans-serif;
+  overflow-x: hidden;
+}
+
+/* PC 상단 네비게이션 바 */
+.site-header {
+  background: rgba(9, 8, 16, 0.75) !important;
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--card-border) !important;
+  padding: 1rem 4rem; /* PC 화면 좌우 여유 여백 */
+}
+
+/* =========================================================
+   PC 메인 히어로(HERO) 섹션
+   ========================================================= */
+.hero-section {
+  position: relative;
+  min-height: 100vh; /* PC 화면 꽉 차게 배치 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 7rem 2rem 5rem;
+  overflow: hidden;
+}
+
+/* PC 와이드 화면 전체에 퍼지는 은하수 미세 별빛 */
+.hero-section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 22%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1px 1px at 24% 65%, rgba(216, 180, 254, 0.7), transparent),
+    radial-gradient(2px 2px at 32% 18%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 68% 15%, rgba(216, 180, 254, 0.8), transparent),
+    radial-gradient(2px 2px at 82% 28%, rgba(255, 255, 255, 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 88% 72%, rgba(216, 180, 254, 0.65), transparent),
+    radial-gradient(1px 1px at 74% 84%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 18% 82%, rgba(255, 255, 255, 0.55), transparent);
+  pointer-events: none;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 1200px; /* PC 표준 컨테이너 폭 */
+}
+
+/* 최상단 서브 문구 */
+.hero-eyebrow {
+  font-size: 0.85rem;
+  letter-spacing: 0.42em;
+  color: var(--text-sub);
+  margin-bottom: 2.5rem;
+  opacity: 0.88;
+}
+
+/* PC 화면 기준 중앙 원형 프레임 (안쪽 배경 유지, 테두리만 뿌옇게 번짐) */
+.celestial-circle {
+  position: relative;
+  width: 500px;  /* PC 화면에 맞춘 넉넉한 크기 */
+  height: 500px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid var(--ring-border);
+  box-shadow:
+    0 0 48px var(--ring-glow),
+    inset 0 0 34px rgba(192, 132, 252, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem;
+}
+
+/* 상단 다이아몬드 장식 */
+.diamond-icon {
+  width: 26px;
+  height: 26px;
+  background: linear-gradient(135deg, #FFFFFF 20%, #D8B4FE 100%);
+  transform: rotate(45deg);
+  margin-bottom: 2rem;
+  box-shadow: 0 0 20px rgba(216, 180, 254, 0.7);
+}
+
+/* 메인 타이틀: 순백 -> 퍼플 그라데이션 */
+.hero-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 4.5rem; /* PC 와이드 화면에 어울리는 존재감 */
+  letter-spacing: 0.08em;
+  line-height: 1;
+  margin: 0;
+  background: linear-gradient(180deg, #FFFFFF 30%, #C4B5FD 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 18px rgba(196, 181, 253, 0.25));
+}
+
+/* FARM 서브 타이틀 (과한 여백 없이 정갈하게) */
+.hero-subtitle {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.6em;
+  margin-left: 0.6em;
+  margin-top: 0.55rem;
+  color: #E9D5FF;
+  opacity: 0.92;
+}
+
+/* 타이틀과 문구 사이의 좁고 정돈된 구분선 */
+.divider-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 68%;
+  margin: 1.3rem 0;
+  color: rgba(216, 180, 254, 0.65);
+  font-size: 0.9rem;
+}
+
+.divider-line::before {
+  content: '';
+  flex: 1;
+  height: 1px;
+  border-bottom: 1px dashed rgba(216, 180, 254, 0.35);
+}
+
+.divider-line::after,
+.divider-line span::before {
+  content: '✧';
+}
+
+/* 하단 감성 문구 (작고 단정한 PC 크기) */
+.hero-description {
+  font-size: 0.92rem;
+  line-height: 1.8;
+  color: var(--text-sub);
+  font-weight: 300;
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+/* EXPLORE WORLD 버튼 & 마우스 오버 시 선명해지는 효과 */
+.hero-button {
+  display: inline-block;
+  margin-top: 3rem;
+  padding: 1.05rem 3.4rem;
+  border-radius: 6px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.68), rgba(196, 181, 253, 0.6));
+  color: #161229 !important;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 20px rgba(167, 139, 250, 0.15);
+  backdrop-filter: blur(8px);
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.hero-button:hover {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(216, 180, 254, 0.92));
+  color: #0B0914 !important;
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 28px rgba(196, 181, 253, 0.58);
+  transform: translateY(-2px);
+}
+
+/* =========================================================
+   하단 섹션(ABOUT, CONTENTS, NOTICE, RANKING) PC 톤 통일
+   ========================================================= */
+.content-section {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 6rem 2rem;
+}
+
+.section-heading h2 {
+  font-family: 'Cormorant Garamond', 'Pretendard', serif;
+  color: var(--accent-purple);
+}
+
+.content-card,
+.about-content,
+.notice-list,
+.ranking-list,
+.auth-modal {
+  background: var(--card-bg) !important;
+  border: 1px solid var(--card-border) !important;
+  backdrop-filter: blur(12px);
+  border-radius: 12px;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.content-card:hover {
+  border-color: rgba(196, 181, 253, 0.45) !important;
+  box-shadow: 0 10px 28px rgba(139, 92, 246, 0.16);
+}
+
+/* =========================================================
+   모바일·태블릿 화면 자동 축소 대응 (768px 이하)
+   ========================================================= */
+@media (max-width: 768px) {
+  .site-header {
+    padding: 1rem 1.5rem;
+  }
+  .celestial-circle {
+    width: 84vw;
+    height: 84vw;
+    max-width: 380px;
+    max-height: 380px;
+  }
+  .hero-title {
+    font-size: 3rem;
+  }
+  .hero-button {
+    padding: 0.9rem 2.4rem;
+    margin-top: 2.2rem;
+  }
+}
