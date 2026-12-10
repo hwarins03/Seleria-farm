@@ -5,40 +5,40 @@
 /* =========================
    01. THEME VARIABLES
 ========================= */
-/* Dark Theme (Rich Black + Subtle Deep Dark Purple Gradient) */
+/* Dark Theme (Deep Space Black + Luminous White & Violet Nebula) */
 :root {
   --transition: 0.28s ease;
 
-  --bg-top: #050408;
-  --bg-mid: #100B1C;
-  --bg-bottom: #07050C;
+  --bg-top: #07050D;
+  --bg-mid: #160E2B;
+  --bg-bottom: #090612;
 
-  --header-bg: rgba(5, 4, 8, 0.85);
-  --surface: #110C1D;
-  --surface-elevated: #19122B;
-  --card-bg: rgba(255, 255, 255, 0.026);
-  --card-border: rgba(196, 181, 253, 0.16);
-  --input-bg: rgba(5, 4, 9, 0.72);
+  --header-bg: rgba(14, 10, 26, 0.78);
+  --surface: #140E26;
+  --surface-elevated: #1E1538;
+  --card-bg: rgba(255, 255, 255, 0.042);
+  --card-border: rgba(216, 180, 254, 0.26);
+  --input-bg: rgba(7, 5, 14, 0.78);
 
-  --ring-border: rgba(196, 181, 253, 0.22);
-  --ring-glow: rgba(168, 85, 247, 0.28);
+  --ring-border: rgba(233, 213, 255, 0.42);
+  --ring-glow: rgba(192, 132, 252, 0.42);
 
-  --accent: #C4B5FD;
+  --accent: #D8B4FE;
   --accent-strong: #9333EA;
-  --text-main: #F6F3FC;
-  --text-sub: #C6BDD9;
-  --text-muted: #8E84A6;
+  --text-main: #FFFFFF;
+  --text-sub: #D6CCF0;
+  --text-muted: #9D91BA;
 
   --success: #A9D6BD;
   --danger: #E8A5B8;
-  --overlay: rgba(3, 2, 7, 0.82);
+  --overlay: rgba(4, 2, 10, 0.82);
 }
 
 /* Light Theme (황혼빛 석양 노을 그라데이션) */
 body[data-theme="light"] {
-  --bg-top: #F7E7EC;      /* 상단 연보라·로즈 황혼빛 */
-  --bg-mid: #FDECE0;      /* 중단 부드러운 복숭아·크림빛 */
-  --bg-bottom: #F6D0B4;   /* 하단 포근한 석양 살구·오렌지 */
+  --bg-top: #F7E7EC;
+  --bg-mid: #FDECE0;
+  --bg-bottom: #F6D0B4;
 
   --header-bg: rgba(255, 252, 249, 0.88);
   --surface: #FFFBF7;
@@ -79,7 +79,11 @@ body {
   position: relative;
   min-height: 100vh;
   font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
-  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 48%, var(--bg-bottom) 100%);
+  background:
+    radial-gradient(ellipse at 18% 20%, rgba(139, 92, 246, 0.22) 0%, transparent 50%),
+    radial-gradient(ellipse at 82% 72%, rgba(168, 85, 247, 0.20) 0%, transparent 55%),
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.04) 0%, transparent 60%),
+    linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 50%, var(--bg-bottom) 100%);
   background-attachment: fixed;
   color: var(--text-main);
   line-height: 1.7;
@@ -87,13 +91,35 @@ body {
   transition: background var(--transition), color var(--transition);
 }
 
-/* 라이트 모드 전체 배경에 은은하게 떠 있는 석양 별빛 & 빛망울 */
-body[data-theme="light"]::before {
+body[data-theme="light"] {
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 48%, var(--bg-bottom) 100%);
+  background-attachment: fixed;
+}
+
+/* 다크 모드 전체 배경: 화이트 & 퍼플 별빛 성운 입자 */
+body::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  background-image:
+    radial-gradient(2.5px 2.5px at 8% 14%, rgba(255, 255, 255, 0.95), transparent),
+    radial-gradient(2px 2px at 16% 36%, rgba(216, 180, 254, 0.85), transparent),
+    radial-gradient(3px 3px at 24% 12%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(2px 2px at 31% 68%, rgba(192, 132, 252, 0.8), transparent),
+    radial-gradient(2.5px 2.5px at 42% 86%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(2.5px 2.5px at 66% 16%, rgba(255, 255, 255, 0.95), transparent),
+    radial-gradient(3px 3px at 78% 28%, rgba(216, 180, 254, 0.9), transparent),
+    radial-gradient(2px 2px at 88% 52%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(2.5px 2.5px at 74% 78%, rgba(192, 132, 252, 0.85), transparent),
+    radial-gradient(2px 2px at 14% 82%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(7px 7px at 20% 26%, rgba(216, 180, 254, 0.25), transparent),
+    radial-gradient(9px 9px at 82% 44%, rgba(255, 255, 255, 0.18), transparent);
+}
+
+/* 라이트 모드 전체 배경: 석양 별빛 & 빛망울 */
+body[data-theme="light"]::before {
   background-image:
     radial-gradient(2.5px 2.5px at 10% 16%, rgba(255, 255, 255, 0.95), transparent),
     radial-gradient(2px 2px at 18% 38%, rgba(235, 145, 85, 0.55), transparent),
@@ -135,28 +161,25 @@ button {
 ========================= */
 .site-header {
   position: sticky;
-  top: 0;
+  top: 14px;
   z-index: 500;
-  min-height: 76px;
-  padding: 0 5%;
+  max-width: 1120px;
+  min-height: 62px;
+  margin: 0 auto;
+  padding: 0 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
   background: var(--header-bg);
-  border-bottom: 1px solid var(--card-border);
-  backdrop-filter: blur(14px);
+  border: 1px solid var(--card-border);
+  border-radius: 50px;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45), 0 0 20px rgba(168, 85, 247, 0.14);
+  backdrop-filter: blur(16px);
   transition: all var(--transition);
 }
 
-/* 라이트 모드: 시안처럼 둥글게 떠 있는 플로팅 상단 바 */
 body[data-theme="light"] .site-header {
-  top: 14px;
-  max-width: 1120px;
-  min-height: 62px;
-  margin: 0 auto;
-  padding: 0 28px;
-  border-radius: 50px;
   border: 1px solid rgba(224, 140, 88, 0.25);
   box-shadow: 0 10px 30px rgba(185, 115, 70, 0.12);
 }
@@ -165,8 +188,16 @@ body[data-theme="light"] .site-header {
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: 0.22em;
-  color: var(--accent);
+  background: linear-gradient(90deg, #FFFFFF 10%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
   white-space: nowrap;
+}
+
+body[data-theme="light"] .logo {
+  background: none;
+  -webkit-text-fill-color: var(--accent);
+  color: var(--accent);
 }
 
 .main-nav {
@@ -196,51 +227,58 @@ body[data-theme="light"] .site-header {
 .icon-button,
 .header-button {
   min-height: 36px;
-  padding: 7px 14px;
+  padding: 7px 16px;
   border: 1px solid var(--card-border);
-  border-radius: 6px;
-  background: var(--card-bg);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.06);
   color: var(--text-main);
   font-size: 0.75rem;
   letter-spacing: 0.1em;
   transition: var(--transition);
 }
 
-.icon-button:hover,
-.header-button:hover {
-  border-color: var(--accent);
-  background: rgba(196, 181, 253, 0.14);
-}
-
-/* 라이트 모드 상단 LOGIN / MY PAGE 버튼 포인트 */
-body[data-theme="light"] #openAuthBtn,
-body[data-theme="light"] #openProfileBtn {
-  border-radius: 20px;
-  padding: 7px 18px;
-  border-color: transparent;
-  background: linear-gradient(135deg, #E8965E, #C8602E);
-  color: #FFFFFF;
-  font-weight: 600;
-  box-shadow: 0 4px 12px rgba(200, 96, 46, 0.25);
-}
-
-body[data-theme="light"] #openAuthBtn:hover,
-body[data-theme="light"] #openProfileBtn:hover {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-}
-
-body[data-theme="light"] .icon-button {
-  border-radius: 50%;
+.icon-button {
   width: 36px;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 1.05rem;
+}
+
+.icon-button:hover,
+.header-button:hover {
+  border-color: #FFFFFF;
+  background: rgba(216, 180, 254, 0.2);
+}
+
+#openAuthBtn,
+#openProfileBtn {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(216, 180, 254, 0.85));
+  color: #120B24;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(192, 132, 252, 0.28);
+}
+
+#openAuthBtn:hover,
+#openProfileBtn:hover {
+  background: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+body[data-theme="light"] #openAuthBtn,
+body[data-theme="light"] #openProfileBtn {
+  border-color: transparent;
+  background: linear-gradient(135deg, #E8965E, #C8602E);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(200, 96, 46, 0.25);
+}
+
+body[data-theme="light"] .icon-button {
   border-color: transparent;
   background: transparent;
   color: var(--text-sub);
-  font-size: 1.05rem;
 }
 
 body[data-theme="light"] .icon-button:hover {
@@ -268,10 +306,14 @@ body[data-theme="light"] .icon-button:hover {
   padding: 4.5rem 2rem 5rem;
   overflow: hidden;
   border-bottom: 1px solid var(--card-border);
-  background: radial-gradient(circle at 50% 42%, #160E28 0%, #0A0712 52%, #050408 100%);
+  background: radial-gradient(
+    circle at 50% 44%,
+    rgba(216, 180, 254, 0.16) 0%,
+    rgba(126, 34, 206, 0.12) 38%,
+    transparent 75%
+  );
 }
 
-/* 라이트 모드: 중앙 태양빛에서 황혼 노을로 번지는 효과 */
 body[data-theme="light"] .hero-section {
   background: radial-gradient(
     circle at 50% 44%,
@@ -281,24 +323,23 @@ body[data-theme="light"] .hero-section {
   );
 }
 
-/* 다크 모드 배경 은하수 미세 별빛 */
+/* 다크 모드 히어로 은하수 별빛 (화이트 & 퍼플 조화) */
 .hero-section::before {
   content: '';
   position: absolute;
   inset: 0;
   background-image:
-    radial-gradient(1.5px 1.5px at 12% 22%, rgba(255, 255, 255, 0.85), transparent),
-    radial-gradient(1px 1px at 24% 65%, rgba(216, 180, 254, 0.7), transparent),
-    radial-gradient(2px 2px at 32% 18%, rgba(255, 255, 255, 0.6), transparent),
-    radial-gradient(1.5px 1.5px at 68% 15%, rgba(216, 180, 254, 0.8), transparent),
-    radial-gradient(2px 2px at 82% 28%, rgba(255, 255, 255, 0.75), transparent),
-    radial-gradient(1.5px 1.5px at 88% 72%, rgba(216, 180, 254, 0.65), transparent),
-    radial-gradient(1px 1px at 74% 84%, rgba(255, 255, 255, 0.6), transparent),
-    radial-gradient(1.5px 1.5px at 18% 82%, rgba(255, 255, 255, 0.55), transparent);
+    radial-gradient(2.5px 2.5px at 12% 22%, rgba(255, 255, 255, 0.95), transparent),
+    radial-gradient(2px 2px at 24% 65%, rgba(216, 180, 254, 0.9), transparent),
+    radial-gradient(3px 3px at 32% 18%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(2.5px 2.5px at 68% 15%, rgba(216, 180, 254, 0.95), transparent),
+    radial-gradient(3px 3px at 82% 28%, rgba(255, 255, 255, 0.95), transparent),
+    radial-gradient(2px 2px at 88% 72%, rgba(216, 180, 254, 0.85), transparent),
+    radial-gradient(2.5px 2.5px at 74% 84%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(2px 2px at 18% 82%, rgba(216, 180, 254, 0.85), transparent);
   pointer-events: none;
 }
 
-/* 라이트 모드 히어로 별빛 (금빛 + 화이트 스파클) */
 body[data-theme="light"] .hero-section::before {
   background-image:
     radial-gradient(2.5px 2.5px at 15% 24%, rgba(255, 255, 255, 0.95), transparent),
@@ -328,17 +369,18 @@ body[data-theme="light"] .hero-section::before {
   margin-bottom: 2.4rem;
 }
 
-/* 중앙 원형 프레임 */
+/* 중앙 원형 프레임 (화이트 + 퍼플 빛번짐) */
 .celestial-circle {
   position: relative;
   width: 490px;
   height: 490px;
   border-radius: 50%;
-  background: transparent;
-  border: 1px solid var(--ring-border);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.04) 0%, rgba(168, 85, 247, 0.06) 70%, transparent 100%);
+  border: 1.5px solid var(--ring-border);
   box-shadow:
-    0 0 46px var(--ring-glow),
-    inset 0 0 32px rgba(192, 132, 252, 0.16);
+    0 0 56px var(--ring-glow),
+    0 0 24px rgba(255, 255, 255, 0.14),
+    inset 0 0 38px rgba(192, 132, 252, 0.22);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -346,7 +388,6 @@ body[data-theme="light"] .hero-section::before {
   padding: 2.5rem;
 }
 
-/* 라이트 모드 원형 프레임: 시안처럼 은은한 아이보리 채움 + 노을빛 테두리 글로우 */
 body[data-theme="light"] .celestial-circle {
   background: radial-gradient(circle, rgba(255, 253, 249, 0.92) 55%, rgba(254, 242, 232, 0.78) 100%);
   border: 1.5px solid rgba(228, 146, 94, 0.48);
@@ -358,10 +399,10 @@ body[data-theme="light"] .celestial-circle {
 .diamond-icon {
   width: 24px;
   height: 24px;
-  background: linear-gradient(135deg, #FFFFFF 20%, var(--accent) 100%);
+  background: linear-gradient(135deg, #FFFFFF 25%, var(--accent) 100%);
   transform: rotate(45deg);
   margin-bottom: 1.9rem;
-  box-shadow: 0 0 18px var(--ring-glow);
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.55), 0 0 32px var(--ring-glow);
 }
 
 body[data-theme="light"] .diamond-icon {
@@ -378,10 +419,10 @@ body[data-theme="light"] .diamond-icon {
   letter-spacing: 0.16em;
   margin-left: 0.16em;
   line-height: 1.1;
-  background: linear-gradient(180deg, #FFFFFF 30%, var(--accent) 100%);
+  background: linear-gradient(180deg, #FFFFFF 35%, var(--accent) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 16px rgba(196, 181, 253, 0.25));
+  filter: drop-shadow(0 0 20px rgba(216, 180, 254, 0.42));
 }
 
 body[data-theme="light"] .hero-title {
@@ -409,9 +450,14 @@ body[data-theme="light"] .hero-title {
   gap: 12px;
   width: 68%;
   margin: 1.25rem 0;
+  color: #FFFFFF;
+  opacity: 0.85;
+  font-size: 0.85rem;
+}
+
+body[data-theme="light"] .divider-line {
   color: var(--accent);
   opacity: 0.75;
-  font-size: 0.85rem;
 }
 
 .divider-line::before {
@@ -440,22 +486,22 @@ body[data-theme="light"] .hero-title {
   margin-top: 2.8rem;
   padding: 1rem 3.2rem;
   border-radius: 6px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.68), rgba(196, 181, 253, 0.6));
-  color: #161229;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(216, 180, 254, 0.78));
+  color: #140B29;
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.28em;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  box-shadow: 0 4px 18px rgba(167, 139, 250, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 6px 24px rgba(192, 132, 252, 0.3);
   backdrop-filter: blur(8px);
   transition: all var(--transition);
 }
 
 .hero-button:hover {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(216, 180, 254, 0.94));
+  background: #FFFFFF;
   color: #0B0914;
   border-color: #FFFFFF;
-  box-shadow: 0 0 26px rgba(196, 181, 253, 0.55);
+  box-shadow: 0 0 30px rgba(216, 180, 254, 0.65);
   transform: translateY(-2px);
 }
 
@@ -470,7 +516,6 @@ body[data-theme="light"] .hero-button:hover {
   background: #B04B1C;
   box-shadow: 0 10px 24px rgba(200, 96, 46, 0.36);
 }
-
 /* =========================
    05. CONTENT SECTIONS
 ========================= */
