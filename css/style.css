@@ -258,14 +258,15 @@ button {
   box-shadow: 0 0 18px var(--ring-glow);
 }
 
-/* 메인 타이틀: 순백 -> 퍼플 그라데이션 */
+/* 메인 타이틀: 순백 -> 퍼플 그라데이션 (Pretendard 폰트 적용) */
 .hero-title {
-  font-family: 'Cormorant Garamond', serif;
-  font-style: italic;
-  font-weight: 600;
-  font-size: 4.4rem;
-  letter-spacing: 0.08em;
-  line-height: 1;
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 3.3rem;
+  letter-spacing: 0.16em;
+  margin-left: 0.16em;
+  line-height: 1.1;
   background: linear-gradient(180deg, #FFFFFF 30%, var(--accent) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -280,11 +281,12 @@ body[data-theme="light"] .hero-title {
 }
 
 .hero-subtitle {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.02rem;
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 500;
+  font-size: 0.98rem;
   letter-spacing: 0.6em;
   margin-left: 0.6em;
-  margin-top: 0.5rem;
+  margin-top: 0.65rem;
   color: var(--accent);
 }
 
