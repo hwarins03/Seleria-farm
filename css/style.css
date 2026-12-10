@@ -461,7 +461,12 @@ body[data-theme="light"] .hero-button:hover {
   padding: 3.5rem 1.5rem;
   text-align: center;
   border-top: 1px solid var(--card-border);
-  background: rgba(6, 5, 12, 0.45);
+  background: var(--footer-bg, rgba(6, 5, 12, 0.45));
+  transition: background var(--transition), border-color var(--transition);
+}
+
+body[data-theme="light"] .site-footer {
+  background: rgba(235, 222, 208, 0.65);
 }
 
 .footer-logo {
