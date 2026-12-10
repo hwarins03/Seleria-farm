@@ -1,12 +1,91 @@
 /* =========================================================
-   SELERIA FARM — MAIN CLIENT SCRIPT
+   SELERIA FARM — MAIN CLIENT SCRIPT (INTEGRATED)
 ========================================================= */
 
 const API_BASE_URL = '/api';
+const NOTIFICATION_POLL_INTERVAL_MS = 20000;
+
+const INQUIRY_TYPE_LABELS = {
+  ALL: '전체',
+  ETC: '기타',
+  RECOVERY: '복구',
+  EVENT: '이벤트',
+  NOTICE: '공지',
+  BUG: '버그',
+  CASH: '캐시'
+};
+
+const INQUIRY_STATUS_LABELS = {
+  UNASSIGNED: '미처리',
+  IN_PROGRESS: '처리중',
+  ARCHIVED: '처리완료'
+};
+
+// 콘텐츠 카드 상세 설명 데이터 (게임 규칙/수치 확정 전 추후 수정 용이 구조)
+const CONTENT_DETAILS = {
+  farming: {
+    code: '01 · FARMING',
+    title: '계절 농사',
+    subtitle: '사계절 작물 재배와 농장 성장 콘텐츠',
+    summary: '봄·여름·가을·겨울 계절 흐름에 맞춰 특산 작물을 파종하고 수확하여 농장을 확장하는 핵심 생활 콘텐츠입니다.',
+    points: [
+      '계절별 성장 조건과 수확 특성을 활용한 농장 운영',
+      '수확물을 활용한 요리 재료 공급 및 상점 거래 연계',
+      '세부 작물 목록, 성장 시간 및 수익 수치는 밸런스 확정 후 반영 예정'
+    ]
+  },
+  mining: {
+    code: '02 · MINING',
+    title: '광물 채광',
+    subtitle: '광맥 탐사와 희귀 광물·보석 채취',
+    summary: '신비로운 광산 구역에서 각종 광석과 보석을 채굴하여 장비 제작·강화 및 공방 재료로 활용하는 콘텐츠입니다.',
+    points: [
+      '구역별 광물 분포 및 채광 숙련도 연계',
+      '채굴 자원을 통한 도구·장비 제작 및 생활 아이템 가공',
+      '세부 드롭률 및 채광 수치 가이드는 정식 오픈 전 업데이트 예정'
+    ]
+  },
+  fishing: {
+    code: '03 · FISHING',
+    title: '별빛 낚시',
+    subtitle: '시간대·날씨별 고유 어종 수집과 도감',
+    summary: '낮과 밤, 날씨 변화에 따라 달라지는 낚시터에서 고유 어종을 낚아 도감을 채우고 보상을 얻는 콘텐츠입니다.',
+    points: [
+      '시간대·날씨·낚시터 조건에 따른 어종 출현 차이',
+      '어종 도감 완성 및 요리·거래 연계 활용',
+      '상세 어종 목록과 획득 수치는 추후 공지 및 가이드를 통해 안내 예정'
+    ]
+  },
+  hunting: {
+    code: '04 · HUNTING',
+    title: '필드 사냥',
+    subtitle: '필드 몬스터 토벌과 전리품 제작',
+    summary: '위험 지역과 필드를 탐험하며 몬스터를 공략하고 전리품을 모아 모험 장비를 갖추는 전투·탐험 콘텐츠입니다.',
+    points: [
+      '필드 구역별 몬스터 패턴 및 전리품 드롭 구성',
+      '생활 콘텐츠(요리·채광 등)와 결합한 안정적인 사냥 준비',
+      '상세 몬스터 스펙 및 보상 수치는 테스트 후 확정 반영 예정'
+    ]
+  },
+  cooking: {
+    code: '05 · COOKING',
+    title: '미식 요리',
+    subtitle: '농작물·어획물 조합과 플레이 버프',
+    summary: '농사, 낚시, 사냥 등으로 얻은 재료를 조합해 다양한 요리를 만들고 모험에 도움이 되는 효과를 얻는 콘텐츠입니다.',
+    points: [
+      '직접 수확한 작물과 어획물을 활용한 레시피 제작',
+      '요리 등급 및 조합에 따른 유용한 버프 효과 제공',
+      '세부 레시피 목록 및 효과 수치는 추후 업데이트 예정'
+    ]
+  }
+};
 
 // 전역 상태
 let currentUser = null;
 let isEmailVerified = false;
+let currentDrawerType = 'ALL';
+let cachedInquiries = [];
+let notificationTimer = null;
 
 // DOM 요소 참조
 const elements = {
@@ -14,11 +93,39 @@ const elements = {
   themeToggle: document.getElementById('themeToggle'),
   menuToggle: document.getElementById('menuToggle'),
   mainNav: document.getElementById('mainNav'),
-  supportBtn: document.getElementById('supportBtn'),
+  navSubmenuItems: document.querySelectorAll('.nav-item.has-submenu'),
+  navOpenInquiryDrawer: document.getElementById('navOpenInquiryDrawer'),
 
-  // 상단 버튼
+  // 상단 버튼 및 알림
   openAuthBtn: document.getElementById('openAuthBtn'),
   openProfileBtn: document.getElementById('openProfileBtn'),
+  notificationWrapper: document.getElementById('notificationWrapper'),
+  notificationBellBtn: document.getElementById('notificationBellBtn'),
+  notificationBadge: document.getElementById('notificationBadge'),
+  notificationDropdown: document.getElementById('notificationDropdown'),
+  notificationList: document.getElementById('notificationList'),
+  markAllReadBtn: document.getElementById('markAllReadBtn'),
+  enablePushBtn: document.getElementById('enablePushBtn'),
+
+  // 우측 하단 고객센터 및 문의목록 버튼/패널
+  supportBtn: document.getElementById('supportBtn'),
+  openInquiryDrawerBtn: document.getElementById('openInquiryDrawerBtn'),
+  inquiryDrawerCountBadge: document.getElementById('inquiryDrawerCountBadge'),
+  inquiryDrawerBackdrop: document.getElementById('inquiryDrawerBackdrop'),
+  inquiryDrawer: document.getElementById('inquiryDrawer'),
+  closeInquiryDrawerBtn: document.getElementById('closeInquiryDrawerBtn'),
+  inquiryTypeTabs: document.querySelectorAll('#inquiryTypeTabs button'),
+  inquiryDrawerList: document.getElementById('inquiryDrawerList'),
+  drawerAddInquiryBtn: document.getElementById('drawerAddInquiryBtn'),
+
+  // 콘텐츠 카드 상세 모달
+  contentCards: document.querySelectorAll('.content-card[data-content-key]'),
+  contentDetailModalOverlay: document.getElementById('contentDetailModalOverlay'),
+  closeContentDetailBtn: document.getElementById('closeContentDetailBtn'),
+  contentDetailCode: document.getElementById('contentDetailCode'),
+  contentDetailTitle: document.getElementById('contentDetailTitle'),
+  contentDetailSubtitle: document.getElementById('contentDetailSubtitle'),
+  contentDetailBody: document.getElementById('contentDetailBody'),
 
   // 로그인 / 회원가입 모달
   authModalOverlay: document.getElementById('authModalOverlay'),
@@ -55,6 +162,9 @@ const elements = {
   profileNicknameText: document.getElementById('profileNicknameText'),
   profileCreatedAt: document.getElementById('profileCreatedAt'),
   logoutBtn: document.getElementById('logoutBtn'),
+  staffQuickMenuSection: document.getElementById('staffQuickMenuSection'),
+  openArchiveLinkBtn: document.getElementById('openArchiveLinkBtn'),
+  openStatsLinkBtn: document.getElementById('openStatsLinkBtn'),
 
   // 닉네임 변경
   toggleNicknameEditBtn: document.getElementById('toggleNicknameEditBtn'),
@@ -131,22 +241,98 @@ function bindEvents() {
     applyTheme(current === 'dark' ? 'light' : 'dark');
   });
 
-  // 모바일 메뉴 토글
-  elements.menuToggle?.addEventListener('click', () => {
-    elements.mainNav.classList.toggle('active');
+  // 계층형 상위 메뉴 토글 (클릭 시 하위 메뉴 펼침/접힘)
+  elements.navSubmenuItems?.forEach((item) => {
+    const parentBtn = item.querySelector('.nav-parent-btn');
+    parentBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !item.classList.contains('open');
+      closeAllSubmenus(item);
+      item.classList.toggle('open', willOpen);
+      parentBtn.setAttribute('aria-expanded', String(willOpen));
+    });
   });
 
-  // 모바일 메뉴 링크 클릭 시 자동 닫기
-  elements.mainNav?.querySelectorAll('a').forEach((link) => {
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.nav-item.has-submenu')) {
+      closeAllSubmenus();
+    }
+    if (!e.target.closest('.notification-wrapper')) {
+      closeNotificationDropdown();
+    }
+  });
+
+  // 메뉴 내 "내 문의 / 미처리 목록" 클릭 시 우측 문의목록 패널 오픈
+  elements.navOpenInquiryDrawer?.addEventListener('click', (e) => {
+    e.preventDefault();
+    closeAllSubmenus();
+    elements.mainNav?.classList.remove('active');
+    openInquiryDrawer();
+  });
+
+  // 모바일 메뉴 토글
+  elements.menuToggle?.addEventListener('click', () => {
+    const isActive = elements.mainNav.classList.toggle('active');
+    if (!isActive) {
+      closeAllSubmenus();
+    }
+  });
+
+  // 하위 링크 클릭 시 모바일 메뉴 닫기
+  elements.mainNav?.querySelectorAll('.nav-submenu a').forEach((link) => {
     link.addEventListener('click', () => {
+      closeAllSubmenus();
       elements.mainNav.classList.remove('active');
     });
   });
 
-  // 고객지원 버튼
+  // 우측 하단 고객센터 버튼 -> 독립 고객센터 페이지 이동
   elements.supportBtn?.addEventListener('click', () => {
-    alert('셀레리아팜 고객지원 및 문의는 공식 디스코드 채널을 이용해 주세요.');
+    window.location.href = '/support.html';
   });
+
+  // 우측 하단 문의목록 버튼 & 패널 열기/닫기
+  elements.openInquiryDrawerBtn?.addEventListener('click', openInquiryDrawer);
+  elements.closeInquiryDrawerBtn?.addEventListener('click', closeInquiryDrawer);
+  elements.inquiryDrawerBackdrop?.addEventListener('click', closeInquiryDrawer);
+
+  // 문의목록 유형 탭 필터
+  elements.inquiryTypeTabs?.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      elements.inquiryTypeTabs.forEach((btn) => btn.classList.remove('active'));
+      tab.classList.add('active');
+      currentDrawerType = tab.dataset.type || 'ALL';
+      renderDrawerInquiries();
+    });
+  });
+
+  // 콘텐츠 카드 클릭/키보드 상세 모달
+  elements.contentCards?.forEach((card) => {
+    card.addEventListener('click', () => openContentDetailModal(card.dataset.contentKey));
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openContentDetailModal(card.dataset.contentKey);
+      }
+    });
+  });
+  elements.closeContentDetailBtn?.addEventListener('click', closeContentDetailModal);
+  elements.contentDetailModalOverlay?.addEventListener('click', (e) => {
+    if (e.target === elements.contentDetailModalOverlay) closeContentDetailModal();
+  });
+
+  // 알림 벨 토글 & 읽음 처리 & 푸시 구독
+  elements.notificationBellBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = elements.notificationDropdown.hidden;
+    elements.notificationDropdown.hidden = !isHidden;
+    elements.notificationBellBtn.setAttribute('aria-expanded', String(isHidden));
+    if (isHidden) {
+      fetchNotifications();
+    }
+  });
+  elements.markAllReadBtn?.addEventListener('click', handleMarkAllNotificationsRead);
+  elements.enablePushBtn?.addEventListener('click', handleEnableBrowserPush);
 
   // 로그인 모달 열기/닫기
   elements.openAuthBtn?.addEventListener('click', () => openAuthModal('login'));
@@ -166,7 +352,7 @@ function bindEvents() {
   elements.sendCodeBtn?.addEventListener('click', handleSendVerificationCode);
   elements.verifyCodeBtn?.addEventListener('click', handleVerifyEmailCode);
 
-  // 인증번호 입력칸: 오로지 숫자만 입력되도록 제한
+  // 인증번호 입력칸: 숫자만 입력 제한
   elements.verifyCodeInput?.addEventListener('input', (e) => {
     e.target.value = e.target.value.replace(/[^0-9]/g, '');
   });
@@ -201,18 +387,277 @@ function bindEvents() {
     if (e.target === elements.memberModalOverlay) closeMemberModal();
   });
 
-  // ESC 키로 모달/사이드바 닫기
+  // ESC 키로 모달/사이드바/패널 닫기
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeAuthModal();
       closeProfileSidebar();
       closeMemberModal();
+      closeInquiryDrawer();
+      closeContentDetailModal();
+      closeNotificationDropdown();
+      closeAllSubmenus();
     }
   });
 }
 
+function closeAllSubmenus(exceptItem = null) {
+  elements.navSubmenuItems?.forEach((item) => {
+    if (item !== exceptItem) {
+      item.classList.remove('open');
+      item.querySelector('.nav-parent-btn')?.setAttribute('aria-expanded', 'false');
+    }
+  });
+}
+
+function closeNotificationDropdown() {
+  if (!elements.notificationDropdown) return;
+  elements.notificationDropdown.hidden = true;
+  elements.notificationBellBtn?.setAttribute('aria-expanded', 'false');
+}
+
 /* =========================
-   04. AUTHENTICATION & EMAIL VERIFICATION
+   04. CONTENT DETAIL MODAL & INQUIRY DRAWER
+========================= */
+function openContentDetailModal(contentKey) {
+  const detail = CONTENT_DETAILS[contentKey];
+  if (!detail || !elements.contentDetailModalOverlay) return;
+
+  elements.contentDetailCode.textContent = detail.code;
+  elements.contentDetailTitle.textContent = detail.title;
+  elements.contentDetailSubtitle.textContent = detail.subtitle;
+
+  const bulletsHtml = detail.points
+    .map((pt) => `<li>${escapeHtml(pt)}</li>`)
+    .join('');
+
+  elements.contentDetailBody.innerHTML = `
+    <p class="content-detail-summary">${escapeHtml(detail.summary)}</p>
+    <ul class="content-detail-list">${bulletsHtml}</ul>
+    <div class="content-detail-actions">
+      <a href="/support.html?mode=write" class="submit-button" style="display:inline-block;text-align:center;text-decoration:none;">관련 문의 작성하기</a>
+    </div>
+  `;
+
+  elements.contentDetailModalOverlay.classList.add('active');
+}
+
+function closeContentDetailModal() {
+  elements.contentDetailModalOverlay?.classList.remove('active');
+}
+
+function openInquiryDrawer() {
+  closeProfileSidebar();
+  document.body.classList.add('inquiry-drawer-open');
+  elements.inquiryDrawer?.setAttribute('aria-hidden', 'false');
+
+  if (!currentUser) {
+    elements.inquiryDrawerList.innerHTML = `
+      <div class="empty-state">
+        문의목록을 확인하려면 먼저 로그인해 주세요.<br />
+        <button type="button" class="drawer-inline-login-btn" id="drawerLoginPromptBtn">로그인하기</button>
+      </div>
+    `;
+    document.getElementById('drawerLoginPromptBtn')?.addEventListener('click', () => {
+      closeInquiryDrawer();
+      openAuthModal('login');
+    });
+    return;
+  }
+
+  loadDrawerInquiries();
+}
+
+function closeInquiryDrawer() {
+  document.body.classList.remove('inquiry-drawer-open');
+  elements.inquiryDrawer?.setAttribute('aria-hidden', 'true');
+}
+
+async function loadDrawerInquiries() {
+  if (!currentUser || !elements.inquiryDrawerList) return;
+  elements.inquiryDrawerList.innerHTML = '<div class="empty-state">문의 목록을 불러오는 중...</div>';
+
+  try {
+    const data = await apiRequest('/inquiries?unassigned=1', { method: 'GET' });
+    cachedInquiries = Array.isArray(data.inquiries) ? data.inquiries : [];
+    updateDrawerBadgeCount();
+    renderDrawerInquiries();
+  } catch (err) {
+    elements.inquiryDrawerList.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function updateDrawerBadgeCount() {
+  if (!elements.inquiryDrawerCountBadge) return;
+  const count = cachedInquiries.length;
+  elements.inquiryDrawerCountBadge.hidden = count === 0;
+  elements.inquiryDrawerCountBadge.textContent = count > 99 ? '99+' : String(count);
+}
+
+function formatHandlerSuffix(item) {
+  if (item.handlingMode === 'CO_HANDLE' && item.primaryHandlerName && item.gmHandlerName) {
+    return ` &lt; 담당자 : ${escapeHtml(item.primaryHandlerName)}, ${escapeHtml(item.gmHandlerName)} &gt;`;
+  }
+  if (item.primaryHandlerName) {
+    return ` &lt; 담당자 : ${escapeHtml(item.primaryHandlerName)} &gt;`;
+  }
+  if (item.gmHandlerName) {
+    return ` &lt; 담당자 : ${escapeHtml(item.gm_handler_name || item.gmHandlerName)} &gt;`;
+  }
+  return '';
+}
+
+function renderDrawerInquiries() {
+  if (!elements.inquiryDrawerList) return;
+
+  const filtered = cachedInquiries.filter((item) => {
+    if (currentDrawerType === 'ALL') return true;
+    return item.inquiryType === currentDrawerType;
+  });
+
+  if (filtered.length === 0) {
+    const label = INQUIRY_TYPE_LABELS[currentDrawerType] || '선택한 유형';
+    elements.inquiryDrawerList.innerHTML = `<div class="empty-state">표시할 ${escapeHtml(label)} 미처리 문의가 없습니다.</div>`;
+    return;
+  }
+
+  elements.inquiryDrawerList.innerHTML = filtered
+    .map((item) => {
+      const titleText = `[${escapeHtml(item.inquiryTypeLabel || INQUIRY_TYPE_LABELS[item.inquiryType] || item.inquiryType)}] - ${escapeHtml(item.authorGamertag)}님의 문의입니다.`;
+      const handlerSuffix = formatHandlerSuffix(item);
+      const statusLabel = INQUIRY_STATUS_LABELS[item.status] || item.status;
+
+      return `
+        <a href="/support.html?inquiryId=${encodeURIComponent(item.id)}" class="drawer-inquiry-card">
+          <div class="drawer-inquiry-meta">
+            <span class="drawer-type-tag">${escapeHtml(item.inquiryTypeLabel || item.inquiryType)}</span>
+            <span class="drawer-status-tag">${escapeHtml(statusLabel)}</span>
+          </div>
+          <div class="drawer-inquiry-title">${titleText}${handlerSuffix}</div>
+          <small class="drawer-inquiry-date">${formatDate(item.createdAt)}</small>
+        </a>
+      `;
+    })
+    .join('');
+}
+
+/* =========================
+   05. NOTIFICATIONS & BROWSER PUSH
+========================= */
+function startNotificationPolling() {
+  stopNotificationPolling();
+  if (!currentUser) return;
+  fetchNotifications();
+  notificationTimer = setInterval(fetchNotifications, NOTIFICATION_POLL_INTERVAL_MS);
+}
+
+function stopNotificationPolling() {
+  if (notificationTimer) {
+    clearInterval(notificationTimer);
+    notificationTimer = null;
+  }
+}
+
+async function fetchNotifications() {
+  if (!currentUser) return;
+  try {
+    const data = await apiRequest('/notifications', { method: 'GET' });
+    const unreadCount = Number(data.unreadCount || 0);
+    const items = Array.isArray(data.notifications) ? data.notifications : [];
+
+    if (elements.notificationBadge) {
+      elements.notificationBadge.hidden = unreadCount === 0;
+      elements.notificationBadge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+    }
+
+    if (!elements.notificationList) return;
+    if (items.length === 0) {
+      elements.notificationList.innerHTML = '<div class="notification-empty">새로운 알림이 없습니다.</div>';
+      return;
+    }
+
+    elements.notificationList.innerHTML = items
+      .map((n) => {
+        const targetHref = n.inquiryId
+          ? `/support.html?inquiryId=${encodeURIComponent(n.inquiryId)}`
+          : '/support.html';
+        return `
+          <div class="notification-item ${n.isRead ? 'is-read' : 'is-unread'}" data-id="${escapeHtml(n.id)}" data-href="${escapeHtml(targetHref)}">
+            <strong>${escapeHtml(n.title)}</strong>
+            <p>${escapeHtml(n.body)}</p>
+            <small>${formatDate(n.createdAt)}</small>
+          </div>
+        `;
+      })
+      .join('');
+
+    elements.notificationList.querySelectorAll('.notification-item').forEach((el) => {
+      el.addEventListener('click', async () => {
+        const notifId = el.dataset.id;
+        const href = el.dataset.href;
+        try {
+          await apiRequest('/notifications/read', {
+            method: 'POST',
+            body: JSON.stringify({ id: notifId })
+          });
+        } catch {
+          // 무시
+        }
+        window.location.href = href;
+      });
+    });
+  } catch {
+    // 폴링 실패 시 조용히 무시
+  }
+}
+
+async function handleMarkAllNotificationsRead() {
+  if (!currentUser) return;
+  try {
+    await apiRequest('/notifications/read', {
+      method: 'POST',
+      body: JSON.stringify({ all: true })
+    });
+    await fetchNotifications();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function handleEnableBrowserPush() {
+  if (!currentUser) return;
+  if (!('Notification' in window)) {
+    alert('이 브라우저는 알림 기능을 지원하지 않습니다.');
+    return;
+  }
+
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      alert('브라우저 알림 권한이 허용되지 않았습니다.');
+      return;
+    }
+
+    const endpoint = `browser-push://${currentUser.id}/${Date.now()}`;
+    await apiRequest('/push/subscribe', {
+      method: 'POST',
+      body: JSON.stringify({
+        subscription: {
+          endpoint,
+          permission,
+          userAgent: navigator.userAgent
+        }
+      })
+    });
+
+    alert('브라우저 알림 설정이 저장되었습니다.');
+  } catch (err) {
+    alert(err.message || '브라우저 푸시 설정 중 오류가 발생했습니다.');
+  }
+}
+
+/* =========================
+   06. AUTHENTICATION & EMAIL VERIFICATION
 ========================= */
 function openAuthModal(defaultTab = 'login') {
   resetRegisterVerification();
@@ -260,7 +705,6 @@ function resetRegisterVerification() {
 
   setMessage(elements.emailVerifyMessage, '');
 
-  // 게이머태그 및 나머지 필드 잠금
   elements.regUsername.disabled = true;
   elements.regNickname.disabled = true;
   elements.regPassword.disabled = true;
@@ -269,7 +713,6 @@ function resetRegisterVerification() {
   elements.registerSubmitBtn.textContent = '이메일 인증 후 가입 가능';
 }
 
-// 1단계: 인증번호 발송
 async function handleSendVerificationCode() {
   const email = elements.regEmail.value.trim();
   if (!email || !email.includes('@')) {
@@ -288,7 +731,6 @@ async function handleSendVerificationCode() {
       body: JSON.stringify({ email }),
     });
 
-    // 인증번호를 보냈다는 문구 표시 & 하단 인증번호 입력칸 생성
     setMessage(elements.emailVerifyMessage, data.message || '인증번호를 보냈습니다.', 'success');
     elements.verifyCodeBox.style.display = 'flex';
     elements.verifyCodeInput.value = '';
@@ -303,7 +745,6 @@ async function handleSendVerificationCode() {
   }
 }
 
-// 2단계: 인증번호 확인
 async function handleVerifyEmailCode() {
   const email = elements.regEmail.value.trim();
   const code = elements.verifyCodeInput.value.trim();
@@ -326,13 +767,11 @@ async function handleVerifyEmailCode() {
     isEmailVerified = true;
     setMessage(elements.emailVerifyMessage, data.message || '인증이 완료되었습니다.', 'success');
 
-    // 이메일 및 인증번호 칸 수정 불가 처리
     elements.regEmail.readOnly = true;
     elements.sendCodeBtn.disabled = true;
     elements.verifyCodeInput.readOnly = true;
     elements.verifyCodeBtn.textContent = '완료됨';
 
-    // 게이머태그 및 나머지 입력칸 활성화
     elements.regUsername.disabled = false;
     elements.regNickname.disabled = false;
     elements.regPassword.disabled = false;
@@ -354,7 +793,7 @@ async function handleLogin(e) {
   const password = document.getElementById('loginPassword').value;
 
   if (!username || !password) {
-    setMessage(elements.loginMessage, '아이디(게이머태그)와 비밀번호를 모두 입력해 주세요.');
+    setMessage(elements.loginMessage, '게이머태그(아이디)와 비밀번호를 모두 입력해 주세요.');
     return;
   }
 
@@ -429,6 +868,15 @@ async function restoreSession() {
   }
 
   updateAuthUI();
+
+  if (currentUser) {
+    startNotificationPolling();
+    loadDrawerInquiries();
+  } else {
+    stopNotificationPolling();
+    cachedInquiries = [];
+    updateDrawerBadgeCount();
+  }
 }
 
 async function handleLogout() {
@@ -438,21 +886,34 @@ async function handleLogout() {
     // 무시
   }
   currentUser = null;
+  stopNotificationPolling();
+  closeNotificationDropdown();
   closeProfileSidebar();
   updateAuthUI();
+  if (elements.inquiryDrawerList) {
+    elements.inquiryDrawerList.innerHTML = '<div class="empty-state">로그인 후 접근 가능한 문의 목록을 확인할 수 있습니다.</div>';
+  }
+  cachedInquiries = [];
+  updateDrawerBadgeCount();
 }
 
 /* =========================
-   05. PROFILE & UI SYNC
+   07. PROFILE & UI SYNC
 ========================= */
 function updateAuthUI() {
   const isLoggedIn = Boolean(currentUser);
 
   elements.openAuthBtn.hidden = isLoggedIn;
   elements.openProfileBtn.hidden = !isLoggedIn;
+  if (elements.notificationWrapper) {
+    elements.notificationWrapper.hidden = !isLoggedIn;
+  }
 
   if (!isLoggedIn) {
     elements.adminMenuSection.hidden = true;
+    if (elements.staffQuickMenuSection) elements.staffQuickMenuSection.hidden = true;
+    if (elements.openArchiveLinkBtn) elements.openArchiveLinkBtn.hidden = true;
+    if (elements.openStatsLinkBtn) elements.openStatsLinkBtn.hidden = true;
     return;
   }
 
@@ -465,12 +926,24 @@ function updateAuthUI() {
   elements.profileNicknameText.textContent = displayNick;
   elements.profileCreatedAt.textContent = formatDate(currentUser.createdAt || currentUser.created_at);
 
-  // 관리자(GM) 권한일 경우 회원 관리 버튼 노출
+  const isStaff = role === 'GM' || role === 'MANAGER';
+  if (elements.staffQuickMenuSection) {
+    elements.staffQuickMenuSection.hidden = !isStaff;
+  }
+  if (elements.openArchiveLinkBtn) {
+    elements.openArchiveLinkBtn.hidden = !currentUser.canViewArchive;
+  }
+  if (elements.openStatsLinkBtn) {
+    elements.openStatsLinkBtn.hidden = !currentUser.canViewStats;
+  }
+
+  // GM 권한일 경우 회원 관리 버튼 노출
   elements.adminMenuSection.hidden = !currentUser.canManageRoles;
 }
 
 function openProfileSidebar() {
   if (!currentUser) return;
+  closeInquiryDrawer();
   elements.nicknameEditBox.hidden = true;
   document.body.classList.add('profile-panel-open');
   elements.profileSidebar.setAttribute('aria-hidden', 'false');
@@ -508,8 +981,9 @@ async function handleNicknameUpdate() {
     elements.saveNicknameBtn.disabled = false;
   }
 }
+
 /* =========================
-   06. ADMIN MEMBER MANAGEMENT
+   08. ADMIN MEMBER MANAGEMENT
 ========================= */
 async function openMemberModal() {
   closeProfileSidebar();
@@ -584,7 +1058,7 @@ function renderMemberList(users) {
 }
 
 /* =========================
-   07. UTILITIES
+   09. UTILITIES
 ========================= */
 function setMessage(el, text, type = 'error') {
   if (!el) return;
