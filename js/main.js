@@ -2,11 +2,11 @@
    SELERIA FARM — MAIN CLIENT SCRIPT
 ========================================================= */
 
-// 백엔드 API 기본 경로 (Cloudflare Worker 주소가 별도라면 여기에 입력)
 const API_BASE_URL = '/api';
 
 // 전역 상태
 let currentUser = null;
+let isEmailVerified = false;
 
 // DOM 요소 참조
 const elements = {
@@ -32,6 +32,18 @@ const elements = {
   registerMessage: document.getElementById('registerMessage'),
   loginSubmitBtn: document.getElementById('loginSubmitBtn'),
   registerSubmitBtn: document.getElementById('registerSubmitBtn'),
+
+  // 이메일 인증 및 회원가입 필드
+  regEmail: document.getElementById('regEmail'),
+  sendCodeBtn: document.getElementById('sendCodeBtn'),
+  verifyCodeBox: document.getElementById('verifyCodeBox'),
+  verifyCodeInput: document.getElementById('verifyCodeInput'),
+  verifyCodeBtn: document.getElementById('verifyCodeBtn'),
+  emailVerifyMessage: document.getElementById('emailVerifyMessage'),
+  regUsername: document.getElementById('regUsername'),
+  regNickname: document.getElementById('regNickname'),
+  regPassword: document.getElementById('regPassword'),
+  regPasswordConfirm: document.getElementById('regPasswordConfirm'),
 
   // 마이 페이지 사이드바
   profileBackdrop: document.getElementById('profileBackdrop'),
@@ -85,10 +97,8 @@ function applyTheme(theme) {
    02. API HELPER
 ========================= */
 async function apiRequest(endpoint, options = {}) {
-  const token = localStorage.getItem('seleria_token');
   const headers = {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
 
@@ -152,6 +162,15 @@ function bindEvents() {
     });
   });
 
+  // 이메일 인증번호 발송 및 확인
+  elements.sendCodeBtn?.addEventListener('click', handleSendVerificationCode);
+  elements.verifyCodeBtn?.addEventListener('click', handleVerifyEmailCode);
+
+  // 인증번호 입력칸: 오로지 숫자만 입력되도록 제한
+  elements.verifyCodeInput?.addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/[^0-9]/g, '');
+  });
+
   // 로그인 및 회원가입 폼 제출
   elements.loginForm?.addEventListener('submit', handleLogin);
   elements.registerForm?.addEventListener('submit', handleRegister);
@@ -193,9 +212,10 @@ function bindEvents() {
 }
 
 /* =========================
-   04. AUTHENTICATION
+   04. AUTHENTICATION & EMAIL VERIFICATION
 ========================= */
 function openAuthModal(defaultTab = 'login') {
+  resetRegisterVerification();
   switchAuthTab(defaultTab);
   elements.authModalOverlay.classList.add('active');
 }
@@ -218,10 +238,114 @@ function switchAuthTab(tabName) {
   elements.authModalTitle.textContent = isLogin ? 'LOGIN' : 'REGISTER';
   elements.authModalDesc.textContent = isLogin
     ? '셀레리아팜 계정으로 로그인하세요.'
-    : '새로운 계정을 생성하고 셀레리아팜에 합류하세요.';
+    : '이메일 인증 후 새로운 계정을 생성하세요.';
 
   setMessage(elements.loginMessage, '');
   setMessage(elements.registerMessage, '');
+}
+
+function resetRegisterVerification() {
+  isEmailVerified = false;
+  if (!elements.registerForm) return;
+
+  elements.registerForm.reset();
+  elements.regEmail.readOnly = false;
+  elements.sendCodeBtn.disabled = false;
+  elements.sendCodeBtn.textContent = '인증받기';
+
+  elements.verifyCodeBox.style.display = 'none';
+  elements.verifyCodeInput.readOnly = false;
+  elements.verifyCodeBtn.disabled = false;
+  elements.verifyCodeBtn.textContent = '인증완료';
+
+  setMessage(elements.emailVerifyMessage, '');
+
+  // 게이머태그 및 나머지 필드 잠금
+  elements.regUsername.disabled = true;
+  elements.regNickname.disabled = true;
+  elements.regPassword.disabled = true;
+  elements.regPasswordConfirm.disabled = true;
+  elements.registerSubmitBtn.disabled = true;
+  elements.registerSubmitBtn.textContent = '이메일 인증 후 가입 가능';
+}
+
+// 1단계: 인증번호 발송
+async function handleSendVerificationCode() {
+  const email = elements.regEmail.value.trim();
+  if (!email || !email.includes('@')) {
+    setMessage(elements.emailVerifyMessage, '올바른 이메일 주소를 입력해 주세요.');
+    elements.regEmail.focus();
+    return;
+  }
+
+  elements.sendCodeBtn.disabled = true;
+  elements.sendCodeBtn.textContent = '발송 중...';
+  setMessage(elements.emailVerifyMessage, '');
+
+  try {
+    const data = await apiRequest('/send-code', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+
+    // 인증번호를 보냈다는 문구 표시 & 하단 인증번호 입력칸 생성
+    setMessage(elements.emailVerifyMessage, data.message || '인증번호를 보냈습니다.', 'success');
+    elements.verifyCodeBox.style.display = 'flex';
+    elements.verifyCodeInput.value = '';
+    elements.verifyCodeInput.focus();
+
+    elements.sendCodeBtn.textContent = '재발송';
+    elements.sendCodeBtn.disabled = false;
+  } catch (err) {
+    setMessage(elements.emailVerifyMessage, err.message);
+    elements.sendCodeBtn.textContent = '인증받기';
+    elements.sendCodeBtn.disabled = false;
+  }
+}
+
+// 2단계: 인증번호 확인
+async function handleVerifyEmailCode() {
+  const email = elements.regEmail.value.trim();
+  const code = elements.verifyCodeInput.value.trim();
+
+  if (!/^\d{6}$/.test(code)) {
+    setMessage(elements.emailVerifyMessage, '인증번호 6자리 숫자를 입력해 주세요.');
+    elements.verifyCodeInput.focus();
+    return;
+  }
+
+  elements.verifyCodeBtn.disabled = true;
+  elements.verifyCodeBtn.textContent = '확인 중...';
+
+  try {
+    const data = await apiRequest('/verify-code', {
+      method: 'POST',
+      body: JSON.stringify({ email, code }),
+    });
+
+    isEmailVerified = true;
+    setMessage(elements.emailVerifyMessage, data.message || '인증이 완료되었습니다.', 'success');
+
+    // 이메일 및 인증번호 칸 수정 불가 처리
+    elements.regEmail.readOnly = true;
+    elements.sendCodeBtn.disabled = true;
+    elements.verifyCodeInput.readOnly = true;
+    elements.verifyCodeBtn.textContent = '완료됨';
+
+    // 게이머태그 및 나머지 입력칸 활성화
+    elements.regUsername.disabled = false;
+    elements.regNickname.disabled = false;
+    elements.regPassword.disabled = false;
+    elements.regPasswordConfirm.disabled = false;
+    elements.registerSubmitBtn.disabled = false;
+    elements.registerSubmitBtn.textContent = 'REGISTER';
+
+    elements.regUsername.focus();
+  } catch (err) {
+    setMessage(elements.emailVerifyMessage, err.message);
+    elements.verifyCodeBtn.disabled = false;
+    elements.verifyCodeBtn.textContent = '인증완료';
+  }
 }
 
 async function handleLogin(e) {
@@ -230,7 +354,7 @@ async function handleLogin(e) {
   const password = document.getElementById('loginPassword').value;
 
   if (!username || !password) {
-    setMessage(elements.loginMessage, '아이디와 비밀번호를 모두 입력해 주세요.');
+    setMessage(elements.loginMessage, '아이디(게이머태그)와 비밀번호를 모두 입력해 주세요.');
     return;
   }
 
@@ -238,17 +362,12 @@ async function handleLogin(e) {
   setMessage(elements.loginMessage, '로그인 확인 중...', 'info');
 
   try {
-    const data = await apiRequest('/login', {
+    await apiRequest('/login', {
       method: 'POST',
       body: JSON.stringify({ username, password }),
     });
 
-    if (data.token) {
-      localStorage.setItem('seleria_token', data.token);
-    }
-
-    currentUser = data.user;
-    updateAuthUI();
+    await restoreSession();
     elements.loginForm.reset();
     closeAuthModal();
   } catch (err) {
@@ -260,10 +379,17 @@ async function handleLogin(e) {
 
 async function handleRegister(e) {
   e.preventDefault();
-  const username = document.getElementById('regUsername').value.trim();
-  const nickname = document.getElementById('regNickname').value.trim();
-  const password = document.getElementById('regPassword').value;
-  const passwordConfirm = document.getElementById('regPasswordConfirm').value;
+
+  if (!isEmailVerified) {
+    setMessage(elements.registerMessage, '먼저 이메일 인증을 완료해 주세요.');
+    return;
+  }
+
+  const email = elements.regEmail.value.trim();
+  const username = elements.regUsername.value.trim();
+  const nickname = elements.regNickname.value.trim();
+  const password = elements.regPassword.value;
+  const passwordConfirm = elements.regPasswordConfirm.value;
 
   if (password !== passwordConfirm) {
     setMessage(elements.registerMessage, '비밀번호가 일치하지 않습니다.');
@@ -281,40 +407,36 @@ async function handleRegister(e) {
   try {
     await apiRequest('/register', {
       method: 'POST',
-      body: JSON.stringify({ username, nickname, password }),
+      body: JSON.stringify({ email, username, nickname, password, passwordConfirm }),
     });
 
-    elements.registerForm.reset();
+    resetRegisterVerification();
     switchAuthTab('login');
     document.getElementById('loginUsername').value = username;
     setMessage(elements.loginMessage, '회원가입이 완료되었습니다. 로그인해 주세요.', 'success');
   } catch (err) {
     setMessage(elements.registerMessage, err.message);
-  } finally {
     elements.registerSubmitBtn.disabled = false;
   }
 }
 
 async function restoreSession() {
-  const token = localStorage.getItem('seleria_token');
-  if (!token) {
-    updateAuthUI();
-    return;
-  }
-
   try {
     const data = await apiRequest('/me', { method: 'GET' });
-    currentUser = data.user || data;
+    currentUser = data.loggedIn ? data.user : null;
   } catch {
-    localStorage.removeItem('seleria_token');
     currentUser = null;
   }
 
   updateAuthUI();
 }
 
-function handleLogout() {
-  localStorage.removeItem('seleria_token');
+async function handleLogout() {
+  try {
+    await apiRequest('/logout', { method: 'POST' });
+  } catch {
+    // 무시
+  }
   currentUser = null;
   closeProfileSidebar();
   updateAuthUI();
@@ -335,16 +457,16 @@ function updateAuthUI() {
   }
 
   const displayNick = currentUser.nickname || currentUser.username;
-  const role = (currentUser.role || 'MEMBER').toUpperCase();
+  const role = (currentUser.role || 'USER').toUpperCase();
 
   elements.profileNickname.textContent = displayNick;
-  elements.profileRoleBadge.textContent = role;
+  elements.profileRoleBadge.textContent = currentUser.roleName || role;
   elements.profileUsername.textContent = currentUser.username || '-';
   elements.profileNicknameText.textContent = displayNick;
-  elements.profileCreatedAt.textContent = formatDate(currentUser.created_at || currentUser.createdAt);
+  elements.profileCreatedAt.textContent = formatDate(currentUser.createdAt || currentUser.created_at);
 
-  // 관리자(ADMIN) 권한일 경우 회원 관리 버튼 노출
-  elements.adminMenuSection.hidden = role !== 'ADMIN';
+  // 관리자(GM) 권한일 경우 회원 관리 버튼 노출
+  elements.adminMenuSection.hidden = !currentUser.canManageRoles;
 }
 
 function openProfileSidebar() {
@@ -363,20 +485,20 @@ function closeProfileSidebar() {
 async function handleNicknameUpdate() {
   const newNickname = elements.newNicknameInput.value.trim();
 
-  if (newNickname.length < 2 || newNickname.length > 12) {
-    alert('닉네임은 2자 이상 12자 이하로 입력해 주세요.');
+  if (!newNickname) {
+    alert('변경할 닉네임을 입력해 주세요.');
     return;
   }
 
   elements.saveNicknameBtn.disabled = true;
 
   try {
-    const data = await apiRequest('/me/nickname', {
-      method: 'PATCH',
+    const data = await apiRequest('/profile/nickname', {
+      method: 'POST',
       body: JSON.stringify({ nickname: newNickname }),
     });
 
-    currentUser.nickname = data.nickname || newNickname;
+    currentUser.nickname = data.user?.nickname || newNickname;
     updateAuthUI();
     elements.nicknameEditBox.hidden = true;
     alert('닉네임이 성공적으로 변경되었습니다.');
@@ -386,7 +508,6 @@ async function handleNicknameUpdate() {
     elements.saveNicknameBtn.disabled = false;
   }
 }
-
 /* =========================
    06. ADMIN MEMBER MANAGEMENT
 ========================= */
@@ -397,10 +518,10 @@ async function openMemberModal() {
   setMessage(elements.memberModalMessage, '회원 목록을 불러오는 중...', 'info');
 
   try {
-    const data = await apiRequest('/admin/users', { method: 'GET' });
-    const users = data.users || data || [];
+    const data = await apiRequest('/admin/members', { method: 'GET' });
+    const members = data.members || [];
     setMessage(elements.memberModalMessage, '');
-    renderMemberList(users);
+    renderMemberList(members);
   } catch (err) {
     setMessage(elements.memberModalMessage, err.message);
   }
@@ -418,23 +539,22 @@ function renderMemberList(users) {
 
   elements.memberListContainer.innerHTML = users
     .map((user) => {
-      const currentRole = (user.role || 'MEMBER').toUpperCase();
-      const userId = user.id ?? user.username;
+      const currentRole = (user.role || 'USER').toUpperCase();
       return `
-        <div class="member-card" data-user-id="${escapeHtml(String(userId))}">
+        <div class="member-card" data-user-id="${escapeHtml(String(user.id))}">
           <div class="member-card-info">
             <strong>${escapeHtml(user.nickname || user.username)}</strong>
-            <p>아이디: ${escapeHtml(user.username)}</p>
-            <small>가입일: ${formatDate(user.created_at || user.createdAt)}</small>
+            <p>게이머태그: ${escapeHtml(user.username)}</p>
+            <small>가입일: ${formatDate(user.createdAt || user.created_at)}</small>
           </div>
           <div class="member-role-area">
-            <select aria-label="회원 등급 선택">
-              <option value="MEMBER" ${currentRole === 'MEMBER' ? 'selected' : ''}>MEMBER</option>
-              <option value="VIP" ${currentRole === 'VIP' ? 'selected' : ''}>VIP</option>
-              <option value="STAFF" ${currentRole === 'STAFF' ? 'selected' : ''}>STAFF</option>
-              <option value="ADMIN" ${currentRole === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
+            <select aria-label="회원 등급 선택" ${user.isMasterGM ? 'disabled' : ''}>
+              <option value="USER" ${currentRole === 'USER' ? 'selected' : ''}>유저 (USER)</option>
+              <option value="GUIDE" ${currentRole === 'GUIDE' ? 'selected' : ''}>가이드 (GUIDE)</option>
+              <option value="MANAGER" ${currentRole === 'MANAGER' ? 'selected' : ''}>매니저 (MANAGER)</option>
+              <option value="GM" ${currentRole === 'GM' ? 'selected' : ''}>관리자 (GM)</option>
             </select>
-            <button type="button" class="save-role-btn">저장</button>
+            <button type="button" class="save-role-btn" ${user.isMasterGM ? 'disabled' : ''}>저장</button>
           </div>
         </div>
       `;
@@ -449,9 +569,9 @@ function renderMemberList(users) {
 
       btn.disabled = true;
       try {
-        await apiRequest(`/admin/users/${encodeURIComponent(userId)}/role`, {
-          method: 'PATCH',
-          body: JSON.stringify({ role: newRole }),
+        await apiRequest('/admin/members/role', {
+          method: 'POST',
+          body: JSON.stringify({ userId, role: newRole }),
         });
         setMessage(elements.memberModalMessage, '회원 권한이 변경되었습니다.', 'success');
       } catch (err) {
