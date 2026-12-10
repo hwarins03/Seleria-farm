@@ -120,20 +120,38 @@ body::before {
 
 /* 라이트 모드 전체 배경: 석양 별빛 & 빛망울 */
 body[data-theme="light"]::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
   background-image:
-    radial-gradient(2.5px 2.5px at 10% 16%, rgba(255, 255, 255, 0.95), transparent),
-    radial-gradient(2px 2px at 18% 38%, rgba(235, 145, 85, 0.55), transparent),
-    radial-gradient(3px 3px at 26% 12%, rgba(255, 248, 235, 0.9), transparent),
-    radial-gradient(2px 2px at 34% 68%, rgba(224, 128, 72, 0.5), transparent),
-    radial-gradient(2.5px 2.5px at 72% 14%, rgba(255, 255, 255, 0.95), transparent),
-    radial-gradient(3px 3px at 84% 26%, rgba(238, 152, 92, 0.6), transparent),
-    radial-gradient(2px 2px at 90% 54%, rgba(255, 255, 255, 0.9), transparent),
-    radial-gradient(2.5px 2.5px at 78% 78%, rgba(228, 134, 78, 0.55), transparent),
-    radial-gradient(2px 2px at 14% 82%, rgba(255, 255, 255, 0.85), transparent),
-    radial-gradient(6px 6px at 22% 28%, rgba(255, 255, 255, 0.45), transparent),
-    radial-gradient(8px 8px at 80% 42%, rgba(255, 245, 230, 0.45), transparent);
+    radial-gradient(2.5px 2.5px at 8% 14%, #FFFFFF, transparent),
+    radial-gradient(2px 2px at 16% 36%, rgba(217, 110, 48, 0.72), transparent),
+    radial-gradient(3.5px 3.5px at 24% 12%, #FFFFFF, transparent),
+    radial-gradient(2.5px 2.5px at 31% 68%, rgba(224, 122, 62, 0.68), transparent),
+    radial-gradient(3px 3px at 42% 86%, #FFFFFF, transparent),
+    radial-gradient(3px 3px at 66% 16%, #FFFFFF, transparent),
+    radial-gradient(3.5px 3.5px at 78% 28%, rgba(217, 110, 48, 0.75), transparent),
+    radial-gradient(2.5px 2.5px at 88% 52%, #FFFFFF, transparent),
+    radial-gradient(3px 3px at 74% 78%, rgba(224, 122, 62, 0.7), transparent),
+    radial-gradient(2.5px 2.5px at 14% 82%, #FFFFFF, transparent),
+    radial-gradient(9px 9px at 20% 26%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(11px 11px at 82% 44%, rgba(244, 162, 108, 0.32), transparent);
 }
 
+/* 라이트 모드 히어로(중앙 원형 주변) 초저녁 별빛 */
+body[data-theme="light"] .hero-section::before {
+  background-image:
+    radial-gradient(3px 3px at 12% 22%, #FFFFFF, transparent),
+    radial-gradient(2.5px 2.5px at 24% 65%, rgba(217, 110, 48, 0.75), transparent),
+    radial-gradient(3.5px 3.5px at 32% 18%, #FFFFFF, transparent),
+    radial-gradient(2.5px 2.5px at 68% 15%, rgba(217, 110, 48, 0.75), transparent),
+    radial-gradient(3.5px 3.5px at 82% 28%, #FFFFFF, transparent),
+    radial-gradient(2.5px 2.5px at 88% 72%, rgba(217, 110, 48, 0.7), transparent),
+    radial-gradient(3px 3px at 74% 84%, #FFFFFF, transparent),
+    radial-gradient(2.5px 2.5px at 18% 82%, rgba(217, 110, 48, 0.7), transparent);
+}
 main, footer {
   position: relative;
   z-index: 1;
