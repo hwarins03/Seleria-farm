@@ -259,17 +259,19 @@ button {
 }
 
 /* 메인 타이틀: 순백 -> 퍼플 그라데이션 */
+/* 메인 타이틀: 상단 로고와 통일된 세련된 산세리프 대문자 스타일 */
 .hero-title {
-  font-family: 'Cormorant Garamond', serif;
-  font-style: italic;
-  font-weight: 600;
-  font-size: 4.4rem;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  background: linear-gradient(180deg, #FFFFFF 30%, var(--accent) 100%);
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 2.35rem;
+  letter-spacing: 0.24em;
+  margin-left: 0.24em;
+  line-height: 1.2;
+  background: linear-gradient(180deg, #FFFFFF 35%, var(--accent) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 16px rgba(196, 181, 253, 0.25));
+  filter: drop-shadow(0 0 14px rgba(196, 181, 253, 0.25));
 }
 
 body[data-theme="light"] .hero-title {
