@@ -11,7 +11,7 @@ const MASTER_GM_USER_ID =
 const ROLES = ["GM", "MANAGER", "GUIDE", "USER"];
 
 const ROLE_NAMES = {
-  GM: "GM,
+  GM: "GM",
   MANAGER: "MANAGER",
   GUIDE: "GUIDE",
   USER: "USER"
