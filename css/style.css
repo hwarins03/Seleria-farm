@@ -8,33 +8,37 @@
 /* =========================
    01. THEME VARIABLES
 ========================= */
+/* Dark Theme (Rich Black + Subtle Deep Dark Purple Gradient) */
 :root {
   --transition: 0.28s ease;
 
-  /* Dark Theme (Default: Milky Way Deep Purple) */
-  --bg-top: #090810;
-  --bg-mid: #19132B;
-  --bg-bottom: #0B0914;
+  --bg-top: #050408;
+  --bg-mid: #100B1C;
+  --bg-bottom: #07050C;
 
-  --header-bg: rgba(9, 8, 16, 0.82);
-  --surface: #181326;
-  --surface-elevated: #221B36;
-  --card-bg: rgba(255, 255, 255, 0.032);
-  --card-border: rgba(216, 180, 254, 0.18);
-  --input-bg: rgba(8, 7, 15, 0.65);
+  --header-bg: rgba(5, 4, 8, 0.85);
+  --surface: #110C1D;
+  --surface-elevated: #19122B;
+  --card-bg: rgba(255, 255, 255, 0.026);
+  --card-border: rgba(196, 181, 253, 0.16);
+  --input-bg: rgba(5, 4, 9, 0.72);
 
-  --ring-border: rgba(216, 180, 254, 0.22);
-  --ring-glow: rgba(192, 132, 252, 0.32);
+  --ring-border: rgba(196, 181, 253, 0.22);
+  --ring-glow: rgba(168, 85, 247, 0.28);
 
   --accent: #C4B5FD;
-  --accent-strong: #9F7AEA;
+  --accent-strong: #9333EA;
   --text-main: #F6F3FC;
-  --text-sub: #C8BFE0;
-  --text-muted: #988EB0;
+  --text-sub: #C6BDD9;
+  --text-muted: #8E84A6;
 
   --success: #A9D6BD;
   --danger: #E8A5B8;
-  --overlay: rgba(4, 3, 10, 0.78);
+  --overlay: rgba(3, 2, 7, 0.82);
+}
+
+.hero-section {
+  background: radial-gradient(circle at 50% 42%, #160E28 0%, #0A0712 52%, #050408 100%);
 }
 
 body[data-theme="light"] {
@@ -281,7 +285,7 @@ body[data-theme="light"] .hero-title {
   background: linear-gradient(180deg, #FFFFFF 12%, #EE9B62 60%, #C86428 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 1px rgba(61, 46, 36, 0.32);
+  -webkit-text-stroke: 0px rgba(61, 46, 36, 0.32);
   filter: drop-shadow(0 3px 6px rgba(61, 46, 36, 0.28));
 }
 
