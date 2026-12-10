@@ -11,10 +11,10 @@ const MASTER_GM_USER_ID =
 const ROLES = ["GM", "MANAGER", "GUIDE", "USER"];
 
 const ROLE_NAMES = {
-  GM: "관리자",
-  MANAGER: "매니저",
-  GUIDE: "가이드",
-  USER: "유저"
+  GM: "GM,
+  MANAGER: "MANAGER",
+  GUIDE: "GUIDE",
+  USER: "USER"
 };
 
 
