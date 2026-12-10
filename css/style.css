@@ -259,19 +259,17 @@ button {
 }
 
 /* 메인 타이틀: 순백 -> 퍼플 그라데이션 */
-/* 메인 타이틀: 상단 로고와 통일된 세련된 산세리프 대문자 스타일 */
 .hero-title {
-  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-style: normal;
-  font-weight: 700;
-  font-size: 2.35rem;
-  letter-spacing: 0.24em;
-  margin-left: 0.24em;
-  line-height: 1.2;
-  background: linear-gradient(180deg, #FFFFFF 35%, var(--accent) 100%);
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 4.4rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  background: linear-gradient(180deg, #FFFFFF 30%, var(--accent) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 14px rgba(196, 181, 253, 0.25));
+  filter: drop-shadow(0 0 16px rgba(196, 181, 253, 0.25));
 }
 
 body[data-theme="light"] .hero-title {
@@ -468,17 +466,7 @@ body[data-theme="light"] .hero-button:hover {
 }
 
 body[data-theme="light"] .site-footer {
-  background: #F6EEE4;
-  border-top-color: rgba(74, 59, 50, 0.14);
-}
-
-/* 라이트 모드에서 #F6EEE4 배경 위 텍스트 가독성 보완 */
-body[data-theme="light"] .site-footer .footer-logo {
-  color: #B85248; /* #F6EEE4 위에서 잘 보이는 따뜻한 코랄/테라코타 톤 */
-}
-
-body[data-theme="light"] .site-footer p {
-  color: #6E5D53; /* 저작권 문구가 너무 흐리지 않도록 차분한 브라운/그레이 톤 */
+  background: rgba(235, 222, 208, 0.65);
 }
 
 .footer-logo {
@@ -839,7 +827,61 @@ body.profile-panel-open .profile-sidebar {
 
 .submit-button:disabled {
   opacity: 0.55;
-  cursor: wait;
+  cursor: not-allowed;
+}
+
+/* 이메일 인증 버튼 및 비활성화(잠금) 상태 스타일 */
+.auth-modal input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+body[data-theme="light"] .auth-modal input:disabled {
+  background: rgba(185, 130, 95, 0.08);
+}
+
+.auth-modal input[readonly] {
+  opacity: 0.75;
+  border-color: var(--success);
+}
+
+#sendCodeBtn,
+#verifyCodeBtn {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: rgba(196, 181, 253, 0.14);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: var(--transition);
+}
+
+body[data-theme="light"] #sendCodeBtn,
+body[data-theme="light"] #verifyCodeBtn {
+  background: rgba(184, 110, 67, 0.1);
+}
+
+#sendCodeBtn:hover:not(:disabled),
+#verifyCodeBtn:hover:not(:disabled) {
+  background: var(--accent);
+  color: #120E21;
+}
+
+body[data-theme="light"] #sendCodeBtn:hover:not(:disabled),
+body[data-theme="light"] #verifyCodeBtn:hover:not(:disabled) {
+  color: #FFFFFF;
+}
+
+#sendCodeBtn:disabled,
+#verifyCodeBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: var(--card-border);
+  color: var(--text-muted);
 }
 
 /* 회원 관리 카드 */
@@ -899,6 +941,7 @@ body.profile-panel-open .profile-sidebar {
   background: var(--accent);
   color: #120E21;
 }
+
 /* =========================
    09. RESPONSIVE (MOBILE)
 ========================= */
