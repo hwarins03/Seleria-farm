@@ -466,7 +466,17 @@ body[data-theme="light"] .hero-button:hover {
 }
 
 body[data-theme="light"] .site-footer {
-  background: rgba(235, 222, 208, 0.65);
+  background: #F6EEE4;
+  border-top-color: rgba(74, 59, 50, 0.14);
+}
+
+/* 라이트 모드에서 #F6EEE4 배경 위 텍스트 가독성 보완 */
+body[data-theme="light"] .site-footer .footer-logo {
+  color: #B85248; /* #F6EEE4 위에서 잘 보이는 따뜻한 코랄/테라코타 톤 */
+}
+
+body[data-theme="light"] .site-footer p {
+  color: #6E5D53; /* 저작권 문구가 너무 흐리지 않도록 차분한 브라운/그레이 톤 */
 }
 
 .footer-logo {
