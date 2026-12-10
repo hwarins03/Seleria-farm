@@ -82,7 +82,7 @@ function requireSameOrigin(request) {
 
 async function sendEmail(env, { to, subject, body }) {
   if (!env.MAIL_API_URL || !env.MAIL_API_SECRET) {
-    throw new Error("Mail configuration is missing");
+    throw new Error("메일 환경변수(MAIL_API_URL 또는 SECRET)가 설정되지 않았습니다.");
   }
 
   const response = await fetch(env.MAIL_API_URL, {
@@ -99,14 +99,21 @@ async function sendEmail(env, { to, subject, body }) {
     redirect: "follow"
   });
 
+  const text = await response.text();
+
   if (!response.ok) {
-    throw new Error("Mail service request failed");
+    throw new Error(`메일 서버 응답 오류 (${response.status}): ${text.slice(0, 80)}`);
   }
 
-  const result = await response.json();
+  let result = {};
+  try {
+    result = JSON.parse(text);
+  } catch {
+    throw new Error("메일 서버가 올바른 JSON을 반환하지 않았습니다. (Apps Script 배포 권한을 '모든 사용자'로 확인하세요)");
+  }
 
-  if (!result.success) {
-    throw new Error("Email sending failed");
+  if (result.success === false || result.error) {
+    throw new Error(result.error || result.message || "메일 발송 거부됨");
   }
 
   return true;
@@ -190,7 +197,7 @@ async function sendVerificationCode(request, env) {
 
   } catch (error) {
     console.error("인증번호 발송 오류:", error);
-    return errorResponse("인증번호 발송에 실패했습니다.", 500);
+    return errorResponse(`발송 실패: ${error.message}`, 500);
   }
 }
 
