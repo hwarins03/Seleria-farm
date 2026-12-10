@@ -549,10 +549,10 @@ function renderMemberList(users) {
           </div>
           <div class="member-role-area">
             <select aria-label="회원 등급 선택" ${user.isMasterGM ? 'disabled' : ''}>
-              <option value="USER" ${currentRole === 'USER' ? 'selected' : ''}>유저 (USER)</option>
-              <option value="GUIDE" ${currentRole === 'GUIDE' ? 'selected' : ''}>가이드 (GUIDE)</option>
-              <option value="MANAGER" ${currentRole === 'MANAGER' ? 'selected' : ''}>매니저 (MANAGER)</option>
-              <option value="GM" ${currentRole === 'GM' ? 'selected' : ''}>관리자 (GM)</option>
+              <option value="USER" ${currentRole === 'USER' ? 'selected' : ''}>USER</option>
+              <option value="GUIDE" ${currentRole === 'GUIDE' ? 'selected' : ''}>GUIDE</option>
+              <option value="MANAGER" ${currentRole === 'MANAGER' ? 'selected' : ''}>MANAGER</option>
+              <option value="GM" ${currentRole === 'GM' ? 'selected' : ''}>GM</option>
             </select>
             <button type="button" class="save-role-btn" ${user.isMasterGM ? 'disabled' : ''}>저장</button>
           </div>
