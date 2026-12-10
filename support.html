@@ -1,0 +1,464 @@
+/* =========================================================
+   SELERIA FARM — SUPPORT CENTER CLIENT SCRIPT
+========================================================= */
+
+const API_BASE_URL = '/api';
+
+const TYPE_LABELS = {
+  ALL: '전체',
+  ETC: '기타',
+  RECOVERY: '복구',
+  EVENT: '이벤트',
+  NOTICE: '공지',
+  BUG: '버그',
+  CASH: '캐시'
+};
+
+const STATUS_LABELS = {
+  UNASSIGNED: '미처리',
+  IN_PROGRESS: '처리중',
+  ARCHIVED: '처리완료'
+};
+
+let currentUser = null;
+let inquiries = [];
+let selectedType = 'ALL';
+let selectedInquiryId = null;
+
+const el = {
+  themeToggle: document.getElementById('themeToggle'),
+  supportUserSubtitle: document.getElementById('supportUserSubtitle'),
+  supportTabs: document.querySelectorAll('#supportTabs .support-tab-btn'),
+  tabArchiveBtn: document.getElementById('tabArchiveBtn'),
+  tabStatsBtn: document.getElementById('tabStatsBtn'),
+
+  panelInquiries: document.getElementById('panelInquiries'),
+  panelWrite: document.getElementById('panelWrite'),
+  panelArchive: document.getElementById('panelArchive'),
+  panelStats: document.getElementById('panelStats'),
+
+  typeFilterRow: document.querySelectorAll('#typeFilterRow button'),
+  ticketListContainer: document.getElementById('ticketListContainer'),
+  ticketDetailContainer: document.getElementById('ticketDetailContainer'),
+
+  newInquiryForm: document.getElementById('newInquiryForm'),
+  inquiryTypeSelect: document.getElementById('inquiryTypeSelect'),
+  inquiryContentInput: document.getElementById('inquiryContentInput'),
+  writeInquiryMessage: document.getElementById('writeInquiryMessage'),
+  submitInquiryBtn: document.getElementById('submitInquiryBtn'),
+
+  archiveListContainer: document.getElementById('archiveListContainer'),
+  statsMonthInput: document.getElementById('statsMonthInput'),
+  statsGridContainer: document.getElementById('statsGridContainer')
+};
+
+document.addEventListener('DOMContentLoaded', async () => {
+  initTheme();
+  bindEvents();
+  await initSessionAndRoute();
+});
+
+function initTheme() {
+  const savedTheme = localStorage.getItem('seleria_theme') || 'dark';
+  document.body.setAttribute('data-theme', savedTheme);
+  if (el.themeToggle) {
+    el.themeToggle.textContent = savedTheme === 'dark' ? '☼' : '☾';
+  }
+}
+
+async function apiRequest(endpoint, options = {}) {
+  const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+  });
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    data = {};
+  }
+  if (!res.ok) {
+    throw new Error(data.error || data.message || '요청 처리 중 오류가 발생했습니다.');
+  }
+  return data;
+}
+
+function bindEvents() {
+  el.themeToggle?.addEventListener('click', () => {
+    const next = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.body.setAttribute('data-theme', next);
+    localStorage.setItem('seleria_theme', next);
+    el.themeToggle.textContent = next === 'dark' ? '☼' : '☾';
+  });
+
+  el.supportTabs.forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  el.typeFilterRow.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      el.typeFilterRow.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedType = btn.dataset.type || 'ALL';
+      renderTicketList();
+    });
+  });
+
+  el.newInquiryForm?.addEventListener('submit', handleCreateInquiry);
+
+  el.statsMonthInput?.addEventListener('change', () => {
+    loadMonthlyStats(el.statsMonthInput.value);
+  });
+}
+
+async function initSessionAndRoute() {
+  try {
+    const me = await apiRequest('/me', { method: 'GET' });
+    currentUser = me.loggedIn ? me.user : null;
+  } catch {
+    currentUser = null;
+  }
+
+  if (!currentUser) {
+    el.supportUserSubtitle.innerHTML =
+      '고객센터 이용을 위해 로그인이 필요합니다. <a href="/index.html" style="color:var(--accent);text-decoration:underline;">메인 페이지에서 로그인하기</a>';
+    el.ticketListContainer.innerHTML = '<div class="empty-state">로그인 후 이용 가능합니다.</div>';
+    el.submitInquiryBtn.disabled = true;
+    return;
+  }
+
+  el.supportUserSubtitle.textContent = `${currentUser.nickname} (${currentUser.username}) · 등급: ${currentUser.roleName}`;
+
+  if (currentUser.canViewArchive) {
+    el.tabArchiveBtn.hidden = false;
+  }
+  if (currentUser.canViewStats) {
+    el.tabStatsBtn.hidden = false;
+  }
+
+  const now = new Date();
+  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  if (el.statsMonthInput) el.statsMonthInput.value = ym;
+
+  const params = new URLSearchParams(window.location.search);
+  const mode = params.get('mode');
+  const tab = params.get('tab');
+  const inquiryId = params.get('inquiryId');
+
+  await loadInquiries();
+
+  if (mode === 'write') {
+    switchTab('write');
+  } else if (tab === 'archive' && currentUser.canViewArchive) {
+    switchTab('archive');
+  } else if (tab === 'stats' && currentUser.canViewStats) {
+    switchTab('stats');
+  } else {
+    switchTab('inquiries');
+    if (inquiryId) {
+      await openInquiryDetail(inquiryId);
+    }
+  }
+}
+
+function switchTab(tabName) {
+  el.supportTabs.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
+  });
+
+  el.panelInquiries.hidden = tabName !== 'inquiries';
+  el.panelWrite.hidden = tabName !== 'write';
+  el.panelArchive.hidden = tabName !== 'archive';
+  el.panelStats.hidden = tabName !== 'stats';
+
+  if (tabName === 'inquiries') {
+    loadInquiries();
+  } else if (tabName === 'archive') {
+    loadArchiveInquiries();
+  } else if (tabName === 'stats') {
+    loadMonthlyStats(el.statsMonthInput.value);
+  }
+}
+
+function formatInquiryTitle(item) {
+  const typeText = TYPE_LABELS[item.inquiryType] || item.inquiryType;
+  let title = `[${typeText}] - ${item.authorGamertag}님의 문의입니다.`;
+  if (item.handlingMode === 'CO_HANDLE' && item.primaryHandlerName && item.gmHandlerName) {
+    title += ` < 담당자 : ${item.primaryHandlerName}, ${item.gmHandlerName} >`;
+  } else if (item.primaryHandlerName) {
+    title += ` < 담당자 : ${item.primaryHandlerName} >`;
+  } else if (item.gmHandlerName) {
+    title += ` < 담당자 : ${item.gmHandlerName} >`;
+  }
+  return title;
+}
+
+async function loadInquiries() {
+  if (!currentUser) return;
+  try {
+    const data = await apiRequest('/inquiries', { method: 'GET' });
+    inquiries = Array.isArray(data.inquiries) ? data.inquiries : [];
+    renderTicketList();
+  } catch (err) {
+    el.ticketListContainer.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function renderTicketList() {
+  const filtered = inquiries.filter((item) => {
+    if (selectedType === 'ALL') return true;
+    return item.inquiryType === selectedType;
+  });
+
+  if (filtered.length === 0) {
+    el.ticketListContainer.innerHTML = '<div class="empty-state">표시할 문의가 없습니다.</div>';
+    return;
+  }
+
+  el.ticketListContainer.innerHTML = filtered
+    .map((item) => {
+      const isActive = item.id === selectedInquiryId ? 'active' : '';
+      return `
+        <div class="ticket-card ${isActive}" data-id="${escapeHtml(item.id)}">
+          <div class="ticket-card-top">
+            <span class="ticket-type-badge">${escapeHtml(TYPE_LABELS[item.inquiryType] || item.inquiryType)}</span>
+            <span class="ticket-status-badge">${escapeHtml(STATUS_LABELS[item.status] || item.status)}</span>
+          </div>
+          <div class="ticket-card-title">${escapeHtml(formatInquiryTitle(item))}</div>
+          <span class="ticket-card-date">${formatDateTime(item.createdAt)}</span>
+        </div>
+      `;
+    })
+    .join('');
+
+  el.ticketListContainer.querySelectorAll('.ticket-card').forEach((card) => {
+    card.addEventListener('click', () => openInquiryDetail(card.dataset.id));
+  });
+}
+
+async function openInquiryDetail(inquiryId) {
+  selectedInquiryId = inquiryId;
+  renderTicketList();
+  el.ticketDetailContainer.innerHTML = '<div class="empty-state">문의 상세 내역을 불러오는 중...</div>';
+
+  try {
+    const data = await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}`, { method: 'GET' });
+    const item = data.inquiry;
+    const messages = Array.isArray(data.messages) ? data.messages : [];
+    const role = (currentUser.role || 'USER').toUpperCase();
+    const isStaff = role === 'MANAGER' || role === 'GM';
+
+    const staffBarHtml = isStaff && item.status !== 'ARCHIVED'
+      ? `
+        <div class="staff-control-bar">
+          <div style="font-size:0.78rem;color:var(--text-sub);">
+            처리 방식: <strong>${item.handlingMode === 'CO_HANDLE' ? '공동 처리' : '단독 처리'}</strong>
+          </div>
+          <div class="staff-control-actions">
+            <button type="button" class="mini-action-btn" id="assignSoloBtn">단독 처리 배정</button>
+            <button type="button" class="mini-action-btn" id="assignCoBtn">공동 처리 배정</button>
+            <button type="button" class="mini-action-btn complete-btn" id="completeInquiryBtn">처리 완료 (아카이브 이관)</button>
+          </div>
+        </div>
+      `
+      : '';
+
+    const messagesHtml = messages.length === 0
+      ? '<div class="empty-state" style="padding:1.25rem;margin-bottom:1rem;">아직 등록된 답변이 없습니다.</div>'
+      : `<div class="thread-list">${messages.map((m) => `
+          <div class="thread-msg ${m.senderRole !== 'USER' && m.senderRole !== 'GUIDE' ? 'is-staff' : ''}">
+            <div class="thread-msg-head">
+              <strong>${escapeHtml(m.senderNickname)} (${escapeHtml(m.senderRole)})</strong>
+              <span>${formatDateTime(m.createdAt)}</span>
+            </div>
+            <div class="thread-msg-body">${escapeHtml(m.content)}</div>
+          </div>
+        `).join('')}</div>`;
+
+    const replyFormHtml = item.status !== 'ARCHIVED'
+      ? `
+        <form id="replyThreadForm" class="support-form-group">
+          <label for="replyContentInput">추가 메시지 / 답변 작성</label>
+          <textarea id="replyContentInput" style="min-height:95px;" placeholder="내용을 입력하세요..." required></textarea>
+          <button type="submit" class="submit-button">메시지 전송</button>
+        </form>
+      `
+      : '<div class="empty-state" style="padding:1rem;">처리 완료된 문의입니다.</div>';
+
+    el.ticketDetailContainer.innerHTML = `
+      <div class="detail-header">
+        <span style="font-size:0.72rem;color:var(--accent);font-weight:700;">
+          ${escapeHtml(TYPE_LABELS[item.inquiryType] || item.inquiryType)} · ${escapeHtml(STATUS_LABELS[item.status] || item.status)}
+        </span>
+        <h3>${escapeHtml(formatInquiryTitle(item))}</h3>
+        <div class="detail-meta">
+          <span>작성자: ${escapeHtml(item.authorNickname)} (${escapeHtml(item.authorGamertag)})</span>
+          <span>접수일: ${formatDateTime(item.createdAt)}</span>
+        </div>
+      </div>
+
+      ${staffBarHtml}
+
+      <div class="detail-content-box">${escapeHtml(item.content)}</div>
+
+      ${messagesHtml}
+      ${replyFormHtml}
+    `;
+
+    document.getElementById('assignSoloBtn')?.addEventListener('click', () => assignInquiry(item.id, 'SOLO'));
+    document.getElementById('assignCoBtn')?.addEventListener('click', () => assignInquiry(item.id, 'CO_HANDLE'));
+    document.getElementById('completeInquiryBtn')?.addEventListener('click', () => completeInquiry(item.id));
+
+    document.getElementById('replyThreadForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('replyContentInput');
+      const content = input.value.trim();
+      if (!content) return;
+
+      try {
+        await apiRequest(`/inquiries/${encodeURIComponent(item.id)}/messages`, {
+          method: 'POST',
+          body: JSON.stringify({ content })
+        });
+        await openInquiryDetail(item.id);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  } catch (err) {
+    el.ticketDetailContainer.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+async function assignInquiry(inquiryId, mode) {
+  try {
+    await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}/assign`, {
+      method: 'POST',
+      body: JSON.stringify({ handlingMode: mode })
+    });
+    await loadInquiries();
+    await openInquiryDetail(inquiryId);
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function completeInquiry(inquiryId) {
+  if (!confirm('이 문의를 처리 완료하고 GM 비공개 기록지로 이관하시겠습니까?')) return;
+  try {
+    await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}/complete`, {
+      method: 'POST'
+    });
+    selectedInquiryId = null;
+    await loadInquiries();
+    el.ticketDetailContainer.innerHTML = '<div class="empty-state">문의 처리가 완료되어 기록지로 이관되었습니다.</div>';
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function handleCreateInquiry(e) {
+  e.preventDefault();
+  const inquiryType = el.inquiryTypeSelect.value;
+  const content = el.inquiryContentInput.value.trim();
+  if (!content) return;
+
+  el.submitInquiryBtn.disabled = true;
+  el.writeInquiryMessage.textContent = '문의를 등록하는 중...';
+  el.writeInquiryMessage.dataset.type = 'info';
+
+  try {
+    const data = await apiRequest('/inquiries', {
+      method: 'POST',
+      body: JSON.stringify({ inquiryType, content })
+    });
+    el.newInquiryForm.reset();
+    el.writeInquiryMessage.textContent = '';
+    switchTab('inquiries');
+    if (data.inquiry?.id) {
+      await openInquiryDetail(data.inquiry.id);
+    }
+  } catch (err) {
+    el.writeInquiryMessage.textContent = err.message;
+    el.writeInquiryMessage.dataset.type = 'error';
+  } finally {
+    el.submitInquiryBtn.disabled = false;
+  }
+}
+
+async function loadArchiveInquiries() {
+  if (!currentUser?.canViewArchive) return;
+  el.archiveListContainer.innerHTML = '<div class="empty-state">비공개 기록지를 불러오는 중...</div>';
+  try {
+    const data = await apiRequest('/gm/archive', { method: 'GET' });
+    const list = Array.isArray(data.archive) ? data.archive : [];
+    if (list.length === 0) {
+      el.archiveListContainer.innerHTML = '<div class="empty-state">보관된 기록지가 없습니다.</div>';
+      return;
+    }
+    el.archiveListContainer.innerHTML = list
+      .map((item) => `
+        <div class="ticket-card" data-id="${escapeHtml(item.id)}">
+          <div class="ticket-card-top">
+            <span class="ticket-type-badge">${escapeHtml(TYPE_LABELS[item.inquiryType] || item.inquiryType)}</span>
+            <span class="ticket-status-badge">완료일: ${formatDateTime(item.completedAt)}</span>
+          </div>
+          <div class="ticket-card-title">${escapeHtml(formatInquiryTitle(item))}</div>
+          <p style="font-size:0.8rem;color:var(--text-sub);margin-top:4px;">${escapeHtml(item.content)}</p>
+        </div>
+      `)
+      .join('');
+  } catch (err) {
+    el.archiveListContainer.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+async function loadMonthlyStats(monthStr) {
+  if (!currentUser?.canViewStats) return;
+  el.statsGridContainer.innerHTML = '<div class="empty-state">실적을 집계하는 중...</div>';
+  try {
+    const query = monthStr ? `?month=${encodeURIComponent(monthStr)}` : '';
+    const data = await apiRequest(`/gm/stats${query}`, { method: 'GET' });
+    const stats = Array.isArray(data.stats) ? data.stats : [];
+    if (stats.length === 0) {
+      el.statsGridContainer.innerHTML = '<div class="empty-state">해당 월에 집계된 응대 실적이 없습니다.</div>';
+      return;
+    }
+    el.statsGridContainer.innerHTML = stats
+      .map((s) => `
+        <div class="stat-card">
+          <strong>${escapeHtml(s.nickname)} (${escapeHtml(s.username)})</strong>
+          <span>등급: ${escapeHtml(s.role)}</span>
+          <div class="stat-count">${Number(s.handledCount || 0)}건</div>
+        </div>
+      `)
+      .join('');
+  } catch (err) {
+    el.statsGridContainer.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function formatDateTime(value) {
+  if (!value) return '-';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleString('ko-KR', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
