@@ -37,31 +37,34 @@
   --overlay: rgba(4, 3, 10, 0.78);
 }
 
-/* Light Theme (☼ 클릭 시 전환) */
 body[data-theme="light"] {
-  --bg-top: #FAF6F0;
-  --bg-mid: #F2E8DC;
-  --bg-bottom: #F7EFE5;
+  --bg-top: #FFFFFF;
+  --bg-mid: #FDF8F2;
+  --bg-bottom: #F3E7D8;
 
-  --header-bg: rgba(250, 246, 240, 0.88);
-  --surface: #FFFBF5;
-  --surface-elevated: #F6ECE0;
-  --card-bg: rgba(255, 255, 255, 0.78);
-  --card-border: rgba(185, 130, 95, 0.24);
-  --input-bg: rgba(255, 255, 255, 0.9);
+  --header-bg: rgba(255, 255, 255, 0.86);
+  --surface: #FFFCF8;
+  --surface-elevated: #F8EFE4;
+  --card-bg: rgba(255, 255, 255, 0.85);
+  --card-border: rgba(217, 130, 75, 0.24);
+  --input-bg: #FFFFFF;
 
-  --ring-border: rgba(185, 130, 95, 0.32);
-  --ring-glow: rgba(217, 155, 110, 0.26);
+  --ring-border: rgba(217, 130, 75, 0.35);
+  --ring-glow: rgba(232, 150, 96, 0.28);
 
-  --accent: #B86E43;
-  --accent-strong: #9E5830;
-  --text-main: #4A382C;
-  --text-sub: #735A49;
-  --text-muted: #9A806E;
+  --accent: #D9773B;
+  --accent-strong: #C05E24;
+  --text-main: #3D2E24;
+  --text-sub: #6B5344;
+  --text-muted: #947B6A;
 
   --success: #588560;
   --danger: #C25E55;
-  --overlay: rgba(65, 45, 30, 0.45);
+  --overlay: rgba(61, 46, 36, 0.42);
+}
+
+body[data-theme="light"] .hero-section {
+  background: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #FDF7EF 52%, #F4E6D6 100%);
 }
 
 /* =========================
@@ -273,11 +276,13 @@ button {
   filter: drop-shadow(0 0 16px rgba(196, 181, 253, 0.25));
 }
 
+/* 라이트 모드: 밝은 화이트 -> 주황 그라데이션 + 어두운 다크 브라운 포인트 */
 body[data-theme="light"] .hero-title {
-  background: linear-gradient(180deg, #5C4332 25%, #B86E43 100%);
+  background: linear-gradient(180deg, #FFFFFF 12%, #EE9B62 60%, #C86428 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: none;
+  -webkit-text-stroke: 1px rgba(61, 46, 36, 0.32);
+  filter: drop-shadow(0 3px 6px rgba(61, 46, 36, 0.28));
 }
 
 .hero-subtitle {
