@@ -15,7 +15,7 @@ const ROLE_NAMES = {
   GM: "관리자",
   MANAGER: "매니저",
   GUIDE: "가이드",
-  USER: "일반 회원"
+  USER: "유저"
 };
 
 
