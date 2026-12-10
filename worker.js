@@ -1,4 +1,3 @@
-
 /* =========================
    SELERIA FARM
    CLOUDFLARE WORKER
@@ -17,7 +16,6 @@ const ROLE_NAMES = {
   GUIDE: "가이드",
   USER: "유저"
 };
-
 
 
 /* =========================
@@ -54,6 +52,7 @@ function isMasterGM(user) {
 function canManageRoles(user) {
   return user?.role === "GM" || isMasterGM(user);
 }
+
 
 /* =========================
    SECURITY
@@ -111,6 +110,154 @@ async function sendEmail(env, { to, subject, body }) {
   }
 
   return true;
+}
+
+// 이메일 인증 테이블 보장 (D1 DB 활용)
+async function ensureVerificationTable(env) {
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS email_verifications (
+      email TEXT PRIMARY KEY,
+      code TEXT NOT NULL,
+      verified INTEGER DEFAULT 0,
+      expires_at TEXT NOT NULL
+    )
+  `).run();
+}
+
+// 1. 인증번호 발송 API
+async function sendVerificationCode(request, env) {
+  try {
+    if (!requireSameOrigin(request)) {
+      return errorResponse("잘못된 요청입니다.", 403);
+    }
+
+    const data = await request.json();
+    const email = String(data.email || "")
+      .trim()
+      .toLowerCase();
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(email) || email.length > 254) {
+      return errorResponse("올바른 이메일 주소를 입력해 주세요.");
+    }
+
+    // 이미 가입된 이메일인지 먼저 확인
+    const existingEmail = await env.DB.prepare(`
+      SELECT id
+      FROM users
+      WHERE email = ? COLLATE NOCASE
+      LIMIT 1
+    `)
+      .bind(email)
+      .first();
+
+    if (existingEmail) {
+      return errorResponse("이미 가입된 이메일 주소입니다.", 409);
+    }
+
+    await ensureVerificationTable(env);
+
+    // 6자리 랜덤 인증번호 생성
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    // 5분 유효시간 설정
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+
+    await env.DB.prepare(`
+      INSERT INTO email_verifications (email, code, verified, expires_at)
+      VALUES (?, ?, 0, ?)
+      ON CONFLICT(email) DO UPDATE SET
+        code = excluded.code,
+        verified = 0,
+        expires_at = excluded.expires_at
+    `)
+      .bind(email, code, expiresAt)
+      .run();
+
+    await sendEmail(env, {
+      to: email,
+      subject: "[셀레리아] 회원가입 이메일 인증번호 안내",
+      body:
+        `안녕하세요. 셀레리아입니다.\n\n` +
+        `회원가입 인증번호는 [${code}] 입니다.\n` +
+        `5분 이내에 회원가입 창에 입력해 주세요.`
+    });
+
+    return json({
+      success: true,
+      message: "인증번호를 보냈습니다."
+    });
+
+  } catch (error) {
+    console.error("인증번호 발송 오류:", error);
+    return errorResponse("인증번호 발송에 실패했습니다.", 500);
+  }
+}
+
+// 2. 인증번호 확인 API
+async function verifyEmailCode(request, env) {
+  try {
+    if (!requireSameOrigin(request)) {
+      return errorResponse("잘못된 요청입니다.", 403);
+    }
+
+    const data = await request.json();
+    const email = String(data.email || "")
+      .trim()
+      .toLowerCase();
+    const code = String(data.code || "").trim();
+
+    if (!email || !code) {
+      return errorResponse("이메일과 인증번호를 입력해 주세요.");
+    }
+
+    if (!/^\d{6}$/.test(code)) {
+      return errorResponse("인증번호는 6자리 숫자만 입력해 주세요.");
+    }
+
+    await ensureVerificationTable(env);
+
+    const record = await env.DB.prepare(`
+      SELECT code, expires_at
+      FROM email_verifications
+      WHERE email = ?
+      LIMIT 1
+    `)
+      .bind(email)
+      .first();
+
+    if (!record) {
+      return errorResponse("인증번호 발송 내역이 없습니다. 다시 요청해 주세요.");
+    }
+
+    if (new Date(record.expires_at) < new Date()) {
+      return errorResponse("인증 시간이 만료되었습니다. 인증번호를 다시 받아주세요.");
+    }
+
+    if (record.code !== code) {
+      return errorResponse("인증번호가 일치하지 않습니다.");
+    }
+
+    // 인증 완료 처리 (가입 완료할 때까지 30분 여유 부여)
+    const extendedExpires = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+
+    await env.DB.prepare(`
+      UPDATE email_verifications
+      SET verified = 1, expires_at = ?
+      WHERE email = ?
+    `)
+      .bind(extendedExpires, email)
+      .run();
+
+    return json({
+      success: true,
+      message: "인증이 완료되었습니다."
+    });
+
+  } catch (error) {
+    console.error("인증번호 확인 오류:", error);
+    return errorResponse("인증 확인 중 오류가 발생했습니다.", 500);
+  }
 }
 
 
@@ -340,11 +487,9 @@ function validateNickname(nickname) {
   );
 }
 
-
 /* =========================
    REGISTER
 ========================= */
-
 
 async function registerUser(request, env) {
   try {
@@ -377,6 +522,27 @@ async function registerUser(request, env) {
     ) {
       return errorResponse(
         "올바른 이메일 주소를 입력해 주세요."
+      );
+    }
+
+    // 이메일 인증 완료 여부 검증
+    await ensureVerificationTable(env);
+    const verification = await env.DB.prepare(`
+      SELECT verified, expires_at
+      FROM email_verifications
+      WHERE email = ?
+      LIMIT 1
+    `)
+      .bind(email)
+      .first();
+
+    if (
+      !verification ||
+      verification.verified !== 1 ||
+      new Date(verification.expires_at) < new Date()
+    ) {
+      return errorResponse(
+        "이메일 인증을 먼저 완료해 주세요."
       );
     }
 
@@ -478,6 +644,14 @@ async function registerUser(request, env) {
       )
       .run();
 
+    // 가입 완료 후 사용한 인증 데이터 삭제
+    await env.DB.prepare(`
+      DELETE FROM email_verifications
+      WHERE email = ?
+    `)
+      .bind(email)
+      .run();
+
     return json({
       success: true,
       message: "회원가입이 완료되었습니다."
@@ -502,6 +676,7 @@ async function registerUser(request, env) {
     );
   }
 }
+
 
 /* =========================
    LOGIN
@@ -678,9 +853,9 @@ async function getCurrentUser(request, env) {
     .bind(now, session.session_id)
     .run();
 
-const role = isMasterGM({ id: session.user_id })
-  ? "GM"
-  : normalizeRole(session.role);
+  const role = isMasterGM({ id: session.user_id })
+    ? "GM"
+    : normalizeRole(session.role);
 
   const user = {
     id: session.user_id,
@@ -698,6 +873,7 @@ const role = isMasterGM({ id: session.user_id })
     canManageRoles: canManageRoles(user)
   };
 }
+
 
 /* =========================
    SESSION CHECK
@@ -809,9 +985,9 @@ async function getMemberList(request, env) {
     `).all();
 
     const members = (result.results || []).map(member => {
-const role = isMasterGM(member)
-  ? "GM"
-  : normalizeRole(member.role);
+      const role = isMasterGM(member)
+        ? "GM"
+        : normalizeRole(member.role);
 
       return {
         id: member.id,
@@ -877,9 +1053,9 @@ async function getPublicMemberProfile(request, env, userId) {
       );
     }
 
-const role = isMasterGM(member)
-  ? "GM"
-  : normalizeRole(member.role);
+    const role = isMasterGM(member)
+      ? "GM"
+      : normalizeRole(member.role);
 
     return json({
       success: true,
@@ -1245,7 +1421,6 @@ button.addEventListener("click", async () => {
   });
 }
 
-
 /* =========================
    MAIN ROUTER
 ========================= */
@@ -1255,6 +1430,24 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
+
+    // 인증번호 발송
+    if (path === "/api/send-code") {
+      if (method !== "POST") {
+        return errorResponse("Method not allowed", 405);
+      }
+
+      return sendVerificationCode(request, env);
+    }
+
+    // 인증번호 확인
+    if (path === "/api/verify-code") {
+      if (method !== "POST") {
+        return errorResponse("Method not allowed", 405);
+      }
+
+      return verifyEmailCode(request, env);
+    }
 
     // 회원가입
     if (path === "/api/register") {
@@ -1273,14 +1466,16 @@ export default {
 
       return loginUser(request, env);
     }
-     // 닉네임 변경
-if (path === "/api/profile/nickname") {
-  if (method !== "POST") {
-    return errorResponse("Method not allowed", 405);
-  }
 
-  return changeNickname(request, env);
-}
+    // 닉네임 변경
+    if (path === "/api/profile/nickname") {
+      if (method !== "POST") {
+        return errorResponse("Method not allowed", 405);
+      }
+
+      return changeNickname(request, env);
+    }
+
     // 로그인 상태
     if (path === "/api/me") {
       if (method !== "GET") {
@@ -1299,7 +1494,7 @@ if (path === "/api/profile/nickname") {
       return logoutUser(request, env);
     }
 
-        // 회원 상세 프로필
+    // 회원 상세 프로필
     const publicProfileMatch =
       path.match(/^\/api\/members\/([a-f0-9-]+)$/i);
 
