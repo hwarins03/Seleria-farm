@@ -529,17 +529,17 @@ function renderDrawerInquiries() {
       const handlerSuffix = formatHandlerSuffix(item);
       const statusLabel = INQUIRY_STATUS_LABELS[item.status] || item.status;
 
-      return `
-        <a href="#support" data-spa-view="support" onclick="closeInquiryDrawer()" class="drawer-inquiry-card">
-          <div class="drawer-inquiry-meta">
-            <span class="drawer-type-tag">${escapeHtml(item.inquiryTypeLabel || item.inquiryType)}</span>
-            <span class="drawer-status-tag">${escapeHtml(statusLabel)}</span>
-          </div>
-          <div class="drawer-inquiry-title">${titleText}${handlerSuffix}</div>
-          <small class="drawer-inquiry-date">${formatDate(item.createdAt)}</small>
-        </a>
-      `;
-    })
+   return `
+     <div role="button" tabindex="0" onclick="openFloatingChatPopup('${escapeHtml(item.id)}')" class="drawer-inquiry-card" style="cursor:pointer;">
+       <div class="drawer-inquiry-meta">
+         <span class="drawer-type-tag">${escapeHtml(item.inquiryTypeLabel || item.inquiryType)}</span>
+         <span class="drawer-status-tag">${escapeHtml(statusLabel)}</span>
+       </div>
+       <div class="drawer-inquiry-title">${titleText}${handlerSuffix}</div>
+       <small class="drawer-inquiry-date">${formatDate(item.createdAt)}</small>
+     </div>
+   `;
+ })
 
     .join('');
 }
