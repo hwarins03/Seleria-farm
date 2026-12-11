@@ -695,3 +695,179 @@ body[data-theme="light"] .chat-bubble-row.is-other .chat-bubble {
 body[data-theme="light"] .chat-popup-send-btn {
   background: #C8602E;
 }
+
+/* =========================================================
+   13. NAVER BLOG / CAFE STYLE BOARD & RICH EDITOR
+========================================================= */
+.blog-layout {
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .blog-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.blog-sidebar {
+  position: sticky;
+  top: 90px;
+  padding: 1.25rem;
+  border-radius: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(12px);
+}
+
+.blog-acc-group {
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--card-border);
+  padding-bottom: 8px;
+}
+
+.blog-acc-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-elevated);
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.blog-acc-list {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 6px;
+}
+
+.blog-acc-item {
+  text-align: left;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.blog-acc-item:hover,
+.blog-acc-item.active {
+  background: rgba(216, 180, 254, 0.16);
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.blog-viewer-card {
+  padding: 2rem;
+  border-radius: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  min-height: 420px;
+}
+
+.blog-post-body {
+  font-size: 0.96rem;
+  line-height: 1.85;
+  color: var(--text-main);
+  word-break: break-word;
+  min-height: 180px;
+}
+
+.blog-post-body img {
+  max-width: 100%;
+  border-radius: 12px;
+  margin: 12px 0;
+  display: inline-block;
+}
+
+/* 리치 텍스트 에디터 툴바 & 본문 영역 */
+.rich-editor-wrap {
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--input-bg);
+}
+
+.rich-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--surface-elevated);
+  border-bottom: 1px solid var(--card-border);
+}
+
+.rich-toolbar button,
+.rich-toolbar select {
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--card-border);
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.rich-toolbar button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.rich-canvas {
+  min-height: 260px;
+  max-height: 520px;
+  overflow-y: auto;
+  padding: 16px;
+  color: var(--text-main);
+  font-size: 0.95rem;
+  line-height: 1.75;
+  outline: none;
+}
+
+.rich-canvas:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.rich-canvas img {
+  max-width: 100%;
+  border-radius: 10px;
+  margin: 8px 0;
+}
+
+/* 해시태그 칩 & 검색바 */
+.hashtag-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(216, 180, 254, 0.14);
+  border: 1px solid var(--card-border);
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-right: 6px;
+  margin-top: 4px;
+}
+
+.hashtag-chip:hover {
+  background: var(--accent-strong);
+  color: #FFFFFF;
+}
