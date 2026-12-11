@@ -222,7 +222,7 @@ body[data-theme="light"] .logo {
 .main-nav {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 22px;
 }
 
 .main-nav a {
