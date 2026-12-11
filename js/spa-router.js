@@ -335,12 +335,12 @@
 
     const grid = makeEl('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start;');
     const listBox = makeEl('div', '');
-    listBox.id = 'spaSupListBox';
-    listBox.innerHTML = '<div class="empty-state">문의 목록을 불러오는 중...</div>';
+    listBox.id = `${boardType}ListBox`;
+    listBox.innerHTML = '<div class="empty-state">게시글 목록을 불러오는 중...</div>';
 
     const detailBox = makeEl('div', 'padding:1.75rem;border-radius:14px;background:var(--card-bg);border:1px solid var(--card-border);');
-    detailBox.id = 'spaSupDetailBox';
-    detailBox.innerHTML = '<div class="empty-state">목록에서 문의를 선택해 주세요.</div>';
+    detailBox.id = `${boardType}DetailBox`;
+    detailBox.innerHTML = '<div class="empty-state">목록에서 게시글을 선택해 주세요.</div>';
 
     grid.append(listBox, detailBox);
     root.appendChild(grid);
