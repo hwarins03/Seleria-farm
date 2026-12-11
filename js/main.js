@@ -480,7 +480,7 @@ async function loadDrawerInquiries() {
   elements.inquiryDrawerList.innerHTML = '<div class="empty-state">문의 목록을 불러오는 중...</div>';
 
   try {
-    const data = await apiRequest('/inquiries?unassigned=1', { method: 'GET' });
+    const data = await apiRequest('/inquiries', { method: 'GET' });
     cachedInquiries = Array.isArray(data.inquiries) ? data.inquiries : [];
     updateDrawerBadgeCount();
     renderDrawerInquiries();
@@ -581,11 +581,8 @@ async function fetchNotifications() {
 
     elements.notificationList.innerHTML = items
       .map((n) => {
-        const targetHref = n.inquiryId
-          ? `/support.html?inquiryId=${encodeURIComponent(n.inquiryId)}`
-          : '/support.html';
         return `
-          <div class="notification-item ${n.isRead ? 'is-read' : 'is-unread'}" data-id="${escapeHtml(n.id)}" data-href="${escapeHtml(targetHref)}">
+          <div class="notification-item ${n.isRead ? 'is-read' : 'is-unread'}" data-id="${escapeHtml(n.id)}" data-inquiry-id="${escapeHtml(n.inquiryId || '')}">
             <strong>${escapeHtml(n.title)}</strong>
             <p>${escapeHtml(n.body)}</p>
             <small>${formatDate(n.createdAt)}</small>
@@ -597,16 +594,22 @@ async function fetchNotifications() {
     elements.notificationList.querySelectorAll('.notification-item').forEach((el) => {
       el.addEventListener('click', async () => {
         const notifId = el.dataset.id;
-        const href = el.dataset.href;
+        const inquiryId = el.dataset.inquiryId;
+        closeNotificationDropdown();
         try {
           await apiRequest('/notifications/read', {
             method: 'POST',
             body: JSON.stringify({ id: notifId })
           });
+          fetchNotifications();
         } catch {
           // 무시
         }
-        window.location.href = href;
+        if (inquiryId && typeof window.openFloatingChatPopup === 'function') {
+          window.openFloatingChatPopup(inquiryId);
+        } else if (typeof window.switchSpaView === 'function') {
+          window.switchSpaView('support', true);
+        }
       });
     });
   } catch {
