@@ -1093,7 +1093,7 @@
     });
   }
 
-  async function tagRow(boardType, rootId, postId) {
+  async function drawBlogArticleViewer(boardType, rootId, postId) {
     const state = richBoardState[boardType];
     const meta = RICH_BOARD_META[boardType];
     state.selectedId = postId;
