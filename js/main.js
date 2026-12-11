@@ -287,10 +287,12 @@ function bindEvents() {
   });
 
   // 우측 하단 고객센터 버튼 -> 독립 고객센터 페이지 이동
-  elements.supportBtn?.addEventListener('click', () => {
-    window.location.href = '/support.html';
-  });
-
+elements.supportBtn?.addEventListener('click', () => {
+  if (typeof window.switchSpaView === 'function') {
+    window.switchSpaView('support', true);
+  }
+});
+   
   // 우측 하단 문의목록 버튼 & 패널 열기/닫기
   elements.openInquiryDrawerBtn?.addEventListener('click', openInquiryDrawer);
   elements.closeInquiryDrawerBtn?.addEventListener('click', closeInquiryDrawer);
@@ -528,7 +530,7 @@ function renderDrawerInquiries() {
       const statusLabel = INQUIRY_STATUS_LABELS[item.status] || item.status;
 
       return `
-        <a href="/support.html?inquiryId=${encodeURIComponent(item.id)}" class="drawer-inquiry-card">
+        <a href="#support" data-spa-view="support" onclick="closeInquiryDrawer()" class="drawer-inquiry-card">
           <div class="drawer-inquiry-meta">
             <span class="drawer-type-tag">${escapeHtml(item.inquiryTypeLabel || item.inquiryType)}</span>
             <span class="drawer-status-tag">${escapeHtml(statusLabel)}</span>
@@ -538,6 +540,7 @@ function renderDrawerInquiries() {
         </a>
       `;
     })
+
     .join('');
 }
 
@@ -1101,271 +1104,4 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
-}
-/* =========================
-   10. ANNOUNCEMENTS (NOTICE) SYSTEM
-========================= */
-
-const NOTICE_CATEGORY_LABELS = {
-  ALL: '전체',
-  GENERAL: '전체공지',
-  POLICY: '서버운영방침',
-  PATCH: '패치노트'
-};
-
-let allNotices = [];
-let selectedNoticeCategory = 'ALL';
-
-// DOM 로드 시 공지사항 초기화
-document.addEventListener('DOMContentLoaded', () => {
-  initNoticeSystem();
-});
-
-function initNoticeSystem() {
-  const noticeSection = findNoticeSection();
-  if (!noticeSection) return;
-
-  bindNoticeCategoryTabs(noticeSection);
-  bindNoticeWriteForm(noticeSection);
-  loadNotices();
-}
-
-function findNoticeSection() {
-  // ID가 notice / announcements 인 섹션 우선 탐색, 없으면 텍스트로 탐색
-  return (
-    document.getElementById('notice') ||
-    document.getElementById('announcements') ||
-    Array.from(document.querySelectorAll('section')).find((sec) =>
-      sec.textContent.includes('ANNOUNCEMENTS') || sec.textContent.includes('공지사항을 불러오는 중입니다')
-    )
-  );
-}
-
-function bindNoticeCategoryTabs(section) {
-  // 상단 메뉴 및 공지 섹션 내 카테고리 버튼/링크 연결
-  const categoryMap = {
-    '전체': 'ALL',
-    '전체공지': 'GENERAL',
-    '서버운영방침': 'POLICY',
-    '패치노트': 'PATCH'
-  };
-
-  const clickableItems = section.querySelectorAll('button, a');
-  clickableItems.forEach((btn) => {
-    const label = btn.textContent.trim();
-    if (categoryMap[label] && !btn.closest('form')) {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        selectedNoticeCategory = categoryMap[label];
-
-        clickableItems.forEach((b) => {
-          if (categoryMap[b.textContent.trim()]) {
-            b.classList.remove('active');
-          }
-        });
-        btn.classList.add('active');
-
-        hideNoticeDetail(section);
-        renderNoticeList();
-      });
-    }
-  });
-
-  // 상단 네비게이션 하위 메뉴에서 공지 카테고리 클릭 시에도 필터 적용
-  document.querySelectorAll('.nav-submenu a').forEach((link) => {
-    const label = link.textContent.trim();
-    if (categoryMap[label]) {
-      link.addEventListener('click', () => {
-        selectedNoticeCategory = categoryMap[label];
-        hideNoticeDetail(section);
-        renderNoticeList();
-      });
-    }
-  });
-}
-
-async function loadNotices() {
-  const section = findNoticeSection();
-  if (!section) return;
-
-  try {
-    const data = await apiRequest('/notices', { method: 'GET' });
-    allNotices = Array.isArray(data.notices) ? data.notices : [];
-    renderNoticeList();
-  } catch (err) {
-    const listArea = getNoticeListContainer(section);
-    if (listArea) {
-      listArea.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
-    }
-  }
-}
-
-function getNoticeListContainer(section) {
-  return (
-    document.getElementById('noticeListContainer') ||
-    document.getElementById('noticeList') ||
-    Array.from(section.querySelectorAll('div')).find((div) =>
-      div.textContent.trim().includes('공지사항을 불러오는 중입니다')
-    )
-  );
-}
-
-function getNoticeDetailContainer(section) {
-  return (
-    document.getElementById('noticeDetailContainer') ||
-    document.getElementById('noticeDetail') ||
-    Array.from(section.querySelectorAll('div')).find((div) =>
-      div.textContent.includes('목록으로 돌아가기')
-    )
-  );
-}
-
-function renderNoticeList() {
-  const section = findNoticeSection();
-  if (!section) return;
-
-  const listContainer = getNoticeListContainer(section);
-  if (!listContainer) return;
-
-  const filtered = allNotices.filter((n) => {
-    if (selectedNoticeCategory === 'ALL') return true;
-    return n.category === selectedNoticeCategory;
-  });
-
-  if (filtered.length === 0) {
-    listContainer.innerHTML = '<div class="empty-state">등록된 공지사항이 없습니다.</div>';
-    return;
-  }
-
-  listContainer.innerHTML = filtered
-    .map((notice) => {
-      const badgeLabel = notice.categoryLabel || NOTICE_CATEGORY_LABELS[notice.category] || '공지';
-      return `
-        <div class="content-card clickable-card notice-item-card" data-notice-id="${escapeHtml(notice.id)}" style="margin-bottom:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-            <span style="font-size:0.75rem;font-weight:700;color:var(--accent);">[${escapeHtml(badgeLabel)}]</span>
-            <small style="font-size:0.74rem;color:var(--text-muted);">${formatDate(notice.createdAt)}</small>
-          </div>
-          <h3 style="margin:0.3rem 0;font-size:1.02rem;color:var(--text-main);">${escapeHtml(notice.title)}</h3>
-          <p style="font-size:0.84rem;color:var(--text-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-            ${escapeHtml(notice.content)}
-          </p>
-          <span class="card-more-hint">자세히보기 →</span>
-        </div>
-      `;
-    })
-    .join('');
-
-  listContainer.querySelectorAll('.notice-item-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      const notice = allNotices.find((n) => n.id === card.dataset.noticeId);
-      if (notice) showNoticeDetail(section, notice);
-    });
-  });
-}
-
-function showNoticeDetail(section, notice) {
-  const listContainer = getNoticeListContainer(section);
-  const detailContainer = getNoticeDetailContainer(section);
-  if (!detailContainer) return;
-
-  if (listContainer) listContainer.hidden = true;
-  detailContainer.hidden = false;
-
-  const badgeLabel = notice.categoryLabel || NOTICE_CATEGORY_LABELS[notice.category] || '공지';
-
-  detailContainer.innerHTML = `
-    <div class="about-content" style="text-align:left;max-width:820px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--card-border);">
-        <span style="font-size:0.8rem;font-weight:700;color:var(--accent);">[${escapeHtml(badgeLabel)}]</span>
-        <span style="font-size:0.78rem;color:var(--text-muted);">
-          작성자: ${escapeHtml(notice.authorName || '운영진')} · ${formatDate(notice.createdAt)}
-        </span>
-      </div>
-      <h3 style="font-size:1.25rem;color:var(--text-main);margin-bottom:1.2rem;">${escapeHtml(notice.title)}</h3>
-      <div style="font-size:0.92rem;color:var(--text-sub);white-space:pre-wrap;word-break:break-word;line-height:1.8;min-height:120px;">${escapeHtml(notice.content)}</div>
-      <div style="margin-top:2rem;padding-top:1rem;border-top:1px solid var(--card-border);">
-        <button type="button" id="backToNoticeListBtn" class="header-button">← 목록으로 돌아가기</button>
-      </div>
-    </div>
-  `;
-
-  document.getElementById('backToNoticeListBtn')?.addEventListener('click', () => {
-    hideNoticeDetail(section);
-  });
-}
-
-function hideNoticeDetail(section) {
-  const listContainer = getNoticeListContainer(section);
-  const detailContainer = getNoticeDetailContainer(section);
-  if (detailContainer) detailContainer.hidden = true;
-  if (listContainer) listContainer.hidden = false;
-}
-
-function bindNoticeWriteForm(section) {
-  const writeForm =
-    document.getElementById('noticeWriteForm') ||
-    section.querySelector('form');
-
-  if (!writeForm) return;
-
-  // 권한 동기화 함수 (로그인/로그아웃 시 호출)
-  syncNoticeWritePermission();
-
-  writeForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!currentUser) {
-      alert('로그인이 필요합니다.');
-      return;
-    }
-
-    const selectEl = writeForm.querySelector('select');
-    const titleInput = writeForm.querySelector('input[type="text"], input:not([type])');
-    const contentTextarea = writeForm.querySelector('textarea');
-    const submitBtn = writeForm.querySelector('button[type="submit"], button');
-
-    const category = selectEl?.value || 'GENERAL';
-    const title = titleInput?.value.trim() || '';
-    const content = contentTextarea?.value.trim() || '';
-
-    if (!title || !content) {
-      alert('공지 제목과 내용을 모두 입력해 주세요.');
-      return;
-    }
-
-    if (submitBtn) submitBtn.disabled = true;
-
-    try {
-      const res = await apiRequest('/notices', {
-        method: 'POST',
-        body: JSON.stringify({ category, title, content })
-      });
-
-      alert(res.message || '공지사항이 등록되었습니다.');
-      writeForm.reset();
-      await loadNotices();
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      if (submitBtn) submitBtn.disabled = false;
-    }
-  });
-}
-
-function syncNoticeWritePermission() {
-  const section = findNoticeSection();
-  if (!section) return;
-
-  const writeForm = document.getElementById('noticeWriteForm') || section.querySelector('form');
-  if (!writeForm) return;
-
-  const writeWrapper = writeForm.parentElement;
-  const role = (currentUser?.role || '').toUpperCase();
-  const canWrite = Boolean(currentUser && (role === 'GM' || role === 'MANAGER' || currentUser.isMasterGM));
-
-  if (writeWrapper && writeWrapper !== section) {
-    writeWrapper.hidden = !canWrite;
-  } else {
-    writeForm.hidden = !canWrite;
-  }
 }
