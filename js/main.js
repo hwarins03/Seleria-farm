@@ -902,6 +902,8 @@ async function handleLogout() {
 ========================= */
 function updateAuthUI() {
   const isLoggedIn = Boolean(currentUser);
+  const navGuideMenu = document.getElementById('navGuideMenu');
+  const navAdminMenu = document.getElementById('navAdminMenu');
 
   elements.openAuthBtn.hidden = isLoggedIn;
   elements.openProfileBtn.hidden = !isLoggedIn;
@@ -910,15 +912,29 @@ function updateAuthUI() {
   }
 
   if (!isLoggedIn) {
+    if (navGuideMenu) navGuideMenu.hidden = true;
+    if (navAdminMenu) navAdminMenu.hidden = true;
     elements.adminMenuSection.hidden = true;
     if (elements.staffQuickMenuSection) elements.staffQuickMenuSection.hidden = true;
     if (elements.openArchiveLinkBtn) elements.openArchiveLinkBtn.hidden = true;
     if (elements.openStatsLinkBtn) elements.openStatsLinkBtn.hidden = true;
+    if (typeof syncNoticeWritePermission === 'function') syncNoticeWritePermission();
     return;
   }
 
   const displayNick = currentUser.nickname || currentUser.username;
   const role = (currentUser.role || 'USER').toUpperCase();
+  const isGMOrMaster = role === 'GM' || currentUser.isMasterGM;
+
+  // GUIDE 메뉴: USER는 숨김 (GUIDE, MANAGER, GM만 표시)
+  if (navGuideMenu) {
+    navGuideMenu.hidden = !(role === 'GUIDE' || role === 'MANAGER' || isGMOrMaster);
+  }
+
+  // 서버운영진 메뉴: USER, GUIDE는 숨김 (MANAGER, GM만 표시)
+  if (navAdminMenu) {
+    navAdminMenu.hidden = !(role === 'MANAGER' || isGMOrMaster);
+  }
 
   elements.profileNickname.textContent = displayNick;
   elements.profileRoleBadge.textContent = currentUser.roleName || role;
@@ -939,7 +955,7 @@ function updateAuthUI() {
 
   // GM 권한일 경우 회원 관리 버튼 노출
   elements.adminMenuSection.hidden = !currentUser.canManageRoles;
-    if (typeof syncNoticeWritePermission === 'function') syncNoticeWritePermission();
+  if (typeof syncNoticeWritePermission === 'function') syncNoticeWritePermission();
 }
 
 function openProfileSidebar() {
