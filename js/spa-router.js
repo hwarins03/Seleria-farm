@@ -1093,7 +1093,7 @@
     });
   }
 
-  async function drawBlogArticleViewer(boardType, rootId, postId) {
+  async function tagRow(boardType, rootId, postId) {
     const state = richBoardState[boardType];
     const meta = RICH_BOARD_META[boardType];
     state.selectedId = postId;
@@ -1163,7 +1163,52 @@
         });
         box.appendChild(tagRow);
       }
+      if (boardType === 'notice' && user) {
+        const roleUpper = (user.role || '').toUpperCase();
+        const isGMUser = roleUpper === 'GM' || isMasterSafe(user);
 
+        const readBox = makeEl('div', 'padding:14px 16px;margin-bottom:1.8rem;border-radius:12px;background:var(--surface-elevated);border:1px solid var(--card-border);display:flex;flex-direction:column;gap:10px;');
+        const readTop = makeEl('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;');
+
+        if (isGMUser) {
+          const readers = Array.isArray(post.readers) ? post.readers : [];
+          readTop.appendChild(makeEl('strong', 'font-size:0.82rem;color:var(--accent);', `공지 확인 완료 인원 (GM 전용 열람): 총 ${readers.length}명`));
+        } else {
+          readTop.appendChild(makeEl('span', 'font-size:0.82rem;color:var(--text-sub);', '공지사항 내용을 모두 확인하셨다면 아래 확인 버튼을 눌러주세요.'));
+        }
+
+        const checkBtn = makeEl('button', 'padding:6px 16px;border-radius:999px;font-size:0.78rem;font-weight:700;', post.hasReadByMe ? '공지 읽음 확인됨' : '공지사항을 모두 읽었습니다 (확인 체크)');
+        checkBtn.type = 'button';
+        checkBtn.className = post.hasReadByMe ? 'notice-cat-btn active' : 'submit-button';
+        checkBtn.style.marginTop = '0';
+        checkBtn.onclick = async () => {
+          try {
+            await apiRequest(`/notices/${encodeURIComponent(post.id)}/read`, { method: 'POST' });
+            await renderRichCafeBoard(boardType, rootId);
+          } catch (err) {
+            alert(err.message);
+          }
+        };
+        readTop.appendChild(checkBtn);
+        readBox.appendChild(readTop);
+
+        if (isGMUser) {
+          const readers = Array.isArray(post.readers) ? post.readers : [];
+          if (readers.length > 0) {
+            const listWrap = makeEl('div', 'display:flex;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px solid var(--card-border);');
+            readers.forEach((rd) => {
+              const tStr = new Date(rd.readAt).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+              const badge = makeEl('span', 'padding:3px 10px;border-radius:999px;font-size:0.74rem;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);', `${rd.nickname}(${rd.gamertag}) [${rd.role}] · ${tStr}`);
+              listWrap.appendChild(badge);
+            });
+            readBox.appendChild(listWrap);
+          } else {
+            readBox.appendChild(makeEl('small', 'font-size:0.75rem;color:var(--text-muted);', '아직 확인 버튼을 누른 인원이 없습니다.'));
+          }
+        }
+
+        box.appendChild(readBox);
+      }
       const commentSec = makeEl('div', 'padding-top:1.2rem;border-top:1px solid var(--card-border);');
       commentSec.appendChild(makeEl('h4', 'font-size:0.9rem;color:var(--accent);margin-bottom:12px;', `💬 댓글 (${comments.length})`));
 
