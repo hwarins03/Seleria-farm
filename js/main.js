@@ -1027,6 +1027,57 @@ function closeMemberModal() {
 }
 
 function renderMemberList(users) {
+  if (!Array.isArray(users) || users.length === 0) {
+    elements.memberListContainer.innerHTML = '<div class="empty-state">등록된 회원이 없습니다.</div>';
+    return;
+  }
+
+  elements.memberListContainer.innerHTML = users
+    .map((user) => {
+      const currentRole = (user.role || 'USER').toUpperCase();
+      return `
+        <div class="member-card" data-user-id="${escapeHtml(String(user.id))}">
+          <div class="member-card-info">
+            <strong>${escapeHtml(user.nickname || user.username)}</strong>
+            <p>게이머태그: ${escapeHtml(user.username)}</p>
+            <small>가입일: ${formatDate(user.createdAt || user.created_at)}</small>
+          </div>
+          <div class="member-role-area">
+            <select aria-label="회원 등급 선택" ${user.isMasterGM ? 'disabled' : ''}>
+              <option value="USER" ${currentRole === 'USER' ? 'selected' : ''}>USER</option>
+              <option value="GUIDE" ${currentRole === 'GUIDE' ? 'selected' : ''}>GUIDE</option>
+              <option value="MANAGER" ${currentRole === 'MANAGER' ? 'selected' : ''}>MANAGER</option>
+              <option value="GM" ${currentRole === 'GM' ? 'selected' : ''}>GM</option>
+            </select>
+            <button type="button" class="save-role-btn" ${user.isMasterGM ? 'disabled' : ''}>저장</button>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  elements.memberListContainer.querySelectorAll('.save-role-btn').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      const card = e.target.closest('.member-card');
+      const userId = card.dataset.userId;
+      const newRole = card.querySelector('select').value;
+
+      btn.disabled = true;
+      try {
+        await apiRequest('/admin/members/role', {
+          method: 'POST',
+          body: JSON.stringify({ userId, role: newRole }),
+        });
+        setMessage(elements.memberModalMessage, '회원 권한이 변경되었습니다.', 'success');
+      } catch (err) {
+        setMessage(elements.memberModalMessage, err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+}
+
 /* =========================
    09. UTILITIES
 ========================= */
