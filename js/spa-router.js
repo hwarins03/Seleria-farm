@@ -349,37 +349,37 @@
   ========================= */
   let masterOnlyToggleMode = false;
 
-  async function renderSpaAdmin() {
+    async function renderSpaAdmin() {
     const user = getUserSafe();
-    const allowed = isStaffSafe(user);
+    const master = isMasterSafe(user);
+    const isGM = Boolean(user && ((user.role || '').toUpperCase() === 'GM' || master));
     const subEl = document.getElementById('spaAdminSubtitle');
     const blockEl = document.getElementById('spaAdminBlocked');
     const contentEl = document.getElementById('spaAdminContent');
     if (!subEl || !blockEl || !contentEl) return;
 
-    if (!allowed) {
+    if (!isGM) {
       subEl.textContent = '접근이 제한된 공간입니다.';
       blockEl.hidden = false;
       contentEl.hidden = true;
       return;
     }
 
-    const master = isMasterSafe(user);
-    const isGM = (user.role || '').toUpperCase() === 'GM' || master;
     subEl.textContent = `${user.nickname} (${user.username}) · 등급: ${user.roleName}`;
     blockEl.hidden = true;
     contentEl.hidden = false;
     contentEl.innerHTML = '';
 
+    // 최초 관리자(HWARIN1824) 전용 토글 (이모지 제거)
     if (master) {
       const toggleBar = makeEl('div', 'display:flex;justify-content:space-between;align-items:center;padding:12px 16px;margin-bottom:1.5rem;border-radius:12px;background:var(--surface-elevated);border:1px solid var(--accent);flex-wrap:wrap;gap:10px;');
       const labelWrap = makeEl('div', 'display:flex;flex-direction:column;');
       labelWrap.append(
-        makeEl('strong', 'font-size:0.86rem;color:var(--accent);', masterOnlyToggleMode ? '🔐 최초 관리자(HWARIN1824) 전용 열람 모드 ON' : '👁️ 일반 GM 공용 보기 모드'),
+        makeEl('strong', 'font-size:0.86rem;color:var(--accent);', masterOnlyToggleMode ? '최초 관리자(HWARIN1824) 전용 열람 모드 ON' : '일반 GM 공용 보기 모드'),
         makeEl('small', 'font-size:0.74rem;color:var(--text-muted);', masterOnlyToggleMode ? '감사 로그 · 1년 누적 실적표 · 퇴사/변경자 내역 · 영구삭제 권한이 활성화되었습니다.' : '전용 토글을 켜면 감사 로그, 1년 누적 실적표, 전직 운영진 기록이 표시됩니다.')
       );
 
-      const toggleBtn = makeEl('button', 'padding:7px 16px;border-radius:999px;font-size:0.78rem;font-weight:700;', masterOnlyToggleMode ? '전용 모드 끄기 (일반 뷰)' : '👑 HWARIN1824 전용 모드 켜기');
+      const toggleBtn = makeEl('button', 'padding:7px 16px;border-radius:999px;font-size:0.78rem;font-weight:700;', masterOnlyToggleMode ? '전용 모드 끄기' : 'HWARIN1824 전용 모드 켜기');
       toggleBtn.type = 'button';
       toggleBtn.className = masterOnlyToggleMode ? 'notice-cat-btn' : 'submit-button';
       toggleBtn.style.marginTop = '0';
