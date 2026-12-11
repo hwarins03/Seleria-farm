@@ -518,13 +518,10 @@
     root.appendChild(tabRow);
 
     const listPanel = makeEl('div', '');
-    const grid = makeEl('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start;');
-    const listBox = makeEl('div', '', '<div class="empty-state">문의 목록을 불러오는 중...</div>');
+    const listBox = makeEl('div', '');
     listBox.id = 'spaSupListBox';
-    const detailBox = makeEl('div', 'padding:1.75rem;border-radius:14px;background:var(--card-bg);border:1px solid var(--card-border);', '<div class="empty-state">목록에서 문의를 선택해 주세요.</div>');
-    detailBox.id = 'spaSupDetailBox';
-    grid.append(listBox, detailBox);
-    listPanel.appendChild(grid);
+    listBox.innerHTML = '<div class="empty-state">문의 목록을 불러오는 중...</div>';
+    listPanel.appendChild(listBox);
     root.appendChild(listPanel);
 
     const writePanel = makeEl('div', '');
