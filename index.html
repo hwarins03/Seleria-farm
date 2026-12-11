@@ -14,13 +14,14 @@
 
     <nav class="main-nav" id="mainNav">
       <a href="#notices" data-spa-view="notices">공지사항</a>
-      <a href="#support" data-spa-view="support">문의</a>
       <a href="#events" data-spa-view="events">이벤트</a>
+      <a href="#community" data-spa-view="community">유저소통</a>
+      <a href="#support" data-spa-view="support">문의</a>
       <a href="#guide" data-spa-view="guide">게임가이드</a>
       <a href="#staff-guide" data-spa-view="staff-guide" id="navGuideMenu" hidden>GUIDE</a>
       <a href="#admin" data-spa-view="admin" id="navAdminMenu" hidden>서버운영진</a>
     </nav>
-
+    
     <div class="header-actions">
       <!-- 알림 벨 (로그인 시 노출) -->
       <div class="notification-wrapper" id="notificationWrapper" hidden>
@@ -150,6 +151,16 @@
         <p>인게임, 홈페이지, 시즌 이벤트를 확인하세요.</p>
       </div>
       <div id="spaEventRoot" class="notice-board-shell"></div>
+    </section>
+    
+        <!-- [VIEW 4-2] 유저소통 (자유게시판 · 아이디어 · 해시태그 통합검색) -->
+    <section id="view-community" class="content-section" hidden>
+      <div class="section-heading">
+        <span>COMMUNITY &amp; HASHTAGS</span>
+        <h2>유저소통</h2>
+        <p>자유게시판, 아이디어 제안, 해시태그 검색으로 모험가들과 소통하세요.</p>
+      </div>
+      <div id="spaCommunityRoot" class="notice-board-shell"></div>
     </section>
 
     <!-- [VIEW 5] 게임가이드 -->
