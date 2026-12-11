@@ -22,31 +22,13 @@
     <a href="#" class="logo">SELERIA FARM</a>
 
     <!-- 계층형 상위/하위 메뉴 구조 -->
-    <nav class="main-nav" id="mainNav" aria-label="주 메뉴">
-      <div class="nav-item has-submenu">
-        <button type="button" class="nav-parent-btn" aria-expanded="false">서버소개</button>
-        <div class="nav-submenu">
-          <a href="#about">서버 소개 및 안내</a>
-        </div>
-      </div>
-
-      <div class="nav-item has-submenu">
-        <button type="button" class="nav-parent-btn" aria-expanded="false">공지사항</button>
-        <div class="nav-submenu">
-          <a href="#notice" data-notice-filter="ALL">전체공지</a>
-          <a href="#notice" data-notice-filter="POLICY">서버운영방침</a>
-          <a href="#notice" data-notice-filter="PATCH">패치노트</a>
-        </div>
-      </div>
-
-      <div class="nav-item has-submenu">
-        <button type="button" class="nav-parent-btn" aria-expanded="false">문의</button>
-        <div class="nav-submenu">
-          <a href="/support.html?mode=write">문의 작성하기</a>
-          <a href="#open-drawer" id="navOpenInquiryDrawer">내 문의 / 미처리 목록</a>
-          <a href="/support.html">고객센터 바로가기</a>
-        </div>
-      </div>
+<nav class="main-nav" id="mainNav">
+      <a href="/notices.html" target="_blank" rel="noopener noreferrer">공지사항</a>
+      <a href="/support.html" target="_blank" rel="noopener noreferrer">문의</a>
+      <a href="/events.html" target="_blank" rel="noopener noreferrer">이벤트</a>
+      <a href="/guide.html" target="_blank" rel="noopener noreferrer">게임가이드</a>
+      <a href="/staff-guide.html" id="navGuideMenu" target="_blank" rel="noopener noreferrer" hidden>GUIDE</a>
+      <a href="/admin.html" id="navAdminMenu" target="_blank" rel="noopener noreferrer" hidden>서버운영진</a>
     </nav>
 
     <div class="header-actions">
@@ -83,7 +65,7 @@
     <button type="button" class="menu-toggle" id="menuToggle" aria-label="메뉴 열기">☰</button>
   </header>
 
-  <!-- 메인 히어로 + 서버 소개 + 공지사항 -->
+  <!-- 메인 히어로 + 공지사항 + 서버 소개 -->
   <main>
     <section class="hero-section">
       <div class="hero-content">
@@ -100,36 +82,7 @@
           </p>
         </div>
 
-        <a href="#about" class="hero-button">EXPLORE WORLD</a>
-      </div>
-    </section>
-
-    <!-- 서버 소개 -->
-    <section id="about" class="content-section">
-      <div class="section-heading">
-        <span>SERVER INTRODUCTION</span>
-        <h2>ABOUT SELERIA</h2>
-        <p>누구나 편안하게 즐길 수 있는 감성 생활형 마인크래프트 서버</p>
-      </div>
-      <div class="about-content">
-        <p>
-          셀레리아팜은 계절의 변화와 은하수 밤하늘 아래에서 농사, 채광, 낚시, 요리, 사냥 등
-          다채로운 생활 콘텐츠를 즐길 수 있는 공간입니다. 정식 오픈과 함께 펼쳐질 새로운 세계를 준비하고 있습니다.
-        </p>
-        <div class="server-meta-grid">
-          <div class="server-meta-item">
-            <span>PLATFORM</span>
-            <strong>Minecraft Bedrock Edition (Xbox 연동)</strong>
-          </div>
-          <div class="server-meta-item">
-            <span>SERVER THEME</span>
-            <strong>계절 농장 · 생활 경제 · 판타지 탐험</strong>
-          </div>
-          <div class="server-meta-item">
-            <span>SUPPORT</span>
-            <strong>홈페이지 통합 고객센터 및 실시간 상담</strong>
-          </div>
-        </div>
+        <a href="#notice" class="hero-button">EXPLORE WORLD</a>
       </div>
     </section>
 
