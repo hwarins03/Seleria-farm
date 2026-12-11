@@ -733,285 +733,485 @@
   }
 
   /* =========================
-     04. NOTICES & EVENTS BOARD
+     04. NAVER BLOG & CAFE STYLE BOARD (공지 · 이벤트 · 유저소통)
   ========================= */
-  const spaBoardState = {
-    notice: { posts: new Array(), category: 'ALL', selectedId: null, tab: 'list' },
-    event: { posts: new Array(), category: 'ALL', selectedId: null, tab: 'list' }
+  const richBoardState = {
+    notice: { posts: new Array(), selectedId: null, tab: 'list', searchTag: '', openSections: { GENERAL: true, POLICY: true, PATCH: true } },
+    event: { posts: new Array(), selectedId: null, tab: 'list', searchTag: '', openSections: { INGAME: true, WEB: true, SEASON: true } },
+    community: { posts: new Array(), selectedId: null, tab: 'list', searchTag: '', openSections: { FREE: true, IDEA: true, QUESTION: true } }
   };
 
-  async function renderSpaBoard(boardType, rootId) {
+  const RICH_BOARD_META = {
+    notice: {
+      endpoint: '/notices',
+      categories: [
+        { k: 'GENERAL', l: '전체공지' },
+        { k: 'POLICY', l: '서버운영방침' },
+        { k: 'PATCH', l: '패치노트' }
+      ],
+      allowSchedule: true
+    },
+    event: {
+      endpoint: '/events',
+      categories: [
+        { k: 'INGAME', l: '인게임이벤트' },
+        { k: 'WEB', l: '홈페이지이벤트' },
+        { k: 'SEASON', l: '시즌이벤트' }
+      ],
+      allowSchedule: true
+    },
+    community: {
+      endpoint: '/community',
+      categories: [
+        { k: 'FREE', l: '자유게시판' },
+        { k: 'IDEA', l: '아이디어 게시판' },
+        { k: 'QUESTION', l: '질문 · 팁' }
+      ],
+      allowSchedule: false
+    }
+  };
+
+  async function renderRichCafeBoard(boardType, rootId) {
     const root = document.getElementById(rootId);
     if (!root) return;
     const user = getUserSafe();
     const staff = isStaffSafe(user);
-    const endpointBase = boardType === 'event' ? '/events' : '/notices';
-    const state = spaBoardState[boardType];
-
-    const categories = boardType === 'event'
-      ? [{ k: 'ALL', l: '전체' }, { k: 'INGAME', l: '인게임이벤트' }, { k: 'WEB', l: '홈페이지이벤트' }, { k: 'SEASON', l: '시즌이벤트' }]
-      : [{ k: 'ALL', l: '전체' }, { k: 'GENERAL', l: '전체공지' }, { k: 'POLICY', l: '서버운영방침' }, { k: 'PATCH', l: '패치노트' }];
+    const meta = RICH_BOARD_META[boardType];
+    const state = richBoardState[boardType];
+    const canWrite = boardType === 'community' ? Boolean(user) : staff;
 
     root.innerHTML = '';
-    const tabRow = makeEl('div', 'display:flex;justify-content:center;gap:10px;margin-bottom:1.5rem;');
-    const listTabBtn = makeEl('button', '', '목록 및 상세');
-    listTabBtn.type = 'button';
-    listTabBtn.className = `notice-cat-btn ${state.tab === 'list' ? 'active' : ''}`;
-    listTabBtn.onclick = () => { state.tab = 'list'; renderSpaBoard(boardType, rootId); };
-    tabRow.appendChild(listTabBtn);
 
-    if (staff) {
-      const writeTabBtn = makeEl('button', '', '+ 새 글 작성 / 예약');
-      writeTabBtn.type = 'button';
-      writeTabBtn.className = `notice-cat-btn ${state.tab === 'write' ? 'active' : ''}`;
-      writeTabBtn.onclick = () => { state.tab = 'write'; renderSpaBoard(boardType, rootId); };
-      tabRow.appendChild(writeTabBtn);
+    // 상단 모드 전환 바 + 해시태그 검색창
+    const topBar = makeEl('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:1.5rem;padding:12px 16px;border-radius:12px;background:var(--surface-elevated);border:1px solid var(--card-border);');
+    const leftTabs = makeEl('div', 'display:flex;gap:8px;');
+    const viewBtn = makeEl('button', '', '📖 블로그/카페 보기');
+    viewBtn.type = 'button';
+    viewBtn.className = `notice-cat-btn ${state.tab === 'list' ? 'active' : ''}`;
+    viewBtn.onclick = () => { state.tab = 'list'; renderRichCafeBoard(boardType, rootId); };
+    leftTabs.appendChild(viewBtn);
+
+    if (canWrite) {
+      const writeBtn = makeEl('button', '', '✍️ 글쓰기');
+      writeBtn.type = 'button';
+      writeBtn.className = `notice-cat-btn ${state.tab === 'write' ? 'active' : ''}`;
+      writeBtn.onclick = () => { state.tab = 'write'; renderRichCafeBoard(boardType, rootId); };
+      leftTabs.appendChild(writeBtn);
     }
-    root.appendChild(tabRow);
+    topBar.appendChild(leftTabs);
 
-    if (state.tab === 'write' && staff) {
-      const form = makeEl('form', '');
-      form.className = 'notice-write-box';
-      const titleStrong = makeEl('strong', '', '새 게시글 작성 (즉시 또는 예약발송)');
-      titleStrong.id = `${boardType}FormTitle`;
-      const editIdInput = makeEl('input', '');
-      editIdInput.type = 'hidden';
-      editIdInput.id = `${boardType}EditId`;
+    // 해시태그 실시간 검색창 (최신순 정렬)
+    const searchWrap = makeEl('form', 'display:flex;align-items:center;gap:6px;');
+    const tagInput = makeEl('input', 'padding:7px 12px;border-radius:999px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);font-size:0.82rem;width:200px;');
+    tagInput.type = 'text';
+    tagInput.placeholder = '#해시태그 검색 (최신순)';
+    tagInput.value = state.searchTag;
+    const tagSearchBtn = makeEl('button', '', '검색');
+    tagSearchBtn.type = 'submit';
+    tagSearchBtn.className = 'notice-cat-btn';
+    searchWrap.append(tagInput, tagSearchBtn);
+    if (state.searchTag) {
+      const resetTagBtn = makeEl('button', '', '초기화');
+      resetTagBtn.type = 'button';
+      resetTagBtn.className = 'notice-cat-btn';
+      resetTagBtn.onclick = () => { state.searchTag = ''; renderRichCafeBoard(boardType, rootId); };
+      searchWrap.appendChild(resetTagBtn);
+    }
+    searchWrap.onsubmit = (e) => {
+      e.preventDefault();
+      state.searchTag = tagInput.value.trim().replace(/^#+/, '');
+      state.tab = 'list';
+      renderRichCafeBoard(boardType, rootId);
+    };
+    topBar.appendChild(searchWrap);
+    root.appendChild(topBar);
 
-      const catSelect = makeEl('select', '');
-      catSelect.id = `${boardType}CatSelect`;
-      categories.filter((c) => c.k !== 'ALL').forEach((c) => {
-        const opt = makeEl('option', '', c.l);
-        opt.value = c.k;
-        catSelect.appendChild(opt);
-      });
-
-      const titleInput = makeEl('input', '');
-      titleInput.type = 'text';
-      titleInput.id = `${boardType}TitleInput`;
-      titleInput.placeholder = '제목을 입력하세요';
-      titleInput.required = true;
-
-      const schedInput = makeEl('input', '');
-      schedInput.type = 'datetime-local';
-      schedInput.id = `${boardType}SchedInput`;
-
-      const contentArea = makeEl('textarea', '');
-      contentArea.id = `${boardType}ContentInput`;
-      contentArea.rows = 8;
-      contentArea.placeholder = '내용을 입력하세요 (예약일시 비워두면 즉시 등록)';
-      contentArea.required = true;
-
-      const btnRow = makeEl('div', 'display:flex;gap:10px;');
-      const submitBtn = makeEl('button', 'flex:1;', '등록하기');
-      submitBtn.type = 'submit';
-      submitBtn.id = `${boardType}SubmitBtn`;
-      submitBtn.className = 'submit-button';
-
-      const cancelBtn = makeEl('button', '', '취소');
-      cancelBtn.type = 'button';
-      cancelBtn.className = 'header-button';
-      cancelBtn.onclick = () => { state.tab = 'list'; renderSpaBoard(boardType, rootId); };
-
-      btnRow.append(submitBtn, cancelBtn);
-      form.append(titleStrong, editIdInput, catSelect, titleInput, schedInput, contentArea, btnRow);
-
-      form.onsubmit = async (e) => {
-        e.preventDefault();
-        const editId = editIdInput.value;
-        let scheduledAt = '';
-        if (schedInput.value) {
-          const parsed = new Date(schedInput.value);
-          if (!Number.isNaN(parsed.getTime())) {
-            scheduledAt = parsed.toISOString();
-          }
-        }
-        try {
-          const res = await apiRequest(editId ? `${endpointBase}/${encodeURIComponent(editId)}` : endpointBase, {
-            method: editId ? 'PUT' : 'POST',
-            body: JSON.stringify({
-              category: catSelect.value,
-              title: titleInput.value.trim(),
-              content: contentArea.value.trim(),
-              scheduledAt
-            })
-          });
-          alert(res.message || '저장되었습니다.');
-          state.tab = 'list';
-          state.selectedId = res.post?.id || editId;
-          await renderSpaBoard(boardType, rootId);
-        } catch (err) {
-          alert(err.message);
-        }
-      };
-      root.appendChild(form);
+    // [글쓰기 모드 - 네이버 블로그 스타일 리치 에디터 + 바로발송/예약발송 분리]
+    if (state.tab === 'write' && canWrite) {
+      renderRichBlogEditor(root, boardType, rootId, null);
       return;
     }
 
-    const catRow = makeEl('div', 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.25rem;');
-    categories.forEach((c) => {
-      const btn = makeEl('button', '', c.l);
-      btn.type = 'button';
-      btn.className = `notice-cat-btn ${state.category === c.k ? 'active' : ''}`;
-      btn.onclick = () => { state.category = c.k; renderSpaBoard(boardType, rootId); };
-      catRow.appendChild(btn);
-    });
-    root.appendChild(catRow);
+    // [열람 모드 - 좌측 고정 아코디언 토글 섹션 + 우측 블로그 본문 뷰어]
+    const layout = makeEl('div', 'display:grid;grid-template-columns:280px 1fr;gap:22px;align-items:start;');
+    if (window.innerWidth < 820) layout.style.gridTemplateColumns = '1fr';
 
-    const grid = makeEl('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start;');
-    const listBox = makeEl('div', '');
-    listBox.id = `${boardType}ListBox`;
-    listBox.innerHTML = '<div class="empty-state">게시글 목록을 불러오는 중...</div>';
+    const sidebar = makeEl('aside', 'position:sticky;top:90px;padding:14px;border-radius:14px;background:var(--surface-elevated);border:1px solid var(--card-border);display:flex;flex-direction:column;gap:10px;');
+    sidebar.id = `${boardType}SidebarBox`;
+    sidebar.innerHTML = '<div class="empty-state">목록 불러오는 중...</div>';
 
-    const detailBox = makeEl('div', 'padding:1.75rem;border-radius:14px;background:var(--card-bg);border:1px solid var(--card-border);');
-    detailBox.id = `${boardType}DetailBox`;
-    detailBox.innerHTML = '<div class="empty-state">목록에서 게시글을 선택해 주세요.</div>';
+    const articleViewer = makeEl('article', 'padding:2rem;border-radius:16px;background:var(--card-bg);border:1px solid var(--card-border);min-height:420px;');
+    articleViewer.id = `${boardType}ArticleBox`;
+    articleViewer.innerHTML = '<div class="empty-state">좌측 섹션에서 게시글을 선택해 주세요.</div>';
 
-    grid.append(listBox, detailBox);
-    root.appendChild(grid);
+    layout.append(sidebar, articleViewer);
+    root.appendChild(layout);
 
     try {
-      const data = await apiRequest(endpointBase, { method: 'GET' });
+      const query = state.searchTag ? `${meta.endpoint}?tag=${encodeURIComponent(state.searchTag)}` : meta.endpoint;
+      const data = await apiRequest(query, { method: 'GET' });
       state.posts = Array.isArray(data.posts) ? data.posts : new Array();
-      drawSpaBoardList(boardType, rootId);
-      if (state.selectedId && state.posts.some((p) => p.id === state.selectedId)) {
-        await drawSpaBoardDetail(boardType, rootId, state.selectedId);
+      drawCafeSidebarAccordion(boardType, rootId);
+
+      const targetId = state.selectedId && state.posts.some((p) => p.id === state.selectedId)
+        ? state.selectedId
+        : (state.posts[0]?.id || null);
+
+      if (targetId) {
+        await drawBlogArticleViewer(boardType, rootId, targetId);
+      } else {
+        articleViewer.innerHTML = `<div class="empty-state">${state.searchTag ? `#${escapeHtml(state.searchTag)} 태그가 달린 게시글이 없습니다.` : '등록된 게시글이 없습니다.'}</div>`;
       }
     } catch (err) {
-      listBox.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+      sidebar.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
     }
   }
 
-  function drawSpaBoardList(boardType, rootId) {
-    const state = spaBoardState[boardType];
-    const listBox = document.getElementById(`${boardType}ListBox`);
-    if (!listBox) return;
+  function renderRichBlogEditor(root, boardType, rootId, editPost) {
+    const meta = RICH_BOARD_META[boardType];
+    const state = richBoardState[boardType];
 
-    const filtered = state.posts.filter((p) => state.category === 'ALL' || p.category === state.category);
-    if (filtered.length === 0) {
-      listBox.innerHTML = '<div class="empty-state">등록된 게시글이 없습니다.</div>';
-      return;
+    const form = makeEl('form', 'padding:1.75rem;border-radius:16px;background:var(--surface-elevated);border:1px solid var(--card-border);display:flex;flex-direction:column;gap:12px;');
+    form.appendChild(makeEl('strong', 'font-size:1.05rem;color:var(--accent);', editPost ? '✍️ 게시글 수정' : '✍️ 블로그 스타일 새 글 작성'));
+
+    const topFields = makeEl('div', 'display:flex;gap:10px;flex-wrap:wrap;');
+    const catSelect = makeEl('select', 'padding:10px 12px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);');
+    meta.categories.forEach((c) => {
+      const opt = makeEl('option', '', c.l);
+      opt.value = c.k;
+      if (editPost && editPost.category === c.k) opt.selected = true;
+      catSelect.appendChild(opt);
+    });
+
+    const titleInput = makeEl('input', 'flex:1;min-width:220px;padding:10px 14px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);font-size:0.95rem;font-weight:600;');
+    titleInput.type = 'text';
+    titleInput.placeholder = '블로그 제목을 입력하세요';
+    titleInput.required = true;
+    if (editPost) titleInput.value = editPost.title;
+    topFields.append(catSelect, titleInput);
+    form.appendChild(topFields);
+
+    // 블로그 서식 툴바 (글씨크기 · 글씨색 · 굵게 · 기울임 · 밑줄 · 좌/가운데/우측 정렬 · 사진첨부)
+    const toolbar = makeEl('div', 'display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:var(--input-bg);border:1px solid var(--card-border);');
+
+    const sizeSel = makeEl('select', 'padding:4px 8px;border-radius:6px;border:1px solid var(--card-border);background:var(--surface);color:var(--text-main);font-size:0.78rem;');
+    [['3', '기본 크기'], ['2', '작게'], ['4', '조금 크게'], ['5', '크게'], ['6', '제목 크기']].forEach(([v, l]) => {
+      const o = makeEl('option', '', l);
+      o.value = v;
+      sizeSel.appendChild(o);
+    });
+    sizeSel.onchange = () => { document.execCommand('fontSize', false, sizeSel.value); editorDiv.focus(); };
+
+    const colorInput = makeEl('input', 'width:30px;height:28px;border:0;background:transparent;cursor:pointer;');
+    colorInput.type = 'color';
+    colorInput.title = '글자 색상';
+    colorInput.value = '#D8B4FE';
+    colorInput.oninput = () => { document.execCommand('foreColor', false, colorInput.value); editorDiv.focus(); };
+
+    const makeToolBtn = (label, title, cmd) => {
+      const b = makeEl('button', 'padding:4px 9px;border-radius:6px;border:1px solid var(--card-border);background:var(--surface);color:var(--text-main);font-size:0.78rem;', label);
+      b.type = 'button';
+      b.title = title;
+      b.onclick = () => { document.execCommand(cmd, false, null); editorDiv.focus(); };
+      return b;
+    };
+
+    const imgFileInput = makeEl('input', 'display:none;');
+    imgFileInput.type = 'file';
+    imgFileInput.accept = 'image/*';
+    const imgBtn = makeEl('button', 'padding:4px 10px;border-radius:6px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:0.78rem;font-weight:700;', '🖼️ 사진첨부');
+    imgBtn.type = 'button';
+    imgBtn.onclick = () => imgFileInput.click();
+
+    imgFileInput.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      imgFileInput.value = '';
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/upload/inquiry-image', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        editorDiv.focus();
+        document.execCommand('insertHTML', false, `<div style="margin:12px 0;"><img src="${data.url}" style="max-width:100%;border-radius:10px;" /></div>`);
+      } else {
+        alert(data.error || '이미지 업로드 실패');
+      }
+    };
+
+    toolbar.append(
+      sizeSel,
+      colorInput,
+      makeToolBtn('B', '굵게', 'bold'),
+      makeToolBtn('I', '기울임', 'italic'),
+      makeToolBtn('U', '밑줄', 'underline'),
+      makeToolBtn('왼쪽정렬', '왼쪽 정렬', 'justifyLeft'),
+      makeToolBtn('가운데정렬', '가운데 정렬', 'justifyCenter'),
+      makeToolBtn('오른쪽정렬', '오른쪽 정렬', 'justifyRight'),
+      imgFileInput,
+      imgBtn
+    );
+    form.appendChild(toolbar);
+
+    // 본문 리치 에디터 영역
+    const editorDiv = makeEl('div', 'min-height:260px;padding:16px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);font-size:0.95rem;line-height:1.8;outline:none;overflow-y:auto;');
+    editorDiv.contentEditable = 'true';
+    if (editPost) editorDiv.innerHTML = editPost.content;
+    form.appendChild(editorDiv);
+
+    // 해시태그 입력칸
+    const tagField = makeEl('input', 'padding:10px 12px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);font-size:0.84rem;');
+    tagField.type = 'text';
+    tagField.placeholder = '해시태그 입력 (예: #패치노트 #농사팁 #이벤트 — 띄어쓰기나 쉼표로 구분)';
+    if (editPost && Array.isArray(editPost.hashtags)) {
+      tagField.value = editPost.hashtags.map((t) => `#${t}`).join(' ');
+    }
+    form.appendChild(tagField);
+
+    // 바로 발송 vs 예약 발송 분리 선택 (공지/이벤트 신규 작성 시)
+    let sendMode = 'NOW';
+    let schedInput = null;
+    if (!editPost && meta.allowSchedule) {
+      const sendBox = makeEl('div', 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:8px;background:var(--input-bg);border:1px solid var(--card-border);');
+      const nowBtn = makeEl('button', '', '🚀 바로 발송');
+      nowBtn.type = 'button';
+      nowBtn.className = 'notice-cat-btn active';
+
+      const schedBtn = makeEl('button', '', '⏰ 예약 발송');
+      schedBtn.type = 'button';
+      schedBtn.className = 'notice-cat-btn';
+
+      schedInput = makeEl('input', 'padding:6px 10px;border-radius:6px;border:1px solid var(--card-border);background:var(--surface);color:var(--text-main);font-size:0.82rem;');
+      schedInput.type = 'datetime-local';
+      schedInput.hidden = true;
+
+      nowBtn.onclick = () => {
+        sendMode = 'NOW';
+        schedInput.hidden = true;
+        nowBtn.classList.add('active');
+        schedBtn.classList.remove('active');
+      };
+      schedBtn.onclick = () => {
+        sendMode = 'SCHEDULE';
+        schedInput.hidden = false;
+        schedBtn.classList.add('active');
+        nowBtn.classList.remove('active');
+      };
+
+      sendBox.append(nowBtn, schedBtn, schedInput);
+      form.appendChild(sendBox);
     }
 
-    listBox.innerHTML = '';
-    filtered.forEach((item) => {
-      const card = makeEl('div', 'padding:14px 16px;margin-bottom:10px;cursor:pointer;');
-      card.className = 'content-card';
-      if (item.id === state.selectedId) {
-        card.style.borderColor = 'var(--accent)';
-        card.style.background = 'var(--surface-elevated)';
+    const bottomBtns = makeEl('div', 'display:flex;gap:10px;');
+    const submitBtn = makeEl('button', 'flex:1;', editPost ? '수정 완료' : '게시글 등록');
+    submitBtn.type = 'submit';
+    submitBtn.className = 'submit-button';
+
+    const cancelBtn = makeEl('button', '', '취소');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'header-button';
+    cancelBtn.onclick = () => { state.tab = 'list'; renderRichCafeBoard(boardType, rootId); };
+
+    bottomBtns.append(submitBtn, cancelBtn);
+    form.appendChild(bottomBtns);
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      let scheduledAt = '';
+      if (sendMode === 'SCHEDULE' && schedInput) {
+        if (!schedInput.value) {
+          alert('예약발송 날짜와 시간을 선택해 주세요.');
+          return;
+        }
+        scheduledAt = new Date(schedInput.value).toISOString();
       }
-      const top = makeEl('div', 'display:flex;justify-content:space-between;margin-bottom:4px;');
-      top.appendChild(makeEl('span', 'font-size:0.74rem;font-weight:700;color:var(--accent);', `[${item.categoryLabel}]`));
-      if (item.isScheduled) {
-        top.appendChild(makeEl('span', 'padding:2px 8px;border-radius:999px;background:rgba(232,165,184,0.18);color:var(--danger);font-size:0.7rem;font-weight:700;', '예약중'));
+
+      try {
+        const res = await apiRequest(editPost ? `${meta.endpoint}/${encodeURIComponent(editPost.id)}` : meta.endpoint, {
+          method: editPost ? 'PUT' : 'POST',
+          body: JSON.stringify({
+            category: catSelect.value,
+            title: titleInput.value.trim(),
+            content: editorDiv.innerHTML.trim(),
+            hashtags: tagField.value,
+            sendMode,
+            scheduledAt
+          })
+        });
+        alert(res.message || '저장되었습니다.');
+        state.tab = 'list';
+        state.selectedId = res.post?.id || editPost?.id || null;
+        await renderRichCafeBoard(boardType, rootId);
+      } catch (err) {
+        alert(err.message);
       }
-      card.append(top, makeEl('h4', 'font-size:0.94rem;color:var(--text-main);margin-bottom:4px;', item.title), makeEl('small', 'font-size:0.72rem;color:var(--text-muted);', `${item.authorName} · ${new Date(item.publishedAt).toLocaleString('ko-KR')}`));
-      card.onclick = () => drawSpaBoardDetail(boardType, rootId, item.id);
-      listBox.appendChild(card);
+    };
+
+    root.appendChild(form);
+  }
+
+  function drawCafeSidebarAccordion(boardType, rootId) {
+    const sidebar = document.getElementById(`${boardType}SidebarBox`);
+    if (!sidebar) return;
+    const meta = RICH_BOARD_META[boardType];
+    const state = richBoardState[boardType];
+
+    sidebar.innerHTML = '';
+    sidebar.appendChild(makeEl('strong', 'font-size:0.84rem;color:var(--accent);padding:4px 6px;', state.searchTag ? `🔍 #${state.searchTag} 검색 결과` : '📂 섹션별 게시글 목차'));
+
+    meta.categories.forEach((cat) => {
+      const catPosts = state.posts.filter((p) => p.category === cat.k);
+      const isOpen = Boolean(state.openSections[cat.k]);
+
+      const secBox = makeEl('div', 'border:1px solid var(--card-border);border-radius:10px;overflow:hidden;background:var(--card-bg);');
+      const headerBtn = makeEl('button', 'width:100%;padding:10px 12px;border:0;background:var(--surface);color:var(--text-main);font-size:0.84rem;font-weight:700;display:flex;justify-content:space-between;align-items:center;', '');
+      headerBtn.type = 'button';
+      headerBtn.innerHTML = `<span>${escapeHtml(cat.l)} (${catPosts.length})</span><span>${isOpen ? '▾' : '▸'}</span>`;
+      headerBtn.onclick = () => {
+        state.openSections[cat.k] = !isOpen;
+        drawCafeSidebarAccordion(boardType, rootId);
+      };
+      secBox.appendChild(headerBtn);
+
+      if (isOpen) {
+        const listDiv = makeEl('div', 'padding:6px;display:flex;flex-direction:column;gap:4px;');
+        if (catPosts.length === 0) {
+          listDiv.appendChild(makeEl('small', 'padding:6px 8px;color:var(--text-muted);font-size:0.76rem;', '등록된 글 없음'));
+        } else {
+          catPosts.forEach((p) => {
+            const itemBtn = makeEl('button', `text-align:left;padding:7px 9px;border-radius:6px;border:0;font-size:0.8rem;cursor:pointer;background:${p.id === state.selectedId ? 'var(--accent-strong)' : 'transparent'};color:${p.id === state.selectedId ? '#FFFFFF' : 'var(--text-sub)'};`, `${p.isScheduled ? '[예약] ' : ''}${p.title}`);
+            itemBtn.type = 'button';
+            itemBtn.onclick = () => drawBlogArticleViewer(boardType, rootId, p.id);
+            listDiv.appendChild(itemBtn);
+          });
+        }
+        secBox.appendChild(listDiv);
+      }
+
+      sidebar.appendChild(secBox);
     });
   }
 
-  async function drawSpaBoardDetail(boardType, rootId, postId) {
-    const state = spaBoardState[boardType];
+  async function drawBlogArticleViewer(boardType, rootId, postId) {
+    const state = richBoardState[boardType];
+    const meta = RICH_BOARD_META[boardType];
     state.selectedId = postId;
-    drawSpaBoardList(boardType, rootId);
+    drawCafeSidebarAccordion(boardType, rootId);
 
     const post = state.posts.find((p) => p.id === postId);
-    const detailBox = document.getElementById(`${boardType}DetailBox`);
-    if (!post || !detailBox) return;
+    const box = document.getElementById(`${boardType}ArticleBox`);
+    if (!post || !box) return;
 
     const user = getUserSafe();
-    const staff = isStaffSafe(user);
-    const endpointBase = boardType === 'event' ? '/events' : '/notices';
-    detailBox.innerHTML = '<div class="empty-state">불러오는 중...</div>';
+    const canManage = isStaffSafe(user) || (user && post.authorId === user.id);
+    box.innerHTML = '게시글을 불러오는 중...';
 
     try {
-      const cData = await apiRequest(`${endpointBase}/${encodeURIComponent(postId)}/comments`, { method: 'GET' });
+      const cData = await apiRequest(`${meta.endpoint}/${encodeURIComponent(postId)}/comments`, { method: 'GET' });
       const comments = Array.isArray(cData.comments) ? cData.comments : new Array();
-      detailBox.innerHTML = '';
+      box.innerHTML = '';
 
-      const head = makeEl('div', 'padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--card-border);');
-      const topRow = makeEl('div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;');
-      topRow.appendChild(makeEl('span', 'font-size:0.76rem;font-weight:700;color:var(--accent);', `[${post.categoryLabel}]`));
+      const header = makeEl('div', 'padding-bottom:16px;margin-bottom:20px;border-bottom:1px solid var(--card-border);');
+      const topRow = makeEl('div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;');
+      topRow.appendChild(makeEl('span', 'font-size:0.8rem;font-weight:700;color:var(--accent);', `[${post.categoryLabel}] ${post.isScheduled ? '· ⏰ 예약발송 대기중' : ''}`));
 
-      if (staff) {
-        const btnGroup = makeEl('div', 'display:flex;gap:8px;');
+      if (canManage) {
+        const btns = makeEl('div', 'display:flex;gap:8px;');
         const editBtn = makeEl('button', '', '수정');
         editBtn.type = 'button';
         editBtn.className = 'notice-cat-btn';
         editBtn.onclick = () => {
-          state.tab = 'write';
-          renderSpaBoard(boardType, rootId).then(() => {
-            document.getElementById(`${boardType}FormTitle`).textContent = '게시글 수정';
-            document.getElementById(`${boardType}EditId`).value = post.id;
-            document.getElementById(`${boardType}CatSelect`).value = post.category;
-            document.getElementById(`${boardType}TitleInput`).value = post.title;
-            document.getElementById(`${boardType}ContentInput`).value = post.content;
-            document.getElementById(`${boardType}SubmitBtn`).textContent = '수정 완료';
-          });
+          const root = document.getElementById(rootId);
+          root.innerHTML = '';
+          renderRichBlogEditor(root, boardType, rootId, post);
         };
         const delBtn = makeEl('button', 'border-color:var(--danger);color:var(--danger);', '삭제');
         delBtn.type = 'button';
         delBtn.className = 'notice-cat-btn';
         delBtn.onclick = async () => {
           if (!confirm('이 게시글을 삭제하시겠습니까?')) return;
-          await apiRequest(`${endpointBase}/${encodeURIComponent(post.id)}`, { method: 'DELETE' });
+          await apiRequest(`${meta.endpoint}/${encodeURIComponent(post.id)}`, { method: 'DELETE' });
           state.selectedId = null;
-          await renderSpaBoard(boardType, rootId);
+          await renderRichCafeBoard(boardType, rootId);
         };
-        btnGroup.append(editBtn, delBtn);
-        topRow.appendChild(btnGroup);
+        btns.append(editBtn, delBtn);
+        topRow.appendChild(btns);
       }
 
-      head.append(topRow, makeEl('h3', 'font-size:1.2rem;color:var(--text-main);margin-bottom:4px;', post.title), makeEl('small', 'font-size:0.74rem;color:var(--text-muted);', `${post.authorName} · ${new Date(post.publishedAt).toLocaleString('ko-KR')}`));
-      detailBox.append(head, makeEl('div', 'font-size:0.9rem;color:var(--text-sub);white-space:pre-wrap;line-height:1.8;min-height:120px;margin-bottom:1.5rem;', post.content));
+      header.append(
+        topRow,
+        makeEl('h2', 'font-size:1.45rem;color:var(--text-main);margin-bottom:6px;line-height:1.4;', post.title),
+        makeEl('small', 'font-size:0.78rem;color:var(--text-muted);', `작성자: ${post.authorName} · 게시일: ${new Date(post.publishedAt).toLocaleString('ko-KR')}`)
+      );
+      box.appendChild(header);
 
-      const commentWrap = makeEl('div', 'padding-top:1rem;border-top:1px solid var(--card-border);');
-      commentWrap.appendChild(makeEl('h4', 'font-size:0.88rem;color:var(--accent);margin-bottom:10px;', `댓글 (${comments.length})`));
+      const bodyDiv = makeEl('div', 'font-size:0.96rem;color:var(--text-main);line-height:1.85;min-height:180px;margin-bottom:1.8rem;word-break:break-word;');
+      bodyDiv.innerHTML = post.content;
+      box.appendChild(bodyDiv);
+
+      if (Array.isArray(post.hashtags) && post.hashtags.length > 0) {
+        const tagRow = makeEl('div', 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1.8rem;');
+        post.hashtags.forEach((tag) => {
+          const chip = makeEl('button', 'padding:4px 12px;border-radius:999px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:0.78rem;cursor:pointer;', `#${tag}`);
+          chip.type = 'button';
+          chip.onclick = () => {
+            state.searchTag = tag;
+            renderRichCafeBoard(boardType, rootId);
+          };
+          tagRow.appendChild(chip);
+        });
+        box.appendChild(tagRow);
+      }
+
+      const commentSec = makeEl('div', 'padding-top:1.2rem;border-top:1px solid var(--card-border);');
+      commentSec.appendChild(makeEl('h4', 'font-size:0.9rem;color:var(--accent);margin-bottom:12px;', `💬 댓글 (${comments.length})`));
 
       comments.forEach((c) => {
-        const cItem = makeEl('div', 'padding:10px 14px;border-radius:8px;background:var(--surface-elevated);border:1px solid var(--card-border);margin-bottom:8px;');
-        const cTop = makeEl('div', 'display:flex;justify-content:space-between;align-items:center;font-size:0.76rem;margin-bottom:4px;');
+        const cCard = makeEl('div', 'padding:10px 14px;border-radius:10px;background:var(--surface-elevated);border:1px solid var(--card-border);margin-bottom:8px;');
+        const cTop = makeEl('div', 'display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;margin-bottom:4px;');
         cTop.appendChild(makeEl('strong', 'color:var(--accent);', `${c.authorNickname} (${c.authorRole})`));
         const cRight = makeEl('div', 'display:flex;align-items:center;gap:8px;');
         cRight.appendChild(makeEl('span', 'color:var(--text-muted);', new Date(c.createdAt).toLocaleString('ko-KR')));
         if (c.canDelete) {
-          const cDel = makeEl('button', 'border:0;background:transparent;color:var(--danger);font-size:0.74rem;', '삭제');
+          const cDel = makeEl('button', 'border:0;background:transparent;color:var(--danger);font-size:0.75rem;', '삭제');
           cDel.type = 'button';
           cDel.onclick = async () => {
             if (!confirm('댓글을 삭제하시겠습니까?')) return;
-            await apiRequest(`${endpointBase}/${encodeURIComponent(post.id)}/comments/${encodeURIComponent(c.id)}`, { method: 'DELETE' });
-            await drawSpaBoardDetail(boardType, rootId, post.id);
+            await apiRequest(`${meta.endpoint}/${encodeURIComponent(post.id)}/comments/${encodeURIComponent(c.id)}`, { method: 'DELETE' });
+            await drawBlogArticleViewer(boardType, rootId, post.id);
           };
           cRight.appendChild(cDel);
         }
         cTop.appendChild(cRight);
-        cItem.append(cTop, makeEl('div', 'font-size:0.85rem;color:var(--text-main);white-space:pre-wrap;', c.content));
-        commentWrap.appendChild(cItem);
+        cCard.append(cTop, makeEl('div', 'font-size:0.86rem;color:var(--text-main);white-space:pre-wrap;', c.content));
+        commentSec.appendChild(cCard);
       });
 
       if (user) {
-        const cForm = makeEl('form', 'display:flex;gap:8px;margin-top:8px;');
-        const cInput = makeEl('input', 'flex:1;padding:10px 12px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);font-size:0.84rem;');
+        const cForm = makeEl('form', 'display:flex;gap:8px;margin-top:10px;');
+        const cInput = makeEl('input', 'flex:1;padding:10px 12px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);font-size:0.85rem;');
         cInput.type = 'text';
-        cInput.placeholder = '댓글 입력 (USER는 삭제 불가 · GUIDE는 본인 댓글 삭제 가능)';
+        cInput.placeholder = '댓글을 입력하세요...';
         cInput.required = true;
-        const cSubmit = makeEl('button', 'margin-top:0;padding:0 18px;font-size:0.8rem;', '등록');
+        const cSubmit = makeEl('button', 'margin-top:0;padding:0 18px;font-size:0.82rem;', '등록');
         cSubmit.type = 'submit';
         cSubmit.className = 'submit-button';
         cForm.append(cInput, cSubmit);
         cForm.onsubmit = async (e) => {
           e.preventDefault();
           if (!cInput.value.trim()) return;
-          await apiRequest(`${endpointBase}/${encodeURIComponent(post.id)}/comments`, { method: 'POST', body: JSON.stringify({ content: cInput.value.trim() }) });
-          await drawSpaBoardDetail(boardType, rootId, post.id);
+          await apiRequest(`${meta.endpoint}/${encodeURIComponent(post.id)}/comments`, {
+            method: 'POST',
+            body: JSON.stringify({ content: cInput.value.trim() })
+          });
+          await drawBlogArticleViewer(boardType, rootId, post.id);
         };
-        commentWrap.appendChild(cForm);
+        commentSec.appendChild(cForm);
       }
-      detailBox.appendChild(commentWrap);
+
+      box.appendChild(commentSec);
     } catch (err) {
-      detailBox.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+      box.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
     }
   }
 
