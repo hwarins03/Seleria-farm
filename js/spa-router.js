@@ -2,7 +2,7 @@
    SELERIA FARM — UNIFIED SPA ROUTER (js/spa-router.js)
 ========================================================= */
 (function () {
-  const SPA_VIEWS = ['home', 'notices', 'support', 'events', 'guide', 'staff-guide', 'admin'];
+  const SPA_VIEWS = ['home', 'notices', 'support', 'events', 'community', 'guide', 'staff-guide', 'admin'];
   let activeView = 'home';
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -75,8 +75,9 @@
 
   async function syncActiveSpaView() {
     if (activeView === 'home') await renderHomeNoticePreview();
-    else if (activeView === 'notices') await renderSpaBoard('notice', 'spaNoticeRoot');
-    else if (activeView === 'events') await renderSpaBoard('event', 'spaEventRoot');
+    else if (activeView === 'notices') await renderRichCafeBoard('notice', 'spaNoticeRoot');
+    else if (activeView === 'events') await renderRichCafeBoard('event', 'spaEventRoot');
+    else if (activeView === 'community') await renderRichCafeBoard('community', 'spaCommunityRoot');
     else if (activeView === 'support') await renderSpaSupport('spaSupportRoot');
     else if (activeView === 'staff-guide') await renderSpaStaffGuide();
     else if (activeView === 'admin') await renderSpaAdmin();
@@ -924,7 +925,7 @@
     imgBtn.onclick = () => imgFileInput.click();
 
     imgFileInput.onchange = async (e) => {
-      const file = e.target.files?.[0];
+      const file = e.target.files ? e.target.files[0] : null;
       imgFileInput.value = '';
       if (!file) return;
       const fd = new FormData();
