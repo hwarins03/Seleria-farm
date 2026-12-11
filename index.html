@@ -342,3 +342,151 @@
       </section>
     </div>
   </main>
+  <footer class="site-footer">
+    <div class="footer-logo">SELERIA FARM</div>
+    <div class="footer-socials">
+      <a href="https://discord.gg" target="_blank" rel="noopener noreferrer" class="footer-social" aria-label="Discord">
+        <span>DISCORD</span>
+      </a>
+      <a href="https://naver.com" target="_blank" rel="noopener noreferrer" class="footer-social" aria-label="Naver Cafe">
+        <span>NAVER CAFE</span>
+      </a>
+    </div>
+    <p>© 2026 SELERIA FARM. All rights reserved.</p>
+  </footer>
+
+  <!-- 우측 하단 플로팅 액션 그룹 (문의목록 + 고객센터) -->
+  <div class="floating-support-group">
+    <button type="button" class="inquiry-list-fab" id="openInquiryDrawerBtn">
+      <span>문의목록</span>
+      <span class="fab-count-badge" id="fabInquiryCount">0</span>
+    </button>
+    <a href="#support" class="support-button" id="supportBtn" data-spa-view="support" aria-label="고객센터">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+    </a>
+  </div>
+
+  <!-- 우측 문의목록 드로어 -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="inquiry-drawer" id="inquiryDrawer" aria-hidden="true">
+    <div class="inquiry-drawer-header">
+      <div>
+        <span>SUPPORT TICKETS</span>
+        <h3>내 문의 목록</h3>
+      </div>
+      <button type="button" id="closeInquiryDrawerBtn" aria-label="닫기">×</button>
+    </div>
+    <div class="inquiry-type-tabs" id="drawerTypeTabs">
+      <button type="button" class="active" data-type="ALL">전체</button>
+      <button type="button" data-type="RECOVERY">복구</button>
+      <button type="button" data-type="BUG">버그</button>
+      <button type="button" data-type="CASH">캐시</button>
+      <button type="button" data-type="ETC">기타</button>
+    </div>
+    <div class="inquiry-drawer-body" id="drawerInquiryList">
+      <div class="empty-state">불러오는 중...</div>
+    </div>
+    <div class="inquiry-drawer-footer">
+      <button type="button" class="drawer-secondary-btn" id="drawerRefreshBtn">새로고침</button>
+      <a href="#support" class="drawer-primary-btn" data-spa-view="support">새 문의 작성</a>
+    </div>
+  </aside>
+
+  <!-- 마이페이지 사이드바 -->
+  <div class="profile-backdrop" id="profileBackdrop"></div>
+  <aside class="profile-sidebar" id="profileSidebar" aria-hidden="true">
+    <div class="profile-sidebar-header">
+      <span>MY PROFILE</span>
+      <button type="button" id="closeProfileBtn" aria-label="닫기">×</button>
+    </div>
+    <div class="profile-user-heading">
+      <h2 id="profileNickname">-</h2>
+      <span id="profileRoleBadge">USER</span>
+    </div>
+    <div class="profile-info-row">
+      <span>XBOX GAMERTAG</span>
+      <strong id="profileUsername">-</strong>
+    </div>
+    <div class="profile-info-row">
+      <span>EMAIL</span>
+      <strong id="profileEmail">-</strong>
+    </div>
+    <div class="profile-info-row">
+      <span>NICKNAME CHANGE</span>
+      <div class="nickname-edit-box">
+        <input type="text" id="newNicknameInput" placeholder="새 닉네임 입력" maxlength="20" />
+        <button type="button" id="saveNicknameBtn">변경</button>
+      </div>
+    </div>
+    <div class="profile-management" id="adminManageBox" hidden>
+      <button type="button" id="openMemberModalBtn">회원 등급 관리 (GM/MANAGER)</button>
+    </div>
+    <button type="button" class="logout-button" id="logoutBtn">LOGOUT</button>
+  </aside>
+
+  <!-- 로그인 / 회원가입 모달 -->
+  <div class="modal-overlay" id="authModalOverlay">
+    <div class="auth-modal">
+      <button type="button" class="modal-close" id="closeAuthBtn" aria-label="닫기">×</button>
+      <div class="auth-heading">
+        <span>SELERIA ACCOUNT</span>
+        <h2 id="authModalTitle">LOGIN</h2>
+        <p id="authModalDesc">셀레리아팜 계정으로 로그인하세요</p>
+      </div>
+      <div class="auth-tabs">
+        <button type="button" class="active" id="loginTabBtn">로그인</button>
+        <button type="button" id="registerTabBtn">회원가입</button>
+      </div>
+
+      <form id="loginForm">
+        <label for="loginUsername">Xbox 게이머태그</label>
+        <input type="text" id="loginUsername" placeholder="게이머태그 입력" required />
+        <label for="loginPassword">비밀번호</label>
+        <input type="password" id="loginPassword" placeholder="비밀번호 입력" required />
+        <p class="form-message" id="loginMessage"></p>
+        <button type="submit" class="submit-button" id="loginSubmitBtn">LOGIN</button>
+      </form>
+
+      <form id="registerForm" hidden>
+        <label for="regUsername">Xbox 게이머태그 (아이디)</label>
+        <input type="text" id="regUsername" placeholder="인게임 Xbox 게이머태그" required />
+        <label for="regNickname">홈페이지 닉네임</label>
+        <input type="text" id="regNickname" placeholder="표시될 닉네임 (2~20자)" required />
+        <label for="regEmail">이메일 인증</label>
+        <div style="display:flex;gap:6px;">
+          <input type="email" id="regEmail" placeholder="example@email.com" required />
+          <button type="button" id="sendCodeBtn">인증번호 발송</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <input type="text" id="regCode" placeholder="인증번호 6자리" maxlength="6" disabled />
+          <button type="button" id="verifyCodeBtn" disabled>확인</button>
+        </div>
+        <label for="regPassword">비밀번호</label>
+        <input type="password" id="regPassword" placeholder="8자 이상 입력" required />
+        <p class="form-message" id="registerMessage"></p>
+        <button type="submit" class="submit-button" id="registerSubmitBtn" disabled>REGISTER</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 회원 등급 관리 모달 -->
+  <div class="modal-overlay" id="memberModalOverlay">
+    <div class="member-modal">
+      <button type="button" class="modal-close" id="closeMemberModalBtn" aria-label="닫기">×</button>
+      <div class="auth-heading">
+        <span>STAFF CONTROL</span>
+        <h2>회원 등급 관리</h2>
+        <p>가입된 회원의 권한(USER / GUIDE / MANAGER / GM)을 변경합니다</p>
+      </div>
+      <div class="member-list" id="memberListContainer">
+        <div class="empty-state">회원 목록을 불러오는 중...</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/spa-router.js"></script>
+</body>
+</html>
