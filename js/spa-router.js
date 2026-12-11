@@ -402,7 +402,7 @@
       const toolbar = makeEl('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;');
       toolbar.className = 'notice-toolbar';
       const showAnnualTable = master && masterOnlyToggleMode;
-      toolbar.appendChild(makeEl('strong', '', showAnnualTable ? '📊 연간(1~12월) 전체 운영진 누적 실적표 (전직자 포함)' : '📊 MANAGER 월별 응대 실적'));
+      toolbar.appendChild(makeEl('strong', '', showAnnualTable ? '연간(1~12월) 전체 운영진 누적 실적표 (전직자 포함)' : 'MANAGER 월별 응대 실적'));
 
       const ctrl = makeEl('div', 'display:flex;align-items:center;gap:8px;');
       const dateInput = makeEl('input', 'padding:6px 10px;border-radius:6px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);font-size:0.82rem;');
@@ -503,7 +503,7 @@
       const archiveSec = makeEl('div', 'margin-bottom:2.2rem;');
       const toolbar = makeEl('div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;');
       toolbar.className = 'notice-toolbar';
-      toolbar.appendChild(makeEl('strong', '', '📁 비공개 문의 대응 기록지 (유형별 섹션)'));
+      toolbar.appendChild(makeEl('strong', '', '문의 대응 기록지'));
       const refreshArchBtn = makeEl('button', '', '새로고침');
       refreshArchBtn.type = 'button';
       refreshArchBtn.className = 'notice-cat-btn';
@@ -617,7 +617,7 @@
       const auditSec = makeEl('div', '');
       const toolbar = makeEl('div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;');
       toolbar.className = 'notice-toolbar';
-      toolbar.appendChild(makeEl('strong', '', '🛡️ 최초 관리자 감사 로그 (섹션별 상세 내역)'));
+      toolbar.appendChild(makeEl('strong', '', ' 관리자 감사 로그'));
       const btnWrap = makeEl('div', 'display:flex;gap:8px;');
       const refBtn = makeEl('button', '', '새로고침');
       refBtn.type = 'button';
@@ -843,7 +843,7 @@
 
     const articleViewer = makeEl('article', 'padding:2rem;border-radius:16px;background:var(--card-bg);border:1px solid var(--card-border);min-height:420px;');
     articleViewer.id = `${boardType}ArticleBox`;
-    articleViewer.innerHTML = '<div class="empty-state">좌측 섹션에서 게시글을 선택해 주세요.</div>';
+    articleViewer.innerHTML = '<div class="empty-state">좌측 목록에서 게시글을 선택해 주세요.</div>';
 
     layout.append(sidebar, articleViewer);
     root.appendChild(layout);
@@ -1058,7 +1058,7 @@
     const state = richBoardState[boardType];
 
     sidebar.innerHTML = '';
-    sidebar.appendChild(makeEl('strong', 'font-size:0.84rem;color:var(--accent);padding:4px 6px;', state.searchTag ? `🔍 #${state.searchTag} 검색 결과` : '📂 섹션별 게시글 목차'));
+    sidebar.appendChild(makeEl('strong', 'font-size:0.84rem;color:var(--accent);padding:4px 6px;', state.searchTag ? `🔍 #${state.searchTag} 검색 결과` : '게시글 목차'));
 
     meta.categories.forEach((cat) => {
       const catPosts = state.posts.filter((p) => p.category === cat.k);
