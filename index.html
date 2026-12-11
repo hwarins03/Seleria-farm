@@ -355,19 +355,23 @@
     <p>© 2026 SELERIA FARM. All rights reserved.</p>
   </footer>
 
-  <!-- 우측 하단 플로팅 액션 그룹 (문의목록 + 고객센터) -->
-  <div class="floating-support-group">
+  <!-- 우측 하단 플로팅 액션 그룹 (문의목록 + 기존 초승달 고객센터 아이콘) -->
+  <div class="floating-support-group" aria-label="빠른 이동 버튼">
     <button type="button" class="inquiry-list-fab" id="openInquiryDrawerBtn">
       <span>문의목록</span>
       <span class="fab-count-badge" id="fabInquiryCount">0</span>
     </button>
-    <a href="#support" class="support-button" id="supportBtn" data-spa-view="support" aria-label="고객센터">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+    <a href="#support" class="support-button" id="supportBtn" data-spa-view="support" aria-label="고객센터" title="고객센터">
+      <svg viewBox="0 0 64 64" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 35 10 C 20 12 11 25 13 40 C 15 53 28 60 41 58 C 48 56 53 52 56 46 C 46 50 34 45 29 35 C 24 25 27 15 35 10 Z" />
+        <path d="M 31 38 Q 32 32 34 27" />
+        <path d="M 33 31 C 29 30 26 26 27 22 C 31 22 34 26 33 31 Z" />
+        <path d="M 33 33 C 37 33 41 30 41 26 C 37 26 34 29 33 33 Z" />
+        <path d="M 46 14 Q 46 21 53 21 Q 46 21 46 28 Q 46 21 39 21 Q 46 21 46 14 Z" />
       </svg>
     </a>
   </div>
-
+  
   <!-- 우측 문의목록 드로어 -->
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="inquiry-drawer" id="inquiryDrawer" aria-hidden="true">
