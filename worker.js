@@ -902,6 +902,424 @@ async function deleteRichComment(request, env, boardType, postId, commentId) {
     return errorResponse("댓글 삭제 중 오류가 발생했습니다.", 500);
   }
 }
+function isStaffUser(user) {
+  return Boolean(user && (isManager(user) || isGM(user)));
+}
+
+function isGuideUser(user) {
+  return Boolean(user && normalizeRole(user.role) === "GUIDE");
+}
+
+function parseScheduledIso(rawScheduled) {
+  const val = String(rawScheduled || "").trim();
+  if (!val) return null;
+  const parsed = new Date(val);
+  return Number.isNaN(parsed.getTime()) ? "INVALID" : parsed.toISOString();
+}
+
+/* =========================
+   STAFF GUIDE BOARD & READ RECEIPTS
+========================= */
+
+async function ensureStaffGuideTables(env) {
+  await env.DB.batch([
+    env.DB.prepare(`
+      CREATE TABLE IF NOT EXISTS staff_guides (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL,
+        author_id TEXT NOT NULL,
+        author_name TEXT NOT NULL,
+        author_role TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    `),
+    env.DB.prepare(`
+      CREATE TABLE IF NOT EXISTS staff_guide_reads (
+        guide_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        gamertag TEXT NOT NULL,
+        nickname TEXT NOT NULL,
+        role TEXT NOT NULL,
+        read_at TEXT NOT NULL,
+        PRIMARY KEY (guide_id, user_id)
+      )
+    `)
+  ]);
+}
+
+function canAccessStaffGuide(user) {
+  if (!user) return false;
+  const r = normalizeRole(user.role);
+  return r === "GUIDE" || r === "MANAGER" || r === "GM" || isMasterGM(user);
+}
+
+async function listStaffGuides(request, env) {
+  try {
+    const user = await getCurrentUser(request, env);
+    if (!user || !canAccessStaffGuide(user)) {
+      return errorResponse("GUIDE 안내 지침 열람 권한이 없습니다.", 403);
+    }
+
+    await ensureStaffGuideTables(env);
+
+    const guidesRes = await env.DB.prepare(`
+      SELECT * FROM staff_guides ORDER BY datetime(created_at) DESC, rowid DESC LIMIT 200
+    `).all();
+
+    const readsRes = await env.DB.prepare(`
+      SELECT * FROM staff_guide_reads ORDER BY datetime(read_at) ASC
+    `).all();
+
+    const readsByGuide = new Map();
+    for (const r of readsRes.results || []) {
+      if (!readsByGuide.has(r.guide_id)) readsByGuide.set(r.guide_id, []);
+      readsByGuide.get(r.guide_id).push({
+        userId: r.user_id,
+        gamertag: r.gamertag,
+        nickname: r.nickname,
+        role: r.role,
+        readAt: r.read_at
+      });
+    }
+
+    const guides = (guidesRes.results || []).map((g) => {
+      const readers = readsByGuide.get(g.id) || [];
+      return {
+        id: g.id,
+        title: g.title,
+        content: g.content,
+        authorName: g.author_name,
+        authorRole: g.author_role,
+        createdAt: g.created_at,
+        updatedAt: g.updated_at,
+        readers,
+        hasReadByMe: readers.some((rd) => rd.userId === user.id)
+      };
+    });
+
+    return json({ success: true, canWrite: isStaffUser(user), guides });
+  } catch (error) {
+    console.error("GUIDE 지침 목록 오류:", error);
+    return errorResponse("GUIDE 지침을 불러오지 못했습니다.", 500);
+  }
+}
+
+async function createStaffGuide(request, env) {
+  try {
+    if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
+    const user = await getCurrentUser(request, env);
+    if (!user || !isStaffUser(user)) {
+      return errorResponse("GUIDE 지침 작성은 MANAGER 및 GM만 가능합니다.", 403);
+    }
+
+    await ensureStaffGuideTables(env);
+    const data = await request.json();
+    const title = String(data.title || "").trim();
+    const content = String(data.content || "").trim();
+
+    if (!title || title.length > 200) return errorResponse("제목을 1~200자 이내로 입력해 주세요.");
+    if (!content || content.length > 20000) return errorResponse("내용을 1~20,000자 이내로 입력해 주세요.");
+
+    const now = new Date().toISOString();
+    const id = crypto.randomUUID();
+
+    await env.DB.prepare(`
+      INSERT INTO staff_guides (id, title, content, author_id, author_name, author_role, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(id, title, content, user.id, user.nickname, user.role, now, now).run();
+
+    await writeAuditLog(env, request, user, {
+      action: "STAFF_GUIDE_CREATE",
+      targetType: "STAFF_GUIDE",
+      targetId: id,
+      detail: { title }
+    });
+
+    return json({ success: true, message: "GUIDE 안내 지침이 등록되었습니다." }, 201);
+  } catch (error) {
+    return errorResponse("지침 등록 중 오류가 발생했습니다.", 500);
+  }
+}
+
+async function updateStaffGuide(request, env, guideId) {
+  try {
+    if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
+    const user = await getCurrentUser(request, env);
+    if (!user || !isStaffUser(user)) return errorResponse("수정 권한이 없습니다.", 403);
+
+    await ensureStaffGuideTables(env);
+    const existing = await env.DB.prepare(`SELECT * FROM staff_guides WHERE id = ? LIMIT 1`).bind(guideId).first();
+    if (!existing) return errorResponse("지침을 찾을 수 없습니다.", 404);
+
+    const data = await request.json();
+    const title = String(data.title || "").trim();
+    const content = String(data.content || "").trim();
+    if (!title || !content) return errorResponse("제목과 내용을 모두 입력해 주세요.");
+
+    await env.DB.prepare(`
+      UPDATE staff_guides SET title = ?, content = ?, updated_at = ? WHERE id = ?
+    `).bind(title, content, new Date().toISOString(), guideId).run();
+
+    await writeAuditLog(env, request, user, {
+      action: "STAFF_GUIDE_UPDATE",
+      targetType: "STAFF_GUIDE",
+      targetId: guideId,
+      detail: { beforeTitle: existing.title, afterTitle: title }
+    });
+
+    return json({ success: true, message: "지침이 수정되었습니다." });
+  } catch {
+    return errorResponse("지침 수정 중 오류가 발생했습니다.", 500);
+  }
+}
+
+async function deleteStaffGuide(request, env, guideId) {
+  try {
+    if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
+    const user = await getCurrentUser(request, env);
+    if (!user || !isStaffUser(user)) return errorResponse("삭제 권한이 없습니다.", 403);
+
+    await ensureStaffGuideTables(env);
+    const existing = await env.DB.prepare(`SELECT * FROM staff_guides WHERE id = ? LIMIT 1`).bind(guideId).first();
+    if (!existing) return errorResponse("지침을 찾을 수 없습니다.", 404);
+
+    await env.DB.batch([
+      env.DB.prepare(`DELETE FROM staff_guide_reads WHERE guide_id = ?`).bind(guideId),
+      env.DB.prepare(`DELETE FROM staff_guides WHERE id = ?`).bind(guideId)
+    ]);
+
+    await writeAuditLog(env, request, user, {
+      action: "STAFF_GUIDE_DELETE",
+      targetType: "STAFF_GUIDE",
+      targetId: guideId,
+      detail: { title: existing.title }
+    });
+
+    return json({ success: true, message: "지침이 삭제되었습니다." });
+  } catch {
+    return errorResponse("지침 삭제 중 오류가 발생했습니다.", 500);
+  }
+}
+
+async function markStaffGuideRead(request, env, guideId) {
+  try {
+    if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
+    const user = await getCurrentUser(request, env);
+    if (!user || !canAccessStaffGuide(user)) return errorResponse("권한이 없습니다.", 403);
+
+    await ensureStaffGuideTables(env);
+    const guide = await env.DB.prepare(`SELECT id FROM staff_guides WHERE id = ? LIMIT 1`).bind(guideId).first();
+    if (!guide) return errorResponse("지침을 찾을 수 없습니다.", 404);
+
+    await env.DB.prepare(`
+      INSERT INTO staff_guide_reads (guide_id, user_id, gamertag, nickname, role, read_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(guide_id, user_id) DO UPDATE SET
+        nickname = excluded.nickname,
+        role = excluded.role,
+        read_at = excluded.read_at
+    `).bind(guideId, user.id, user.username, user.nickname, user.role, new Date().toISOString()).run();
+
+    return json({ success: true, message: "지침 확인(읽음) 처리가 완료되었습니다." });
+  } catch {
+    return errorResponse("읽음 확인 처리 중 오류가 발생했습니다.", 500);
+  }
+}
+
+async function listAuditLogsByMasterGM(request, env) {
+  try {
+    const user = await getCurrentUser(request, env);
+    if (!user || !isMasterGM(user)) return errorResponse("최초 관리자(HWARIN1824) 전용 기능입니다.", 403);
+    await ensureSupportTables(env);
+    const rows = await env.DB.prepare(`SELECT * FROM audit_logs ORDER BY datetime(created_at) DESC LIMIT 300`).all();
+    return json({
+      success: true,
+      logs: (rows.results || []).map((l) => ({
+        id: l.id,
+        actorName: l.actor_name,
+        actorRole: l.actor_role,
+        action: l.action,
+        targetType: l.target_type,
+        targetId: l.target_id,
+        detail: safeParseJson(l.detail_json, {}),
+        createdAt: l.created_at
+      }))
+    });
+  } catch {
+    return errorResponse("감사 로그를 불러오지 못했습니다.", 500);
+  }
+}
+
+async function deleteAuditLogByMasterGM(request, env, logId) {
+  try {
+    if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
+    const user = await getCurrentUser(request, env);
+    if (!user || !isMasterGM(user)) return errorResponse("최초 관리자(HWARIN1824) 전용 기능입니다.", 403);
+    await ensureSupportTables(env);
+
+    if (logId === "ALL") await env.DB.prepare(`DELETE FROM audit_logs`).run();
+    else await env.DB.prepare(`DELETE FROM audit_logs WHERE id = ?`).bind(logId).run();
+    return json({ success: true, message: "감사 로그가 삭제되었습니다." });
+  } catch {
+    return errorResponse("감사 로그 삭제 중 오류가 발생했습니다.", 500);
+  }
+}
+
+async function deleteInquiryByMasterGM(request, env, inquiryId) {
+  try {
+    if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
+    const user = await getCurrentUser(request, env);
+    if (!user) return errorResponse("로그인이 필요합니다.", 401);
+    if (!isMasterGM(user)) return errorResponse("문의 삭제는 최초 관리자(HWARIN1824)만 수행할 수 있습니다.", 403);
+
+    await ensureSupportTables(env);
+    const inquiry = await env.DB.prepare(`SELECT * FROM inquiries WHERE id = ? LIMIT 1`).bind(inquiryId).first();
+    if (!inquiry) return errorResponse("삭제할 문의를 찾을 수 없습니다.", 404);
+
+    if (env.INQUIRY_BUCKET) {
+      try {
+        const msgs = await env.DB.prepare(`SELECT attachments_json FROM inquiry_messages WHERE inquiry_id = ?`).bind(inquiryId).all();
+        const urls = new Set(safeParseJson(inquiry.attachments_json, []));
+        for (const m of msgs.results || []) {
+          for (const u of safeParseJson(m.attachments_json, [])) urls.add(u);
+        }
+        for (const url of urls) {
+          const match = String(url).match(/\/api\/attachments\/([^/?#]+)/);
+          if (match && match[1]) await env.INQUIRY_BUCKET.delete(decodeURIComponent(match[1]));
+        }
+      } catch {}
+    }
+
+    await env.DB.batch([
+      env.DB.prepare(`DELETE FROM inquiry_messages WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM inquiry_collaborators WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM inquiry_reports WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM inquiry_archives WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM notifications WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM inquiries WHERE id = ?`).bind(inquiryId)
+    ]);
+
+    await writeAuditLog(env, request, user, {
+      action: "INQUIRY_MASTER_DELETE",
+      targetType: "INQUIRY",
+      targetId: inquiryId,
+      detail: { authorGamertag: inquiry.author_gamertag, title: inquiry.title }
+    });
+
+    return json({ success: true, message: "문의 및 관련 기록이 영구 삭제되었습니다." });
+  } catch {
+    return errorResponse("문의 삭제 중 오류가 발생했습니다.", 500);
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method;
+
+    if (path === "/api/send-code") return method === "POST" ? sendVerificationCode(request, env) : errorResponse("Method not allowed", 405);
+    if (path === "/api/verify-code") return method === "POST" ? verifyEmailCode(request, env) : errorResponse("Method not allowed", 405);
+    if (path === "/api/register") return method === "POST" ? registerUser(request, env) : errorResponse("Method not allowed", 405);
+    if (path === "/api/login") return method === "POST" ? loginUser(request, env) : errorResponse("Method not allowed", 405);
+    if (path === "/api/profile/nickname") return method === "POST" ? changeNickname(request, env) : errorResponse("Method not allowed", 405);
+    if (path === "/api/me") return method === "GET" ? checkSession(request, env) : errorResponse("Method not allowed", 405);
+    if (path === "/api/logout") return method === "POST" ? logoutUser(request, env) : errorResponse("Method not allowed", 405);
+
+    const publicProfileMatch = path.match(/^\/api\/members\/([a-f0-9-]+)$/i);
+    if (publicProfileMatch) return method === "GET" ? getPublicMemberProfile(request, env, publicProfileMatch[1]) : errorResponse("Method not allowed", 405);
+    if (path === "/api/admin/members") return method === "GET" ? getMemberList(request, env) : errorResponse("Method not allowed", 405);
+    if (path === "/api/admin/members/role") return method === "POST" ? changeMemberRole(request, env) : errorResponse("Method not allowed", 405);
+
+    // 게시판 통합 라우팅 (공지사항 · 이벤트 · 유저소통)
+    const boardRouteMatch = path.match(/^\/api\/(notices|events|community)(?:\/([a-f0-9-]+)(?:\/(comments)(?:\/([a-f0-9-]+))?)?)?$/i);
+    if (boardRouteMatch) {
+      const [, rawBoard, postId, sub, commentId] = boardRouteMatch;
+      const bType = rawBoard === "notices" ? "notice" : rawBoard === "events" ? "event" : "community";
+      if (!postId) {
+        if (method === "GET") return listRichPosts(request, env, bType);
+        if (method === "POST") return createRichPost(request, env, bType);
+        return errorResponse("Method not allowed", 405);
+      }
+      if (!sub) {
+        if (method === "PUT") return updateRichPost(request, env, bType, postId);
+        if (method === "DELETE") return deleteRichPost(request, env, bType, postId);
+        return errorResponse("Method not allowed", 405);
+      }
+      if (sub === "comments" && !commentId) {
+        if (method === "GET") return listRichComments(request, env, bType, postId);
+        if (method === "POST") return createRichComment(request, env, bType, postId);
+        return errorResponse("Method not allowed", 405);
+      }
+      if (sub === "comments" && commentId && method === "DELETE") {
+        return deleteRichComment(request, env, bType, postId, commentId);
+      }
+      return errorResponse("Method not allowed", 405);
+    }
+
+    // GUIDE 안내 지침 라우팅
+    if (path === "/api/staff-guides") {
+      if (method === "GET") return listStaffGuides(request, env);
+      if (method === "POST") return createStaffGuide(request, env);
+      return errorResponse("Method not allowed", 405);
+    }
+    const staffGuideMatch = path.match(/^\/api\/staff-guides\/([a-f0-9-]+)(?:\/(read))?$/i);
+    if (staffGuideMatch) {
+      const [, guideId, sub] = staffGuideMatch;
+      if (!sub && method === "PUT") return updateStaffGuide(request, env, guideId);
+      if (!sub && method === "DELETE") return deleteStaffGuide(request, env, guideId);
+      if (sub === "read" && method === "POST") return markStaffGuideRead(request, env, guideId);
+      return errorResponse("Method not allowed", 405);
+    }
+
+    // 감사 로그 라우팅 (HWARIN1824 전용)
+    if (path === "/api/audit-logs") {
+      if (method === "GET") return listAuditLogsByMasterGM(request, env);
+      if (method === "DELETE") return deleteAuditLogByMasterGM(request, env, "ALL");
+      return errorResponse("Method not allowed", 405);
+    }
+    const auditMatch = path.match(/^\/api\/audit-logs\/([a-f0-9-]+)$/i);
+    if (auditMatch) return method === "DELETE" ? deleteAuditLogByMasterGM(request, env, auditMatch[1]) : errorResponse("Method not allowed", 405);
+
+    // 문의 및 첨부파일 라우팅
+    if (path === "/api/inquiries") {
+      if (method === "GET") return listInquiries(request, env);
+      if (method === "POST") return createInquiry(request, env);
+      return errorResponse("Method not allowed", 405);
+    }
+    const inquirySubMatch = path.match(/^\/api\/inquiries\/([a-f0-9-]+)(?:\/(messages|claim|call-gm|complete))?$/i);
+    if (inquirySubMatch) {
+      const [, inquiryId, sub] = inquirySubMatch;
+      if (!sub && method === "GET") return getInquiryDetail(request, env, inquiryId);
+      if (!sub && method === "DELETE") return deleteInquiryByMasterGM(request, env, inquiryId);
+      if (sub === "messages" && method === "GET") return getInquiryMessages(request, env, inquiryId);
+      if (sub === "messages" && method === "POST") return postInquiryMessage(request, env, inquiryId);
+      if (sub === "claim" && method === "POST") return claimInquiry(request, env, inquiryId);
+      if (sub === "call-gm" && method === "POST") return callGMForInquiry(request, env, inquiryId);
+      if (sub === "complete" && method === "POST") return completeInquiryDirectlyByGM(request, env, inquiryId);
+      return errorResponse("Method not allowed", 405);
+    }
+
+    if (path === "/api/archives") return method === "GET" ? listArchives(request, env) : errorResponse("Method not allowed", 405);
+    const archiveDeleteMatch = path.match(/^\/api\/archives\/([^/]+)$/);
+    if (archiveDeleteMatch) return method === "DELETE" ? deleteArchiveByMasterGM(request, env, archiveDeleteMatch[1]) : errorResponse("Method not allowed", 405);
+
+    if (path === "/api/stats/monthly") return method === "GET" ? getMonthlyStats(request, env) : errorResponse("Method not allowed", 405);
+    if (path === "/api/notifications") return method === "GET" ? listNotifications(request, env) : errorResponse("Method not allowed", 405);
+    if (path === "/api/notifications/read") return method === "POST" ? markNotificationRead(request, env) : errorResponse("Method not allowed", 405);
+    if (path === "/api/push/subscribe") return method === "POST" ? subscribePush(request, env) : errorResponse("Method not allowed", 405);
+    if (path === "/api/upload/inquiry-image") return method === "POST" ? uploadInquiryImage(request, env) : errorResponse("Method not allowed", 405);
+
+    const attachmentMatch = path.match(/^\/api\/attachments\/([^/]+)$/);
+    if (attachmentMatch) return method === "GET" ? getInquiryAttachment(request, env, attachmentMatch[1]) : errorResponse("Method not allowed", 405);
+
+    if (path === "/api" || path.startsWith("/api/")) return errorResponse("API endpoint not found", 404);
+    if (!env.ASSETS) return new Response("ASSETS 바인딩이 연결되지 않았습니다.", { status: 500 });
+    return env.ASSETS.fetch(request);
+  }
+};
 
 /* =========================
    EMAIL SYSTEM
