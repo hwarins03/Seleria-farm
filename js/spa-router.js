@@ -492,6 +492,166 @@
       const comments = Array.isArray(cData.comments) ? cData.comments : new Array();
 
       detailBox.innerHTML = '';
+
+      const head = document.createElement('div');
+      head.style.cssText = 'padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--card-border);';
+
+      const topRow = document.createElement('div');
+      topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;';
+      const pill = document.createElement('span');
+      pill.style.cssText = 'font-size:0.76rem;font-weight:700;color:var(--accent);';
+      pill.textContent = `[${post.categoryLabel}]`;
+      topRow.appendChild(pill);
+
+      if (staff) {
+        const btnGroup = document.createElement('div');
+        btnGroup.style.cssText = 'display:flex;gap:8px;';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'notice-cat-btn';
+        editBtn.textContent = '수정';
+        editBtn.onclick = () => {
+          state.tab = 'write';
+          renderSpaBoard(boardType, rootId).then(() => {
+            document.getElementById(`${boardType}FormTitle`).textContent = '게시글 수정';
+            document.getElementById(`${boardType}EditId`).value = post.id;
+            document.getElementById(`${boardType}CatSelect`).value = post.category;
+            document.getElementById(`${boardType}TitleInput`).value = post.title;
+            document.getElementById(`${boardType}ContentInput`).value = post.content;
+            document.getElementById(`${boardType}SubmitBtn`).textContent = '수정 완료';
+          });
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'notice-cat-btn';
+        delBtn.style.cssText = 'border-color:var(--danger);color:var(--danger);';
+        delBtn.textContent = '삭제';
+        delBtn.onclick = async () => {
+          if (!confirm('이 게시글을 삭제하시겠습니까? (삭제 기록은 최초 관리자에게 보관됩니다.)')) return;
+          await apiRequest(`${endpointBase}/${encodeURIComponent(post.id)}`, { method: 'DELETE' });
+          state.selectedId = null;
+          await renderSpaBoard(boardType, rootId);
+        };
+
+        btnGroup.appendChild(editBtn);
+        btnGroup.appendChild(delBtn);
+        topRow.appendChild(btnGroup);
+      }
+
+      const h3 = document.createElement('h3');
+      h3.style.cssText = 'font-size:1.2rem;color:var(--text-main);margin-bottom:4px;';
+      h3.textContent = post.title;
+
+      const subSmall = document.createElement('small');
+      subSmall.style.cssText = 'font-size:0.74rem;color:var(--text-muted);';
+      subSmall.textContent = `${post.authorName} · ${new Date(post.publishedAt).toLocaleString('ko-KR')}`;
+
+      head.appendChild(topRow);
+      head.appendChild(h3);
+      head.appendChild(subSmall);
+      detailBox.appendChild(head);
+
+      const bodyDiv = document.createElement('div');
+      bodyDiv.style.cssText = 'font-size:0.9rem;color:var(--text-sub);white-space:pre-wrap;line-height:1.8;min-height:130px;margin-bottom:1.75rem;';
+      bodyDiv.textContent = post.content;
+      detailBox.appendChild(bodyDiv);
+
+      const commentWrap = document.createElement('div');
+      commentWrap.style.cssText = 'padding-top:1rem;border-top:1px solid var(--card-border);';
+
+      const cHeading = document.createElement('h4');
+      cHeading.style.cssText = 'font-size:0.88rem;color:var(--accent);margin-bottom:10px;';
+      cHeading.textContent = `댓글 (${comments.length})`;
+      commentWrap.appendChild(cHeading);
+
+      if (comments.length === 0) {
+        const emptyC = document.createElement('div');
+        emptyC.className = 'empty-state';
+        emptyC.style.cssText = 'padding:1rem;margin-bottom:1rem;';
+        emptyC.textContent = '첫 번째 댓글을 남겨보세요.';
+        commentWrap.appendChild(emptyC);
+      } else {
+        comments.forEach((c) => {
+          const cItem = document.createElement('div');
+          cItem.style.cssText = 'padding:10px 14px;border-radius:8px;background:var(--surface-elevated);border:1px solid var(--card-border);margin-bottom:8px;';
+
+          const cTop = document.createElement('div');
+          cTop.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:0.76rem;margin-bottom:4px;';
+
+          const cAuthor = document.createElement('strong');
+          cAuthor.style.color = 'var(--accent)';
+          cAuthor.textContent = `${c.authorNickname} (${c.authorRole})`;
+          cTop.appendChild(cAuthor);
+
+          const cRight = document.createElement('div');
+          cRight.style.cssText = 'display:flex;align-items:center;gap:8px;';
+          const cDate = document.createElement('span');
+          cDate.style.color = 'var(--text-muted)';
+          cDate.textContent = new Date(c.createdAt).toLocaleString('ko-KR');
+          cRight.appendChild(cDate);
+
+          if (c.canDelete) {
+            const cDel = document.createElement('button');
+            cDel.type = 'button';
+            cDel.style.cssText = 'border:0;background:transparent;color:var(--danger);font-size:0.74rem;';
+            cDel.textContent = '삭제';
+            cDel.onclick = async () => {
+              if (!confirm('댓글을 삭제하시겠습니까?')) return;
+              await apiRequest(`${endpointBase}/${encodeURIComponent(post.id)}/comments/${encodeURIComponent(c.id)}`, { method: 'DELETE' });
+              await drawSpaBoardDetail(boardType, rootId, post.id);
+            };
+            cRight.appendChild(cDel);
+          }
+
+          cTop.appendChild(cRight);
+          const cText = document.createElement('div');
+          cText.style.cssText = 'font-size:0.85rem;color:var(--text-main);white-space:pre-wrap;';
+          cText.textContent = c.content;
+
+          cItem.appendChild(cTop);
+          cItem.appendChild(cText);
+          commentWrap.appendChild(cItem);
+        });
+      }
+
+      if (user) {
+        const cForm = document.createElement('form');
+        cForm.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
+        const cInput = document.createElement('input');
+        cInput.type = 'text';
+        cInput.placeholder = '댓글 입력 (USER는 삭제 불가 · GUIDE는 본인 댓글 삭제 가능)';
+        cInput.maxLength = 2000;
+        cInput.required = true;
+        cInput.style.cssText = 'flex:1;padding:10px 12px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);font-size:0.84rem;';
+
+        const cSubmit = document.createElement('button');
+        cSubmit.type = 'submit';
+        cSubmit.className = 'submit-button';
+        cSubmit.style.cssText = 'margin-top:0;padding:0 18px;font-size:0.8rem;';
+        cSubmit.textContent = '등록';
+
+        cForm.appendChild(cInput);
+        cForm.appendChild(cSubmit);
+        cForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const val = cInput.value.trim();
+          if (!val) return;
+          await apiRequest(`${endpointBase}/${encodeURIComponent(post.id)}/comments`, {
+            method: 'POST',
+            body: JSON.stringify({ content: val })
+          });
+          await drawSpaBoardDetail(boardType, rootId, post.id);
+        };
+        commentWrap.appendChild(cForm);
+      }
+
+      detailBox.appendChild(commentWrap);
+    } catch (err) {
+      detailBox.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+    }
+  }
   /* --- 5. 문의 / 고객센터 통합 뷰 --- */
   let spaSupportInquiries = new Array();
   let spaSupportSelectedId = null;
@@ -910,162 +1070,3 @@
     }
   }
 })();
-      const head = document.createElement('div');
-      head.style.cssText = 'padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--card-border);';
-
-      const topRow = document.createElement('div');
-      topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;';
-      const pill = document.createElement('span');
-      pill.style.cssText = 'font-size:0.76rem;font-weight:700;color:var(--accent);';
-      pill.textContent = `[${post.categoryLabel}]`;
-      topRow.appendChild(pill);
-
-      if (staff) {
-        const btnGroup = document.createElement('div');
-        btnGroup.style.cssText = 'display:flex;gap:8px;';
-
-        const editBtn = document.createElement('button');
-        editBtn.type = 'button';
-        editBtn.className = 'notice-cat-btn';
-        editBtn.textContent = '수정';
-        editBtn.onclick = () => {
-          state.tab = 'write';
-          renderSpaBoard(boardType, rootId).then(() => {
-            document.getElementById(`${boardType}FormTitle`).textContent = '게시글 수정';
-            document.getElementById(`${boardType}EditId`).value = post.id;
-            document.getElementById(`${boardType}CatSelect`).value = post.category;
-            document.getElementById(`${boardType}TitleInput`).value = post.title;
-            document.getElementById(`${boardType}ContentInput`).value = post.content;
-            document.getElementById(`${boardType}SubmitBtn`).textContent = '수정 완료';
-          });
-        };
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'notice-cat-btn';
-        delBtn.style.cssText = 'border-color:var(--danger);color:var(--danger);';
-        delBtn.textContent = '삭제';
-        delBtn.onclick = async () => {
-          if (!confirm('이 게시글을 삭제하시겠습니까? (삭제 기록은 최초 관리자에게 보관됩니다.)')) return;
-          await apiRequest(`${endpointBase}/${encodeURIComponent(post.id)}`, { method: 'DELETE' });
-          state.selectedId = null;
-          await renderSpaBoard(boardType, rootId);
-        };
-
-        btnGroup.appendChild(editBtn);
-        btnGroup.appendChild(delBtn);
-        topRow.appendChild(btnGroup);
-      }
-
-      const h3 = document.createElement('h3');
-      h3.style.cssText = 'font-size:1.2rem;color:var(--text-main);margin-bottom:4px;';
-      h3.textContent = post.title;
-
-      const subSmall = document.createElement('small');
-      subSmall.style.cssText = 'font-size:0.74rem;color:var(--text-muted);';
-      subSmall.textContent = `${post.authorName} · ${new Date(post.publishedAt).toLocaleString('ko-KR')}`;
-
-      head.appendChild(topRow);
-      head.appendChild(h3);
-      head.appendChild(subSmall);
-      detailBox.appendChild(head);
-
-      const bodyDiv = document.createElement('div');
-      bodyDiv.style.cssText = 'font-size:0.9rem;color:var(--text-sub);white-space:pre-wrap;line-height:1.8;min-height:130px;margin-bottom:1.75rem;';
-      bodyDiv.textContent = post.content;
-      detailBox.appendChild(bodyDiv);
-
-      const commentWrap = document.createElement('div');
-      commentWrap.style.cssText = 'padding-top:1rem;border-top:1px solid var(--card-border);';
-
-      const cHeading = document.createElement('h4');
-      cHeading.style.cssText = 'font-size:0.88rem;color:var(--accent);margin-bottom:10px;';
-      cHeading.textContent = `댓글 (${comments.length})`;
-      commentWrap.appendChild(cHeading);
-
-      if (comments.length === 0) {
-        const emptyC = document.createElement('div');
-        emptyC.className = 'empty-state';
-        emptyC.style.cssText = 'padding:1rem;margin-bottom:1rem;';
-        emptyC.textContent = '첫 번째 댓글을 남겨보세요.';
-        commentWrap.appendChild(emptyC);
-      } else {
-        comments.forEach((c) => {
-          const cItem = document.createElement('div');
-          cItem.style.cssText = 'padding:10px 14px;border-radius:8px;background:var(--surface-elevated);border:1px solid var(--card-border);margin-bottom:8px;';
-
-          const cTop = document.createElement('div');
-          cTop.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:0.76rem;margin-bottom:4px;';
-
-          const cAuthor = document.createElement('strong');
-          cAuthor.style.color = 'var(--accent)';
-          cAuthor.textContent = `${c.authorNickname} (${c.authorRole})`;
-          cTop.appendChild(cAuthor);
-
-          const cRight = document.createElement('div');
-          cRight.style.cssText = 'display:flex;align-items:center;gap:8px;';
-          const cDate = document.createElement('span');
-          cDate.style.color = 'var(--text-muted)';
-          cDate.textContent = new Date(c.createdAt).toLocaleString('ko-KR');
-          cRight.appendChild(cDate);
-
-          if (c.canDelete) {
-            const cDel = document.createElement('button');
-            cDel.type = 'button';
-            cDel.style.cssText = 'border:0;background:transparent;color:var(--danger);font-size:0.74rem;';
-            cDel.textContent = '삭제';
-            cDel.onclick = async () => {
-              if (!confirm('댓글을 삭제하시겠습니까?')) return;
-              await apiRequest(`${endpointBase}/${encodeURIComponent(post.id)}/comments/${encodeURIComponent(c.id)}`, { method: 'DELETE' });
-              await drawSpaBoardDetail(boardType, rootId, post.id);
-            };
-            cRight.appendChild(cDel);
-          }
-
-          cTop.appendChild(cRight);
-          const cText = document.createElement('div');
-          cText.style.cssText = 'font-size:0.85rem;color:var(--text-main);white-space:pre-wrap;';
-          cText.textContent = c.content;
-
-          cItem.appendChild(cTop);
-          cItem.appendChild(cText);
-          commentWrap.appendChild(cItem);
-        });
-      }
-
-      if (user) {
-        const cForm = document.createElement('form');
-        cForm.style.cssText = 'display:flex;gap:8px;margin-top:8px;';
-        const cInput = document.createElement('input');
-        cInput.type = 'text';
-        cInput.placeholder = '댓글 입력 (USER는 삭제 불가 · GUIDE는 본인 댓글 삭제 가능)';
-        cInput.maxLength = 2000;
-        cInput.required = true;
-        cInput.style.cssText = 'flex:1;padding:10px 12px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);font-size:0.84rem;';
-
-        const cSubmit = document.createElement('button');
-        cSubmit.type = 'submit';
-        cSubmit.className = 'submit-button';
-        cSubmit.style.cssText = 'margin-top:0;padding:0 18px;font-size:0.8rem;';
-        cSubmit.textContent = '등록';
-
-        cForm.appendChild(cInput);
-        cForm.appendChild(cSubmit);
-        cForm.onsubmit = async (e) => {
-          e.preventDefault();
-          const val = cInput.value.trim();
-          if (!val) return;
-          await apiRequest(`${endpointBase}/${encodeURIComponent(post.id)}/comments`, {
-            method: 'POST',
-            body: JSON.stringify({ content: val })
-          });
-          await drawSpaBoardDetail(boardType, rootId, post.id);
-        };
-        commentWrap.appendChild(cForm);
-      }
-
-      detailBox.appendChild(commentWrap);
-    } catch (err) {
-      detailBox.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
-    }
-  }
