@@ -2655,14 +2655,17 @@ export default {
       if (method !== "GET") return errorResponse("Method not allowed", 405);
       return listNotifications(request, env);
     }
+     
     if (path === "/api/notifications/read") {
       if (method !== "POST") return errorResponse("Method not allowed", 405);
       return markNotificationRead(request, env);
     }
+     
     if (path === "/api/push/subscribe") {
       if (method !== "POST") return errorResponse("Method not allowed", 405);
       return subscribePush(request, env);
-
+    }
+     
     if (path === "/api/upload/inquiry-image") {
       if (method !== "POST") return errorResponse("Method not allowed", 405);
       return uploadInquiryImage(request, env);
