@@ -1,6 +1,22 @@
+{
+  "name": "seleria-farm",
+  "main": "./worker.js",
+  "compatibility_date": "2024-12-01",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "seleria-farm-database",
+      "database_id": "91fc71c5-3e90-4343-aac6-62d0d76814aa"
+    }
+  ],
   "r2_buckets": [
     {
       "binding": "INQUIRY_BUCKET",
       "bucket_name": "seleria-inquiry-attachments"
     }
   ]
+}
