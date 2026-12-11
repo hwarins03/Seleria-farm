@@ -582,7 +582,7 @@ async function fetchNotifications() {
     elements.notificationList.innerHTML = items
       .map((n) => {
         return `
-          <div class="notification-item ${n.isRead ? 'is-read' : 'is-unread'}" data-id="${escapeHtml(n.id)}" data-inquiry-id="${escapeHtml(n.inquiryId || '')}">
+          <div class="notification-item ${n.isRead ? 'is-read' : 'is-unread'}" data-id="${escapeHtml(n.id)}" data-inquiry-id="${escapeHtml(n.inquiryId || '')}" data-category="${escapeHtml(n.category || '')}">
             <strong>${escapeHtml(n.title)}</strong>
             <p>${escapeHtml(n.body)}</p>
             <small>${formatDate(n.createdAt)}</small>
@@ -595,6 +595,7 @@ async function fetchNotifications() {
       el.addEventListener('click', async () => {
         const notifId = el.dataset.id;
         const inquiryId = el.dataset.inquiryId;
+        const category = el.dataset.category;
         closeNotificationDropdown();
         try {
           await apiRequest('/notifications/read', {
@@ -602,16 +603,19 @@ async function fetchNotifications() {
             body: JSON.stringify({ id: notifId })
           });
           fetchNotifications();
-        } catch {
-          // 무시
-        }
+        } catch {}
         if (inquiryId && typeof window.openFloatingChatPopup === 'function') {
           window.openFloatingChatPopup(inquiryId);
+        } else if (category === 'NEW_NOTICE' && typeof window.switchSpaView === 'function') {
+          window.switchSpaView('notices', true);
+        } else if (category === 'NEW_EVENT' && typeof window.switchSpaView === 'function') {
+          window.switchSpaView('events', true);
         } else if (typeof window.switchSpaView === 'function') {
           window.switchSpaView('support', true);
         }
       });
     });
+
   } catch {
     // 폴링 실패 시 조용히 무시
   }
