@@ -910,7 +910,7 @@ async function handleLogout() {
 /* =========================
    07. PROFILE & UI SYNC
 ========================= */
-function updateAuthUI() {
+
   const isLoggedIn = Boolean(currentUser);
   const navGuideMenu = document.getElementById('navGuideMenu');
   const navAdminMenu = document.getElementById('navAdminMenu');
@@ -928,20 +928,19 @@ function updateAuthUI() {
     if (elements.staffQuickMenuSection) elements.staffQuickMenuSection.hidden = true;
     if (elements.openArchiveLinkBtn) elements.openArchiveLinkBtn.hidden = true;
     if (elements.openStatsLinkBtn) elements.openStatsLinkBtn.hidden = true;
-    if (typeof syncNoticeWritePermission === 'function') syncNoticeWritePermission();
     return;
   }
 
   const displayNick = currentUser.nickname || currentUser.username;
   const role = (currentUser.role || 'USER').toUpperCase();
-  const isGMOrMaster = role === 'GM' || currentUser.isMasterGM;
+  const isGMOrMaster = role === 'GM' || Boolean(currentUser.isMasterGM);
 
-  // GUIDE 메뉴: USER는 숨김 (GUIDE, MANAGER, GM만 표시)
+  // 1. GUIDE 메뉴: GUIDE, MANAGER, GM(최초 관리자 포함) 모두 표시
   if (navGuideMenu) {
     navGuideMenu.hidden = !(role === 'GUIDE' || role === 'MANAGER' || isGMOrMaster);
   }
 
-  // 서버운영진 메뉴: 오직 GM(최초 관리자 포함)만 표시 (MANAGER, GUIDE, USER는 숨김)
+  // 2. 서버운영진 메뉴: 오직 GM(최초 관리자 포함)만 표시 (MANAGER는 숨김)
   if (navAdminMenu) {
     navAdminMenu.hidden = !isGMOrMaster;
   }
@@ -956,6 +955,10 @@ function updateAuthUI() {
   if (elements.staffQuickMenuSection) {
     elements.staffQuickMenuSection.hidden = !isGMOrMaster;
   }
+  if (elements.openArchiveLinkBtn) elements.openArchiveLinkBtn.hidden = !currentUser.canViewArchive;
+  if (elements.openStatsLinkBtn) elements.openStatsLinkBtn.hidden = !currentUser.canViewStats;
+  elements.adminMenuSection.hidden = !currentUser.canManageRoles;
+}
 
   // GM 권한일 경우 회원 관리 버튼 노출
   elements.adminMenuSection.hidden = !currentUser.canManageRoles;
