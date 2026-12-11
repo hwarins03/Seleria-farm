@@ -304,21 +304,26 @@
       btnRow.append(submitBtn, cancelBtn);
       form.append(titleStrong, editIdInput, catSelect, titleInput, schedInput, contentArea, btnRow);
 
-      form.onsubmit = async (e) => {
-        e.preventDefault();
-        const editId = editIdInput.value;
-        const scheduledAt = schedInput.value ? new Date(`${schedInput.value}:00+09:00`).toISOString() : '';
-        try {
-          const res = await apiRequest(editId ? `${endpointBase}/${encodeURIComponent(editId)}` : endpointBase, {
-            method: editId ? 'PUT' : 'POST',
-            body: JSON.stringify({ category: catSelect.value, title: titleInput.value.trim(), content: contentArea.value.trim(), scheduledAt })
-          });
-          alert(res.message || '저장되었습니다.');
-          state.tab = 'list';
-          state.selectedId = res.post?.id || editId;
-          await renderSpaBoard(boardType, rootId);
-        } catch (err) { alert(err.message); }
-      };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!contentArea.value.trim()) return;
+      const res = await apiRequest('/inquiries', {
+        method: 'POST',
+        body: JSON.stringify({
+          inquiryType: typeSelect.value,
+          content: contentArea.value.trim(),
+          attachments: spaNewAttachUrls
+        })
+      });
+      spaNewAttachUrls = [];
+      spaSupportSelectedId = res.inquiry?.id || null;
+      if (typeof loadDrawerInquiries === 'function') loadDrawerInquiries();
+      await renderSpaSupport(rootId);
+      if (spaSupportSelectedId && typeof window.openFloatingChatPopup === 'function') {
+        window.openFloatingChatPopup(spaSupportSelectedId);
+      }
+    };
+       
       root.appendChild(form);
       return;
     }
@@ -574,11 +579,23 @@
     form.onsubmit = async (e) => {
       e.preventDefault();
       if (!contentArea.value.trim()) return;
-      const res = await apiRequest('/inquiries', { method: 'POST', body: JSON.stringify({ inquiryType: typeSelect.value, content: contentArea.value.trim(), attachments: spaNewAttachUrls }) });
-      spaNewAttachUrls = new Array();
+      const res = await apiRequest('/inquiries', {
+        method: 'POST',
+        body: JSON.stringify({
+          inquiryType: typeSelect.value,
+          content: contentArea.value.trim(),
+          attachments: spaNewAttachUrls
+        })
+      });
+      spaNewAttachUrls = [];
       spaSupportSelectedId = res.inquiry?.id || null;
+      if (typeof loadDrawerInquiries === 'function') loadDrawerInquiries();
       await renderSpaSupport(rootId);
+      if (spaSupportSelectedId && typeof window.openFloatingChatPopup === 'function') {
+        window.openFloatingChatPopup(spaSupportSelectedId);
+      }
     };
+     
     writePanel.appendChild(form);
     root.appendChild(writePanel);
 
@@ -592,7 +609,7 @@
     if (!listBox) return;
     try {
       const data = await apiRequest('/inquiries', { method: 'GET' });
-      spaSupportInquiries = Array.isArray(data.inquiries) ? data.inquiries : new Array();
+      spaSupportInquiries = Array.isArray(data.inquiries) ? data.inquiries : [];
       if (spaSupportInquiries.length === 0) {
         listBox.innerHTML = '<div class="empty-state">표시할 문의가 없습니다.</div>';
         return;
@@ -601,150 +618,27 @@
       spaSupportInquiries.forEach((item) => {
         const card = makeEl('div', 'padding:14px 16px;margin-bottom:10px;cursor:pointer;');
         card.className = 'content-card';
-        if (item.id === spaSupportSelectedId) {
-          card.style.borderColor = 'var(--accent)';
-          card.style.background = 'var(--surface-elevated)';
-        }
         const top = makeEl('div', 'display:flex;justify-content:space-between;margin-bottom:4px;');
-        top.append(makeEl('span', 'font-size:0.74rem;font-weight:700;color:var(--accent);', `[${item.inquiryTypeLabel}]`), makeEl('small', 'font-size:0.72rem;color:var(--text-muted);', item.status));
-        card.append(top, makeEl('h4', 'font-size:0.92rem;color:var(--text-main);margin-bottom:4px;', item.displayTitle || item.title), makeEl('small', 'font-size:0.72rem;color:var(--text-muted);', new Date(item.createdAt).toLocaleString('ko-KR')));
-        card.onclick = () => openSpaSupportDetail(rootId, item.id);
+        const handlerText = item.primaryHandlerName ? ` · 담당: ${item.primaryHandlerName}` : '';
+        top.append(
+          makeEl('span', 'font-size:0.74rem;font-weight:700;color:var(--accent);', `[${item.inquiryTypeLabel}]`),
+          makeEl('small', 'font-size:0.72rem;color:var(--text-muted);', `${INQUIRY_STATUS_LABELS[item.status] || item.status}${handlerText}`)
+        );
+        card.append(
+          top,
+          makeEl('h4', 'font-size:0.92rem;color:var(--text-main);margin-bottom:4px;', item.displayTitle || item.title),
+          makeEl('small', 'font-size:0.72rem;color:var(--text-muted);', new Date(item.createdAt).toLocaleString('ko-KR'))
+        );
+        card.onclick = () => {
+          if (typeof window.openFloatingChatPopup === 'function') {
+            window.openFloatingChatPopup(item.id);
+          }
+        };
         listBox.appendChild(card);
       });
-      if (spaSupportSelectedId) await openSpaSupportDetail(rootId, spaSupportSelectedId);
     } catch (err) {
       listBox.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
     }
   }
-  async function openSpaSupportDetail(rootId, inquiryId) {
-    spaSupportSelectedId = inquiryId;
-    spaChatAttachUrls = new Array();
-    const detailBox = document.getElementById('spaSupDetailBox');
-    if (!detailBox) return;
-    detailBox.innerHTML = '<div class="empty-state">불러오는 중...</div>';
 
-    try {
-      const [dRes, mRes] = await Promise.all([
-        apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}`, { method: 'GET' }),
-        apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}/messages`, { method: 'GET' })
-      ]);
-      const item = dRes.inquiry;
-      const msgs = Array.isArray(mRes.messages) ? mRes.messages : new Array();
-      const user = getUserSafe();
-      const master = isMasterSafe(user);
-      const staff = isStaffSafe(user);
-      const isGM = (user?.role || '').toUpperCase() === 'GM' || master;
-
-      detailBox.innerHTML = '';
-      detailBox.appendChild(makeEl('h3', 'font-size:1.1rem;color:var(--text-main);margin-bottom:8px;', item.displayTitle || item.title));
-
-      if (staff) {
-        const ctrlRow = makeEl('div', 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;');
-        const claimBtn = makeEl('button', '', '담당하기');
-        claimBtn.type = 'button';
-        claimBtn.className = 'notice-cat-btn';
-        claimBtn.onclick = async () => { await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}/claim`, { method: 'POST' }); await loadSpaSupportList(rootId); };
-        ctrlRow.appendChild(claimBtn);
-
-        if (isGM) {
-          const compBtn = makeEl('button', '', '처리 완료');
-          compBtn.type = 'button';
-          compBtn.className = 'notice-cat-btn';
-          compBtn.onclick = async () => {
-            if (!confirm('처리 완료 및 기록지로 이관하시겠습니까?')) return;
-            await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}/complete`, { method: 'POST' });
-            spaSupportSelectedId = null;
-            await renderSpaSupport(rootId);
-          };
-          ctrlRow.appendChild(compBtn);
-        }
-
-        if (master) {
-          const delBtn = makeEl('button', 'border-color:var(--danger);color:var(--danger);', '영구 삭제');
-          delBtn.type = 'button';
-          delBtn.className = 'notice-cat-btn';
-          delBtn.onclick = async () => {
-            if (!confirm('최초 관리자 권한으로 이 문의를 영구 삭제하시겠습니까?')) return;
-            await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}`, { method: 'DELETE' });
-            spaSupportSelectedId = null;
-            await renderSpaSupport(rootId);
-          };
-          ctrlRow.appendChild(delBtn);
-        }
-        detailBox.appendChild(ctrlRow);
-      }
-
-      const msgWrap = makeEl('div', 'margin-bottom:1rem;');
-      msgs.forEach((m) => {
-        const box = makeEl('div', 'padding:10px 14px;border-radius:8px;background:var(--surface-elevated);border:1px solid var(--card-border);margin-bottom:8px;');
-        const mTop = makeEl('div', 'display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:4px;');
-        mTop.append(makeEl('strong', 'color:var(--accent);', `${m.senderNickname} (${m.senderRole})`), makeEl('span', 'color:var(--text-muted);', new Date(m.createdAt).toLocaleString('ko-KR')));
-        box.append(mTop, makeEl('div', 'font-size:0.86rem;color:var(--text-main);white-space:pre-wrap;', m.message || ''));
-
-        if (Array.isArray(m.attachments) && m.attachments.length > 0) {
-          const imgRow = makeEl('div', 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;');
-          m.attachments.forEach((url) => {
-            const a = makeEl('a', '');
-            a.href = url;
-            a.target = '_blank';
-            const img = makeEl('img', 'width:96px;height:96px;object-fit:cover;border-radius:6px;');
-            img.src = url;
-            a.appendChild(img);
-            imgRow.appendChild(a);
-          });
-          box.appendChild(imgRow);
-        }
-        msgWrap.appendChild(box);
-      });
-      detailBox.appendChild(msgWrap);
-
-      const replyForm = makeEl('form', 'display:flex;flex-direction:column;gap:8px;');
-      const replyInput = makeEl('textarea', 'width:100%;padding:10px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);');
-      replyInput.rows = 2;
-      replyInput.placeholder = '메시지를 입력하세요...';
-
-      const actionBar = makeEl('div', 'display:flex;justify-content:space-between;align-items:center;');
-      const leftGroup = makeEl('div', 'display:flex;align-items:center;gap:8px;');
-      const chatFile = makeEl('input', 'display:none;');
-      chatFile.type = 'file';
-      chatFile.accept = 'image/*';
-      chatFile.multiple = true;
-      const chatFileBtn = makeEl('button', '', '+ 사진 첨부');
-      chatFileBtn.type = 'button';
-      chatFileBtn.className = 'notice-cat-btn';
-      chatFileBtn.onclick = () => chatFile.click();
-      const chatSt = makeEl('span', 'font-size:0.74rem;color:var(--text-muted);', '');
-
-      chatFile.onchange = async (e) => {
-        const files = e.target.files ? Array.from(e.target.files) : new Array();
-        chatFile.value = '';
-        for (const file of files) {
-          chatSt.textContent = '업로드 중...';
-          const fd = new FormData();
-          fd.append('file', file);
-          const upRes = await fetch('/api/upload/inquiry-image', { method: 'POST', body: fd });
-          const upData = await upRes.json();
-          if (upRes.ok && upData.url) spaChatAttachUrls.push(upData.url);
-        }
-        chatSt.textContent = spaChatAttachUrls.length > 0 ? `${spaChatAttachUrls.length}장 첨부됨` : '';
-      };
-      leftGroup.append(chatFile, chatFileBtn, chatSt);
-
-      const sendBtn = makeEl('button', 'margin-top:0;padding:0.5rem 1.2rem;font-size:0.8rem;', '전송');
-      sendBtn.type = 'submit';
-      sendBtn.className = 'submit-button';
-      actionBar.append(leftGroup, sendBtn);
-      replyForm.append(replyInput, actionBar);
-
-      replyForm.onsubmit = async (e) => {
-        e.preventDefault();
-        if (!replyInput.value.trim() && spaChatAttachUrls.length === 0) return;
-        await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}/messages`, { method: 'POST', body: JSON.stringify({ message: replyInput.value.trim(), attachments: spaChatAttachUrls }) });
-        await openSpaSupportDetail(rootId, inquiryId);
-      };
-      detailBox.appendChild(replyForm);
-    } catch (err) {
-      detailBox.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
-    }
-  }
 })();
