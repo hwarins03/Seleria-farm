@@ -511,37 +511,6 @@ async function canSpeakInInquiry(env, user, inquiry) {
 
   return false;
 }
-  return false;
-}
-
-async function canSpeakInInquiry(env, user, inquiry) {
-  if (!user || !inquiry) return false;
-  if (inquiry.status === "ARCHIVED") return false;
-
-  if (inquiry.author_id === user.id) {
-    return true;
-  }
-
-  if (isGM(user)) {
-    if (inquiry.primary_handler_id === user.id || inquiry.gm_handler_id === user.id) {
-      return true;
-    }
-    const collab = await getCollaboratorRecord(env, inquiry.id, user.id);
-    if (collab && Number(collab.can_speak) === 1) {
-      return true;
-    }
-    return inquiry.handling_mode !== "MANAGER_ONLY" || inquiry.status === "UNASSIGNED";
-  }
-
-  if (isManager(user)) {
-    if (MANAGER_BLOCKED_TYPES.has(inquiry.inquiry_type)) return false;
-    if (inquiry.primary_handler_id === user.id) return true;
-    const collab = await getCollaboratorRecord(env, inquiry.id, user.id);
-    return Boolean(collab && Number(collab.can_speak) === 1);
-  }
-
-  return false;
-}
 
 function formatInquiryForRole(user, inquiry, collab = null) {
   const base = {
@@ -2257,6 +2226,7 @@ async function claimInquiry(request, env, inquiryId) {
       if (MANAGER_BLOCKED_TYPES.has(inquiry.inquiry_type) || !MANAGER_ALLOWED_TYPES.has(inquiry.inquiry_type)) {
         return errorResponse("해당 문의 유형은 MANAGER가 담당할 수 없습니다.", 403);
       }
+    }
        
     if (inquiry.primary_handler_id && inquiry.primary_handler_id !== user.id) {
       // 이미 다른 담당자가 지정된 경우 차단 (단, GM이 비상 개입하는 경우는 별도 처리 가능)
