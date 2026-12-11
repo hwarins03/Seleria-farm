@@ -191,7 +191,7 @@
       const form = makeEl('form', '');
       form.className = 'notice-write-box';
 
-      const formTitle = makeEl('strong', '', '새 GUIDE 안내 지침 작성');
+      const formTitle = makeEl('strong', '', 'GUIDE 지침 작성');
       formTitle.id = 'sgFormTitle';
       const editIdInput = makeEl('input', '');
       editIdInput.type = 'hidden';
@@ -210,7 +210,7 @@
       bodyInput.required = true;
 
       const btnRow = makeEl('div', 'display:flex;gap:10px;');
-      const submitBtn = makeEl('button', 'flex:1;', '지침 등록하기');
+      const submitBtn = makeEl('button', 'flex:1;', '등록하기');
       submitBtn.type = 'submit';
       submitBtn.id = 'sgSubmitBtn';
       submitBtn.className = 'submit-button';
@@ -786,14 +786,14 @@
     // 상단 모드 전환 바 + 해시태그 검색창
     const topBar = makeEl('div', 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:1.5rem;padding:12px 16px;border-radius:12px;background:var(--surface-elevated);border:1px solid var(--card-border);');
     const leftTabs = makeEl('div', 'display:flex;gap:8px;');
-    const viewBtn = makeEl('button', '', '📖 블로그/카페 보기');
+    const viewBtn = makeEl('button', '', '글목록');
     viewBtn.type = 'button';
     viewBtn.className = `notice-cat-btn ${state.tab === 'list' ? 'active' : ''}`;
     viewBtn.onclick = () => { state.tab = 'list'; renderRichCafeBoard(boardType, rootId); };
     leftTabs.appendChild(viewBtn);
 
     if (canWrite) {
-      const writeBtn = makeEl('button', '', '✍️ 글쓰기');
+      const writeBtn = makeEl('button', '', '글작성');
       writeBtn.type = 'button';
       writeBtn.className = `notice-cat-btn ${state.tab === 'write' ? 'active' : ''}`;
       writeBtn.onclick = () => { state.tab = 'write'; renderRichCafeBoard(boardType, rootId); };
@@ -873,7 +873,7 @@
     const state = richBoardState[boardType];
 
     const form = makeEl('form', 'padding:1.75rem;border-radius:16px;background:var(--surface-elevated);border:1px solid var(--card-border);display:flex;flex-direction:column;gap:12px;');
-    form.appendChild(makeEl('strong', 'font-size:1.05rem;color:var(--accent);', editPost ? '✍️ 게시글 수정' : '✍️ 블로그 스타일 새 글 작성'));
+    form.appendChild(makeEl('strong', 'font-size:1.05rem;color:var(--accent);', editPost ? '글 수정' : '새 글 작성'));
 
     const topFields = makeEl('div', 'display:flex;gap:10px;flex-wrap:wrap;');
     const catSelect = makeEl('select', 'padding:10px 12px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);');
@@ -886,7 +886,7 @@
 
     const titleInput = makeEl('input', 'flex:1;min-width:220px;padding:10px 14px;border-radius:8px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text-main);font-size:0.95rem;font-weight:600;');
     titleInput.type = 'text';
-    titleInput.placeholder = '블로그 제목을 입력하세요';
+    titleInput.placeholder = '제목을 입력하세요';
     titleInput.required = true;
     if (editPost) titleInput.value = editPost.title;
     topFields.append(catSelect, titleInput);
@@ -974,11 +974,11 @@
     let schedInput = null;
     if (!editPost && meta.allowSchedule) {
       const sendBox = makeEl('div', 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:8px;background:var(--input-bg);border:1px solid var(--card-border);');
-      const nowBtn = makeEl('button', '', '🚀 바로 발송');
+      const nowBtn = makeEl('button', '', '저장');
       nowBtn.type = 'button';
       nowBtn.className = 'notice-cat-btn active';
 
-      const schedBtn = makeEl('button', '', '⏰ 예약 발송');
+      const schedBtn = makeEl('button', '', '예약전송');
       schedBtn.type = 'button';
       schedBtn.className = 'notice-cat-btn';
 
