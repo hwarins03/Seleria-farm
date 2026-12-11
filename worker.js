@@ -2431,6 +2431,126 @@ async function subscribePush(request, env) {
   }
 }
 
+/* =========================
+   R2 INQUIRY ATTACHMENT SYSTEM
+========================= */
+
+const ALLOWED_IMAGE_TYPES = new Map([
+  ["image/jpeg", "jpg"],
+  ["image/png", "png"],
+  ["image/webp", "webp"],
+  ["image/gif", "gif"]
+]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
+
+async function uploadInquiryImage(request, env) {
+  try {
+    if (!requireSameOrigin(request)) {
+      return errorResponse("잘못된 요청입니다.", 403);
+    }
+
+    const user = await getCurrentUser(request, env);
+    if (!user) {
+      return errorResponse("로그인이 필요합니다.", 401);
+    }
+
+    if (!env.INQUIRY_BUCKET) {
+      return errorResponse("R2 스토리지(INQUIRY_BUCKET)가 바인딩되지 않았습니다.", 500);
+    }
+
+    const contentTypeHeader = request.headers.get("Content-Type") || "";
+    if (!contentTypeHeader.includes("multipart/form-data")) {
+      return errorResponse("파일 업로드 형식이 올바르지 않습니다.", 400);
+    }
+
+    const formData = await request.formData();
+    const file = formData.get("file");
+
+    if (!file || typeof file === "string") {
+      return errorResponse("업로드할 이미지 파일을 선택해 주세요.", 400);
+    }
+
+    const ext = ALLOWED_IMAGE_TYPES.get(file.type);
+    if (!ext) {
+      return errorResponse("JPG, PNG, WEBP, GIF 형식의 이미지만 업로드할 수 있습니다.", 400);
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      return errorResponse("이미지 용량은 최대 5MB까지만 업로드할 수 있습니다.", 400);
+    }
+
+    const { ymd } = getKstDateParts(new Date());
+    const key = `${ymd}_${user.id}_${crypto.randomUUID()}.${ext}`;
+    const arrayBuffer = await file.arrayBuffer();
+
+    await env.INQUIRY_BUCKET.put(key, arrayBuffer, {
+      httpMetadata: {
+        contentType: file.type,
+        cacheControl: "private, max-age=3600"
+      },
+      customMetadata: {
+        uploaderId: user.id,
+        uploaderUsername: user.username,
+        originalName: String(file.name || "image").slice(0, 120)
+      }
+    });
+
+    return json({
+      success: true,
+      url: `/api/attachments/${encodeURIComponent(key)}`,
+      key
+    }, 201);
+  } catch (error) {
+    console.error("R2 이미지 업로드 오류:", error);
+    return errorResponse("이미지 업로드 중 오류가 발생했습니다.", 500);
+  }
+}
+
+async function getInquiryAttachment(request, env, rawKey) {
+  try {
+    const user = await getCurrentUser(request, env);
+    if (!user) {
+      return errorResponse("로그인이 필요합니다.", 401);
+    }
+
+    if (!env.INQUIRY_BUCKET) {
+      return errorResponse("R2 스토리지(INQUIRY_BUCKET)가 바인딩되지 않았습니다.", 500);
+    }
+
+    const key = decodeURIComponent(rawKey || "").trim();
+    if (!key || key.includes("..") || key.includes("/")) {
+      return errorResponse("잘못된 파일 경로입니다.", 400);
+    }
+
+    const object = await env.INQUIRY_BUCKET.get(key);
+    if (!object) {
+      return errorResponse("첨부 이미지를 찾을 수 없습니다.", 404);
+    }
+
+    // 보안 열람 권한 검증: GM(또는 최초관리자), MANAGER, 또는 본인 업로드 파일만 허용
+    const uploaderId = object.customMetadata?.uploaderId;
+    const isStaff = isGM(user) || isManager(user);
+    if (!isStaff && uploaderId && uploaderId !== user.id) {
+      return errorResponse("해당 첨부파일을 열람할 권한이 없습니다.", 403);
+    }
+
+    const headers = new Headers();
+    object.writeHttpMetadata(headers);
+    headers.set("etag", object.httpEtag);
+    headers.set("Cache-Control", "private, max-age=3600");
+    headers.set("X-Content-Type-Options", "nosniff");
+
+    return new Response(object.body, {
+      status: 200,
+      headers
+    });
+  } catch (error) {
+    console.error("R2 이미지 조회 오류:", error);
+    return errorResponse("첨부 이미지를 불러오지 못했습니다.", 500);
+  }
+}
+
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -2542,8 +2662,17 @@ export default {
     if (path === "/api/push/subscribe") {
       if (method !== "POST") return errorResponse("Method not allowed", 405);
       return subscribePush(request, env);
+
+    if (path === "/api/upload/inquiry-image") {
+      if (method !== "POST") return errorResponse("Method not allowed", 405);
+      return uploadInquiryImage(request, env);
     }
 
+    const attachmentMatch = path.match(/^\/api\/attachments\/([^/]+)$/);
+    if (attachmentMatch) {
+      if (method !== "GET") return errorResponse("Method not allowed", 405);
+      return getInquiryAttachment(request, env, attachmentMatch[1]);
+    }
     if (path === "/api" || path.startsWith("/api/")) {
       return errorResponse("API endpoint not found", 404);
     }
