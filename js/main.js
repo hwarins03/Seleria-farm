@@ -941,9 +941,9 @@ function updateAuthUI() {
     navGuideMenu.hidden = !(role === 'GUIDE' || role === 'MANAGER' || isGMOrMaster);
   }
 
-  // 서버운영진 메뉴: USER, GUIDE는 숨김 (MANAGER, GM만 표시)
+  // 서버운영진 메뉴: 오직 GM(최초 관리자 포함)만 표시 (MANAGER, GUIDE, USER는 숨김)
   if (navAdminMenu) {
-    navAdminMenu.hidden = !(role === 'MANAGER' || isGMOrMaster);
+    navAdminMenu.hidden = !isGMOrMaster;
   }
 
   elements.profileNickname.textContent = displayNick;
@@ -952,15 +952,9 @@ function updateAuthUI() {
   elements.profileNicknameText.textContent = displayNick;
   elements.profileCreatedAt.textContent = formatDate(currentUser.createdAt || currentUser.created_at);
 
-  const isStaff = role === 'GM' || role === 'MANAGER';
+  // 프로필 사이드바 내 서버운영진 관리실 버튼도 GM만 표시
   if (elements.staffQuickMenuSection) {
-    elements.staffQuickMenuSection.hidden = !isStaff;
-  }
-  if (elements.openArchiveLinkBtn) {
-    elements.openArchiveLinkBtn.hidden = !currentUser.canViewArchive;
-  }
-  if (elements.openStatsLinkBtn) {
-    elements.openStatsLinkBtn.hidden = !currentUser.canViewStats;
+    elements.staffQuickMenuSection.hidden = !isGMOrMaster;
   }
 
   // GM 권한일 경우 회원 관리 버튼 노출
