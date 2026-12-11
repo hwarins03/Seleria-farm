@@ -669,32 +669,65 @@ function formatRichPost(row, boardType, nowIso) {
   };
 }
 
-async function ensureAllBoardTables(env) {
-  await env.DB.batch([
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS notices (id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, hashtags_json TEXT DEFAULT '[]', author_id TEXT NOT NULL, author_name TEXT NOT NULL, scheduled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS notice_comments (id TEXT PRIMARY KEY, notice_id TEXT NOT NULL, author_id TEXT NOT NULL, author_gamertag TEXT NOT NULL, author_nickname TEXT NOT NULL, author_role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)`),
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, hashtags_json TEXT DEFAULT '[]', author_id TEXT NOT NULL, author_name TEXT NOT NULL, scheduled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS event_comments (id TEXT PRIMARY KEY, event_id TEXT NOT NULL, author_id TEXT NOT NULL, author_gamertag TEXT NOT NULL, author_nickname TEXT NOT NULL, author_role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)`),
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS community_posts (id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, hashtags_json TEXT DEFAULT '[]', author_id TEXT NOT NULL, author_name TEXT NOT NULL, scheduled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS community_comments (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, author_id TEXT NOT NULL, author_gamertag TEXT NOT NULL, author_nickname TEXT NOT NULL, author_role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)`),
-    env.DB.prepare(`
-      CREATE TABLE IF NOT EXISTS notice_reads (
-        notice_id TEXT NOT NULL,
-        user_id TEXT NOT NULL,
-        gamertag TEXT NOT NULL,
-        nickname TEXT NOT NULL,
-        role TEXT NOT NULL,
-        read_at TEXT NOT NULL,
-        PRIMARY KEY (notice_id, user_id)
-      )
-    `)
-  ]);
+async function listRichPosts(request, env, boardType) {
+  try {
+    await ensureAllBoardTables(env);
+    const cfg = BOARD_CONFIG[boardType];
+    const user = await getCurrentUser(request, env);
+    const staff = isStaffUser(user);
+    const gmUser = isGM(user);
+    const nowIso = new Date().toISOString();
+    const url = new URL(request.url);
+    const tagFilter = String(url.searchParams.get("tag") || "").trim().replace(/^#+/, "").toLowerCase();
 
-  for (const tbl of ["notices", "events", "community_posts"]) {
-    try { await env.DB.prepare(`ALTER TABLE ${tbl} ADD COLUMN scheduled_at TEXT`).run(); } catch {}
-    try { await env.DB.prepare(`ALTER TABLE ${tbl} ADD COLUMN hashtags_json TEXT DEFAULT '[]'`).run(); } catch {}
+    const rows = await env.DB.prepare(`
+      SELECT * FROM ${cfg.table}
+      ORDER BY datetime(COALESCE(scheduled_at, created_at)) DESC, rowid DESC
+      LIMIT 300
+    `).all();
+
+    let readsByNotice = new Map();
+    if (boardType === "notice" && user) {
+      const readsRes = await env.DB.prepare(`
+        SELECT * FROM notice_reads ORDER BY datetime(read_at) ASC
+      `).all();
+      for (const r of readsRes.results || []) {
+        if (!readsByNotice.has(r.notice_id)) readsByNotice.set(r.notice_id, []);
+        readsByNotice.get(r.notice_id).push({
+          userId: r.user_id,
+          gamertag: r.gamertag,
+          nickname: r.nickname,
+          role: r.role,
+          readAt: r.read_at
+        });
+      }
+    }
+
+    let posts = (rows.results || [])
+      .filter((r) => staff || !r.scheduled_at || r.scheduled_at <= nowIso)
+      .map((r) => {
+        const base = formatRichPost(r, boardType, nowIso);
+        if (boardType === "notice") {
+          const allReaders = readsByNotice.get(r.id) || [];
+          base.hasReadByMe = Boolean(user && allReaders.some((rd) => rd.userId === user.id));
+          if (gmUser) {
+            base.readers = allReaders;
+          }
+        }
+        return base;
+      });
+
+    if (tagFilter) {
+      posts = posts.filter((p) => p.hashtags.some((t) => t.toLowerCase() === tagFilter || t.toLowerCase().includes(tagFilter)));
+    }
+
+    return json({ success: true, posts, canViewNoticeReaders: gmUser });
+  } catch (error) {
+    console.error("게시글 목록 오류:", error);
+    return errorResponse("게시글 목록을 불러오지 못했습니다.", 500);
   }
-   
+}
+
 async function createRichPost(request, env, boardType) {
   try {
     if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
@@ -1264,6 +1297,10 @@ export default {
     if (publicProfileMatch) return method === "GET" ? getPublicMemberProfile(request, env, publicProfileMatch[1]) : errorResponse("Method not allowed", 405);
     if (path === "/api/admin/members") return method === "GET" ? getMemberList(request, env) : errorResponse("Method not allowed", 405);
     if (path === "/api/admin/members/role") return method === "POST" ? changeMemberRole(request, env) : errorResponse("Method not allowed", 405);
+
+    const memberDeleteMatch = path.match(/^\/api\/admin\/members\/([a-f0-9-]+)$/i);
+    if (memberDeleteMatch) return method === "DELETE" ? deleteMemberByMasterGM(request, env, memberDeleteMatch[1]) : errorResponse("Method not allowed", 405);
+
 
     // 게시판 통합 라우팅 (공지사항 · 이벤트 · 유저소통 + 공지 읽음 체크)
     const boardRouteMatch = path.match(/^\/api\/(notices|events|community)(?:\/([a-f0-9-]+)(?:\/(comments|read)(?:\/([a-f0-9-]+))?)?)?$/i);
@@ -2099,6 +2136,7 @@ async function changeMemberRole(request, env) {
         }
       });
     }
+     
 
     await env.DB.prepare(`
       UPDATE users
@@ -2132,6 +2170,93 @@ async function changeMemberRole(request, env) {
     return errorResponse("회원 권한 변경에 실패했습니다.", 500);
   }
 }
+async function changeMemberRole(request, env) {
+  try {
+    if (!requireSameOrigin(request)) {
+      return errorResponse("잘못된 요청입니다.", 403);
+    }
+
+    const actor = await getCurrentUser(request, env);
+    if (!actor) return errorResponse("로그인이 필요합니다.", 401);
+    if (!canManageRoles(actor)) return errorResponse("권한 변경 권한이 없습니다.", 403);
+
+    const data = await request.json();
+    const targetId = String(data.userId || "").trim();
+    const newRole = String(data.role || "").toUpperCase();
+
+    if (!targetId || !ROLES.includes(newRole)) {
+      return errorResponse("올바른 회원 또는 권한을 선택해 주세요.");
+    }
+
+    const target = await env.DB.prepare(`
+      SELECT id, username, role
+      FROM users
+      WHERE id = ?
+      LIMIT 1
+    `).bind(targetId).first();
+
+    if (!target) return errorResponse("회원을 찾을 수 없습니다.", 404);
+
+    const oldRole = normalizeRole(target.role);
+    const actorIsMaster = isMasterGM(actor);
+    const targetIsMaster = isMasterGM(target);
+
+    if (targetIsMaster) {
+      return errorResponse("최초 관리자의 권한은 변경할 수 없습니다.", 403);
+    }
+    if (newRole === "GM" && !actorIsMaster) {
+      return errorResponse("GM 권한은 최초 관리자만 부여할 수 있습니다.", 403);
+    }
+    if (oldRole === "GM" && !actorIsMaster) {
+      return errorResponse("다른 GM의 권한을 변경하거나 회수할 수 없습니다. 최초 관리자만 가능합니다.", 403);
+    }
+
+    if (oldRole === newRole) {
+      return json({
+        success: true,
+        message: "이미 동일한 권한입니다.",
+        user: {
+          id: targetId,
+          username: target.username,
+          role: newRole,
+          roleName: ROLE_NAMES[newRole]
+        }
+      });
+    }
+     async function deleteMemberByMasterGM(request, env, targetUserId) {
+  try {
+    if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
+    const actor = await getCurrentUser(request, env);
+    if (!actor) return errorResponse("로그인이 필요합니다.", 401);
+    if (!isMasterGM(actor)) return errorResponse("회원 정보 삭제는 최초 관리자(HWARIN1824)만 수행할 수 있습니다.", 403);
+
+    const targetId = String(targetUserId || "").trim();
+    const target = await env.DB.prepare(`SELECT id, username, nickname, role FROM users WHERE id = ? LIMIT 1`).bind(targetId).first();
+    if (!target) return errorResponse("회원을 찾을 수 없습니다.", 404);
+    if (isMasterGM(target) || target.id === actor.id) return errorResponse("최초 관리자 본인의 계정은 삭제할 수 없습니다.", 403);
+
+    await ensureSupportTables(env);
+    await env.DB.batch([
+      env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(targetId),
+      env.DB.prepare(`DELETE FROM notifications WHERE recipient_id = ?`).bind(targetId),
+      env.DB.prepare(`DELETE FROM push_subscriptions WHERE user_id = ?`).bind(targetId),
+      env.DB.prepare(`DELETE FROM stats_view_permissions WHERE user_id = ?`).bind(targetId),
+      env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(targetId)
+    ]);
+
+    await writeAuditLog(env, request, actor, {
+      action: "USER_MASTER_DELETE",
+      targetType: "USER",
+      targetId,
+      detail: { deletedUsername: target.username, deletedNickname: target.nickname, deletedRole: target.role }
+    });
+
+    return json({ success: true, message: `회원 [${target.nickname} (${target.username})] 계정이 영구 삭제되었습니다.` });
+  } catch (error) {
+    return errorResponse("회원 정보 삭제 중 오류가 발생했습니다.", 500);
+  }
+}
+
 
 async function changeNickname(request, env) {
   try {
