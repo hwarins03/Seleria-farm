@@ -1105,3 +1105,251 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+/* =========================
+   10. FLOATING KAKAO-STYLE CHAT POPUP
+========================= */
+let activeFloatingInquiryId = null;
+let floatingChatTimer = null;
+let floatingChatAttachUrls = [];
+
+window.openFloatingChatPopup = async function (inquiryId) {
+  if (!currentUser) {
+    openAuthModal('login');
+    return;
+  }
+
+  closeInquiryDrawer();
+  activeFloatingInquiryId = inquiryId;
+  floatingChatAttachUrls = [];
+
+  let popup = document.getElementById('floatingChatPopup');
+  if (!popup) {
+    popup = document.createElement('div');
+    popup.id = 'floatingChatPopup';
+    popup.className = 'floating-chat-popup';
+    document.body.appendChild(popup);
+  }
+
+  popup.hidden = false;
+  popup.innerHTML = `
+    <div class="chat-popup-header">
+      <div class="chat-popup-title-wrap">
+        <span class="chat-popup-badge">실시간 1:1 상담</span>
+        <span class="chat-popup-title">불러오는 중...</span>
+      </div>
+      <button type="button" class="chat-popup-close" onclick="closeFloatingChatPopup()" aria-label="채팅창 닫기">×</button>
+    </div>
+    <div class="chat-popup-messages"><div class="empty-state">대화 내역을 불러오는 중...</div></div>
+  `;
+
+  await refreshFloatingChatPopup(true);
+
+  if (floatingChatTimer) clearInterval(floatingChatTimer);
+  floatingChatTimer = setInterval(() => {
+    if (activeFloatingInquiryId && !popup.hidden) {
+      refreshFloatingChatPopup(false);
+    }
+  }, 5000);
+};
+
+window.closeFloatingChatPopup = function () {
+  activeFloatingInquiryId = null;
+  if (floatingChatTimer) {
+    clearInterval(floatingChatTimer);
+    floatingChatTimer = null;
+  }
+  const popup = document.getElementById('floatingChatPopup');
+  if (popup) popup.remove();
+};
+
+async function refreshFloatingChatPopup(initialRender = false) {
+  const popup = document.getElementById('floatingChatPopup');
+  if (!popup || !activeFloatingInquiryId) return;
+
+  try {
+    const [dRes, mRes] = await Promise.all([
+      apiRequest(`/inquiries/${encodeURIComponent(activeFloatingInquiryId)}`, { method: 'GET' }),
+      apiRequest(`/inquiries/${encodeURIComponent(activeFloatingInquiryId)}/messages`, { method: 'GET' })
+    ]);
+
+    const item = dRes.inquiry;
+    const msgs = Array.isArray(mRes.messages) ? mRes.messages : [];
+    const role = (currentUser?.role || '').toUpperCase();
+    const isMaster = Boolean(currentUser?.isMasterGM) || String(currentUser?.username || '').toLowerCase() === 'hwarin1824';
+    const isGM = role === 'GM' || isMaster;
+    const isStaff = role === 'MANAGER' || isGM;
+
+    if (initialRender) {
+      let staffControls = '';
+      if (isStaff) {
+        if (!item.primaryHandlerId) {
+          staffControls += `<button type="button" id="fpClaimBtn">담당하기</button>`;
+        } else {
+          staffControls += `<span style="font-size:0.72rem;color:var(--accent);padding:4px 6px;">담당자: ${escapeHtml(item.primaryHandlerName)}</span>`;
+        }
+
+        if (role === 'MANAGER' && item.primaryHandlerId === currentUser.id) {
+          staffControls += `<button type="button" id="fpCallGmBtn">GM 호출</button>`;
+        }
+
+        if (isGM) {
+          staffControls += `<button type="button" id="fpCompleteBtn">처리완료</button>`;
+        }
+
+        if (isMaster) {
+          staffControls += `<button type="button" id="fpDeleteBtn" style="color:var(--danger);border-color:var(--danger);">삭제</button>`;
+        }
+      }
+
+      popup.innerHTML = `
+        <div class="chat-popup-header">
+          <div class="chat-popup-title-wrap">
+            <span class="chat-popup-badge">[${escapeHtml(item.inquiryTypeLabel)}] · ${escapeHtml(INQUIRY_STATUS_LABELS[item.status] || item.status)}</span>
+            <span class="chat-popup-title">${escapeHtml(item.displayTitle || item.title)}</span>
+          </div>
+          <button type="button" class="chat-popup-close" onclick="closeFloatingChatPopup()" aria-label="채팅창 닫기">×</button>
+        </div>
+        ${staffControls ? `<div class="chat-popup-staff-bar">${staffControls}</div>` : ''}
+        <div class="chat-popup-messages" id="fpMessagesBox"></div>
+        <div class="chat-popup-input-area">
+          <div id="fpAttachPreview" style="font-size:0.72rem;color:var(--accent);" hidden></div>
+          <form class="chat-popup-form" id="fpSendForm">
+            <input type="file" id="fpFileInput" accept="image/*" multiple hidden />
+            <button type="button" class="chat-popup-icon-btn" id="fpAttachBtn" title="이미지 첨부">+</button>
+            <textarea id="fpMsgInput" rows="1" placeholder="메시지 입력 (Enter 전송)"></textarea>
+            <button type="submit" class="chat-popup-send-btn">전송</button>
+          </form>
+        </div>
+      `;
+
+      bindFloatingChatControls(item.id);
+    }
+
+    const msgBox = document.getElementById('fpMessagesBox');
+    if (!msgBox) return;
+
+    const wasAtBottom = msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight < 60;
+
+    msgBox.innerHTML = msgs.map((m) => {
+      const isMine = m.senderGamertag === currentUser.username;
+      const timeStr = new Date(m.createdAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+      const imgsHtml = Array.isArray(m.attachments) && m.attachments.length > 0
+        ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">${m.attachments.map((u) => `<a href="${escapeHtml(u)}" target="_blank"><img src="${escapeHtml(u)}" style="width:84px;height:84px;object-fit:cover;border-radius:8px;" /></a>`).join('')}</div>`
+        : '';
+
+      return `
+        <div class="chat-bubble-row ${isMine ? 'is-mine' : 'is-other'}">
+          ${!isMine ? `<span class="chat-sender-name">${escapeHtml(m.senderNickname)} (${escapeHtml(m.senderRole)})</span>` : ''}
+          <div class="chat-bubble">${escapeHtml(m.message || '')}${imgsHtml}</div>
+          <span class="chat-bubble-time">${timeStr}</span>
+        </div>
+      `;
+    }).join('');
+
+    if (initialRender || wasAtBottom) {
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+  } catch (err) {
+    if (initialRender) {
+      alert(err.message);
+      closeFloatingChatPopup();
+    }
+  }
+}
+
+function bindFloatingChatControls(inquiryId) {
+  const form = document.getElementById('fpSendForm');
+  const input = document.getElementById('fpMsgInput');
+  const fileBtn = document.getElementById('fpAttachBtn');
+  const fileInput = document.getElementById('fpFileInput');
+  const preview = document.getElementById('fpAttachPreview');
+
+  input?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      form?.requestSubmit();
+    }
+  });
+
+  fileBtn?.addEventListener('click', () => fileInput?.click());
+  fileInput?.addEventListener('change', async (e) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    fileInput.value = '';
+    for (const file of files) {
+      preview.hidden = false;
+      preview.textContent = '이미지 업로드 중...';
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/upload/inquiry-image', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (res.ok && data.url) floatingChatAttachUrls.push(data.url);
+    }
+    if (floatingChatAttachUrls.length > 0) {
+      preview.hidden = false;
+      preview.textContent = `첨부 이미지 ${floatingChatAttachUrls.length}장 준비됨`;
+    } else {
+      preview.hidden = true;
+    }
+  });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text && floatingChatAttachUrls.length === 0) return;
+    const sendUrls = [...floatingChatAttachUrls];
+    input.value = '';
+    floatingChatAttachUrls = [];
+    if (preview) preview.hidden = true;
+
+    try {
+      await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ message: text, attachments: sendUrls })
+      });
+      await refreshFloatingChatPopup(false);
+    } catch (err) {
+      alert(err.message || '메시지 전송에 실패했습니다.');
+    }
+  });
+
+  document.getElementById('fpClaimBtn')?.addEventListener('click', async () => {
+    try {
+      await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}/claim`, { method: 'POST' });
+      await refreshFloatingChatPopup(true);
+      loadDrawerInquiries();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  document.getElementById('fpCallGmBtn')?.addEventListener('click', async () => {
+    try {
+      const res = await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}/call-gm`, { method: 'POST' });
+      alert(res.message || 'GM 호출 완료');
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  document.getElementById('fpCompleteBtn')?.addEventListener('click', async () => {
+    if (!confirm('처리 완료 및 비공개 기록지로 이관하시겠습니까?')) return;
+    try {
+      await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}/complete`, { method: 'POST' });
+      closeFloatingChatPopup();
+      loadDrawerInquiries();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  document.getElementById('fpDeleteBtn')?.addEventListener('click', async () => {
+    if (!confirm('이 문의를 영구 삭제하시겠습니까?')) return;
+    try {
+      await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}`, { method: 'DELETE' });
+      closeFloatingChatPopup();
+      loadDrawerInquiries();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+}
