@@ -2265,6 +2265,84 @@ async function listArchives(request, env) {
   }
 }
 
+async function deleteArchiveByMasterGM(request, env, archiveNumber) {
+  try {
+    if (!requireSameOrigin(request)) {
+      return errorResponse("잘못된 요청입니다.", 403);
+    }
+
+    const user = await getCurrentUser(request, env);
+    if (!user) return errorResponse("로그인이 필요합니다.", 401);
+
+    if (!isMasterGM(user)) {
+      return errorResponse("비공개 기록지 삭제는 최초 관리자(HWARIN1824)만 수행할 수 있습니다.", 403);
+    }
+
+    await ensureSupportTables(env);
+
+    const decodedArchiveNo = decodeURIComponent(archiveNumber || "").trim();
+    const archive = await env.DB.prepare(`
+      SELECT * FROM inquiry_archives WHERE archive_number = ? LIMIT 1
+    `).bind(decodedArchiveNo).first();
+
+    if (!archive) {
+      return errorResponse("삭제할 기록지를 찾을 수 없습니다.", 404);
+    }
+
+    // R2 첨부 이미지 파일 함께 삭제
+    if (env.INQUIRY_BUCKET) {
+      try {
+        const urls = new Set(safeParseJson(archive.attachments_json, []));
+        const archivedMsgs = safeParseJson(archive.messages_json, []);
+        for (const m of archivedMsgs) {
+          for (const u of safeParseJson(m.attachments_json, [])) {
+            urls.add(u);
+          }
+        }
+
+        for (const url of urls) {
+          const match = String(url).match(/\/api\/attachments\/([^/?#]+)/);
+          if (match && match[1]) {
+            await env.INQUIRY_BUCKET.delete(decodeURIComponent(match[1]));
+          }
+        }
+      } catch (r2Err) {
+        console.error("기록지 R2 첨부파일 정리 경고:", r2Err);
+      }
+    }
+
+    const inquiryId = archive.inquiry_id;
+
+    await env.DB.batch([
+      env.DB.prepare(`DELETE FROM inquiry_archives WHERE archive_number = ?`).bind(decodedArchiveNo),
+      env.DB.prepare(`DELETE FROM inquiry_messages WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM inquiry_collaborators WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM inquiry_reports WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM notifications WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM inquiries WHERE id = ?`).bind(inquiryId)
+    ]);
+
+    await writeAuditLog(env, request, user, {
+      action: "ARCHIVE_MASTER_DELETE",
+      targetType: "INQUIRY_ARCHIVE",
+      targetId: decodedArchiveNo,
+      detail: {
+        inquiryId,
+        authorGamertag: archive.author_gamertag,
+        title: archive.title
+      }
+    });
+
+    return json({
+      success: true,
+      message: `기록지 [${decodedArchiveNo}] 및 관련 데이터가 영구 삭제되었습니다.`
+    });
+  } catch (error) {
+    console.error("최초 관리자 기록지 삭제 오류:", error);
+    return errorResponse("기록지 삭제 중 오류가 발생했습니다.", 500);
+  }
+}
+
 async function getMonthlyStats(request, env) {
   try {
     const user = await getCurrentUser(request, env);
@@ -2727,6 +2805,12 @@ async function deleteInquiryByMasterGM(request, env, inquiryId) {
       return listArchives(request, env);
     }
 
+    const archiveDeleteMatch = path.match(/^\/api\/archives\/([^/]+)$/);
+    if (archiveDeleteMatch) {
+      if (method !== "DELETE") return errorResponse("Method not allowed", 405);
+      return deleteArchiveByMasterGM(request, env, archiveDeleteMatch[1]);
+    }
+     
     if (path === "/api/stats/monthly") {
       if (method !== "GET") return errorResponse("Method not allowed", 405);
       return getMonthlyStats(request, env);
