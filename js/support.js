@@ -408,7 +408,8 @@ async function openInquiryDetail(inquiryId) {
     const item = detailData.inquiry;
     const messages = Array.isArray(msgData.messages) ? msgData.messages : [];
     const role = (currentUser.role || 'USER').toUpperCase();
-    const isGM = role === 'GM' || currentUser.isMasterGM;
+    const isMaster = Boolean(currentUser.isMasterGM) || String(currentUser.username || '').toLowerCase() === 'hwarin1824';
+    const isGM = role === 'GM' || isMaster;
     const isManager = role === 'MANAGER';
     const isStaff = isGM || isManager;
 
@@ -428,6 +429,7 @@ async function openInquiryDetail(inquiryId) {
               ${canClaim ? `<button type="button" class="mini-action-btn" id="claimInquiryBtn">담당하기</button>` : ''}
               ${isManager ? `<button type="button" class="mini-action-btn" id="callGmBtn">GM 호출</button>` : ''}
               ${isGM ? `<button type="button" class="mini-action-btn complete-btn" id="completeInquiryBtn">처리 완료 (기록지 이관)</button>` : ''}
+              ${isMaster ? `<button type="button" class="mini-action-btn" id="deleteInquiryMasterBtn" style="border-color:var(--danger);color:var(--danger);">영구 삭제</button>` : ''}
             </div>
           </div>
         `
@@ -499,16 +501,20 @@ async function openInquiryDetail(inquiryId) {
 }
 
 function bindDetailActions(inquiryId) {
-  document.getElementById('claimInquiryBtn')?.addEventListener('click', async (e) => {
+  document.getElementById('deleteInquiryMasterBtn')?.addEventListener('click', async (e) => {
+    if (!confirm('정말로 이 문의를 영구 삭제하시겠습니까?\n(채팅 내역과 첨부된 사진까지 모두 삭제되며 복구할 수 없습니다.)')) {
+      return;
+    }
     const btn = e.currentTarget;
     btn.disabled = true;
     try {
-      const res = await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}/claim`, {
-        method: 'POST'
+      const res = await apiRequest(`/inquiries/${encodeURIComponent(inquiryId)}`, {
+        method: 'DELETE'
       });
-      alert(res.message || '문의를 담당하게 되었습니다.');
+      alert(res.message || '문의가 영구 삭제되었습니다.');
+      selectedInquiryId = null;
+      el.ticketDetailContainer.innerHTML = '<div class="empty-state">문의가 삭제되었습니다.</div>';
       await loadInquiries();
-             await openInquiryDetail(inquiryId);
     } catch (err) {
       alert(err.message);
       btn.disabled = false;
