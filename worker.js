@@ -459,32 +459,58 @@ async function getCollaboratorRecord(env, inquiryId, userId) {
 
 async function canViewInquiry(env, user, inquiry) {
   if (!user || !inquiry) return false;
+
+  // 1. GM(최초 관리자 포함)은 담당자 설정 여부와 무관하게 모든 문의 및 대화 열람 가능
   if (isGM(user)) return true;
 
+  // 2. 문의 작성자 본인
   if (inquiry.author_id === user.id) {
     return true;
   }
 
+  // 3. MANAGER 권한 규칙
   if (isManager(user)) {
-    if (MANAGER_BLOCKED_TYPES.has(inquiry.inquiry_type)) {
-      return false;
-    }
-    if (!MANAGER_ALLOWED_TYPES.has(inquiry.inquiry_type)) {
-      return false;
-    }
-    if (inquiry.status === "UNASSIGNED" && !inquiry.primary_handler_id) {
+    // 버그, 캐시는 아예 접근 불가
+    if (MANAGER_BLOCKED_TYPES.has(inquiry.inquiry_type)) return false;
+    if (!MANAGER_ALLOWED_TYPES.has(inquiry.inquiry_type)) return false;
+
+    // 아직 담당자가 없을 때(미배정)만 열람 가능 (담당하기를 누르기 전)
+    if (!inquiry.primary_handler_id) {
       return true;
     }
+
+    // 담당자가 설정된 후에는 "본인이 담당자인 경우"만 열람 가능 (다른 MANAGER는 차단)
     if (inquiry.primary_handler_id === user.id) {
       return true;
     }
+
     const collab = await getCollaboratorRecord(env, inquiry.id, user.id);
-    if (collab && Number(collab.can_view) === 1) {
-      return true;
-    }
-    return false;
+    return Boolean(collab && Number(collab.can_view) === 1);
   }
 
+  return false;
+}
+
+async function canSpeakInInquiry(env, user, inquiry) {
+  if (!user || !inquiry) return false;
+  if (inquiry.status === "ARCHIVED") return false;
+
+  // 1. 문의 작성자 본인
+  if (inquiry.author_id === user.id) return true;
+
+  // 2. GM(최초 관리자 포함)은 모든 문의 대화 참여 가능
+  if (isGM(user)) return true;
+
+  // 3. MANAGER는 담당자가 설정된 후 '본인이 담당자'일 때만 대화 가능 (담당하기 전에는 먼저 담당하기를 눌러야 함)
+  if (isManager(user)) {
+    if (MANAGER_BLOCKED_TYPES.has(inquiry.inquiry_type)) return false;
+    if (inquiry.primary_handler_id === user.id) return true;
+    const collab = await getCollaboratorRecord(env, inquiry.id, user.id);
+    return Boolean(collab && Number(collab.can_speak) === 1);
+  }
+
+  return false;
+}
   return false;
 }
 
@@ -2231,7 +2257,10 @@ async function claimInquiry(request, env, inquiryId) {
       if (MANAGER_BLOCKED_TYPES.has(inquiry.inquiry_type) || !MANAGER_ALLOWED_TYPES.has(inquiry.inquiry_type)) {
         return errorResponse("해당 문의 유형은 MANAGER가 담당할 수 없습니다.", 403);
       }
-      if (inquiry.primary_handler_id && inquiry.primary_handler_id !== user.id) {
+       
+    if (inquiry.primary_handler_id && inquiry.primary_handler_id !== user.id) {
+      // 이미 다른 담당자가 지정된 경우 차단 (단, GM이 비상 개입하는 경우는 별도 처리 가능)
+      if (!isGM(user)) {
         return errorResponse("이미 다른 담당자가 지정된 문의입니다.", 409);
       }
     }
@@ -2242,6 +2271,7 @@ async function claimInquiry(request, env, inquiryId) {
     await env.DB.prepare(`
       UPDATE inquiries
       SET
+        status = 'IN_PROGRESS',
         handling_mode = ?,
         primary_handler_id = ?,
         primary_handler_role = ?,
@@ -2264,7 +2294,7 @@ async function claimInquiry(request, env, inquiryId) {
         inquiryId
       )
       .run();
-
+     
     await writeAuditLog(env, request, user, {
       action: "INQUIRY_CLAIM",
       targetType: "INQUIRY",
