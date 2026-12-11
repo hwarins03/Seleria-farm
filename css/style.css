@@ -36,29 +36,25 @@
 
 /* Light Theme (황혼빛 석양 노을 그라데이션) */
 body[data-theme="light"] {
-  --bg-top: #F7E7EC;
-  --bg-mid: #FDECE0;
-  --bg-bottom: #F6D0B4;
+  background: linear-gradient(180deg, #F7E7EC 0%, #FDECE0 48%, #F6D0B4 100%) !important;
+  background-attachment: fixed !important;
+  color: #3D2B22 !important;
+}
 
-  --header-bg: rgba(255, 252, 249, 0.88);
-  --surface: #FFFBF7;
-  --surface-elevated: #FCEEE4;
-  --card-bg: rgba(255, 255, 255, 0.74);
-  --card-border: rgba(217, 128, 72, 0.24);
-  --input-bg: #FFFFFF;
+body[data-theme="light"] .site-header {
+  background: rgba(255, 252, 249, 0.92) !important;
+  border-color: rgba(224, 140, 88, 0.32) !important;
+}
 
-  --ring-border: rgba(224, 134, 78, 0.42);
-  --ring-glow: rgba(244, 162, 108, 0.36);
-
-  --accent: #C8602E;
-  --accent-strong: #B04B1C;
-  --text-main: #3D2B22;
-  --text-sub: #6B5042;
-  --text-muted: #967868;
-
-  --success: #4F7D58;
-  --danger: #C2524A;
-  --overlay: rgba(61, 43, 34, 0.42);
+body[data-theme="light"] .about-content,
+body[data-theme="light"] .content-card,
+body[data-theme="light"] .notice-toolbar,
+body[data-theme="light"] .notice-detail-panel,
+body[data-theme="light"] .notice-write-box,
+body[data-theme="light"] .empty-state {
+  background: rgba(255, 255, 255, 0.82) !important;
+  border-color: rgba(217, 128, 72, 0.28) !important;
+  color: #3D2B22 !important;
 }
 
 /* =========================
