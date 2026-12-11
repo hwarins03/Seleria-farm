@@ -557,52 +557,97 @@ function safeParseJson(raw, fallback) {
 }
 
 /* =========================
-   NOTICE & EVENT SYSTEM (SCHEDULED + COMMENTS + MASTER AUDIT)
+   BLOG / CAFE BOARD SYSTEM (NOTICE · EVENT · COMMUNITY + HASHTAGS + NOTIFICATIONS)
 ========================= */
 
-const EVENT_TYPES = ["INGAME", "WEB", "SEASON"];
-const EVENT_TYPE_LABELS = {
-  INGAME: "인게임이벤트",
-  WEB: "홈페이지이벤트",
-  SEASON: "시즌이벤트"
+const BOARD_CONFIG = {
+  notice: {
+    table: "notices",
+    commentTable: "notice_comments",
+    fkCol: "notice_id",
+    categories: { GENERAL: "전체공지", POLICY: "서버운영방침", PATCH: "패치노트" },
+    staffOnlyWrite: true
+  },
+  event: {
+    table: "events",
+    commentTable: "event_comments",
+    fkCol: "event_id",
+    categories: { INGAME: "인게임이벤트", WEB: "홈페이지이벤트", SEASON: "시즌이벤트" },
+    staffOnlyWrite: true
+  },
+  community: {
+    table: "community_posts",
+    commentTable: "community_comments",
+    fkCol: "post_id",
+    categories: { FREE: "자유게시판", IDEA: "아이디어게시판", QUESTION: "질문·팁" },
+    staffOnlyWrite: false
+  }
 };
 
-function normalizeEventType(raw) {
-  const val = String(raw || "").trim().toUpperCase();
-  const map = { INGAME: "INGAME", 인게임이벤트: "INGAME", WEB: "WEB", 홈페이지이벤트: "WEB", SEASON: "SEASON", 시즌이벤트: "SEASON" };
-  return map[val] || null;
+function sanitizeRichHtml(rawHtml) {
+  let html = String(rawHtml || "").trim();
+  html = html.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "");
+  html = html.replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, "");
+  html = html.replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]*)/gi, "");
+  html = html.replace(/javascript:/gi, "");
+  return html;
 }
 
-async function ensureBoardTables(env) {
+function normalizeHashtags(rawTags) {
+  let arr = [];
+  if (Array.isArray(rawTags)) {
+    arr = rawTags;
+  } else if (typeof rawTags === "string") {
+    arr = rawTags.split(/[\s,]+/);
+  }
+  const cleaned = arr
+    .map((t) => String(t || "").trim().replace(/^#+/, "").replace(/[^가-힣A-Za-z0-9_]/g, ""))
+    .filter((t) => t.length >= 1 && t.length <= 25);
+  return [...new Set(cleaned)].slice(0, 15);
+}
+
+async function ensureAllBoardTables(env) {
   await env.DB.batch([
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS notices (id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, author_id TEXT NOT NULL, author_name TEXT NOT NULL, scheduled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS notices (id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, hashtags_json TEXT DEFAULT '[]', author_id TEXT NOT NULL, author_name TEXT NOT NULL, scheduled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS notice_comments (id TEXT PRIMARY KEY, notice_id TEXT NOT NULL, author_id TEXT NOT NULL, author_gamertag TEXT NOT NULL, author_nickname TEXT NOT NULL, author_role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)`),
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, author_id TEXT NOT NULL, author_name TEXT NOT NULL, scheduled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS event_comments (id TEXT PRIMARY KEY, event_id TEXT NOT NULL, author_id TEXT NOT NULL, author_gamertag TEXT NOT NULL, author_nickname TEXT NOT NULL, author_role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)`)
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, hashtags_json TEXT DEFAULT '[]', author_id TEXT NOT NULL, author_name TEXT NOT NULL, scheduled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS event_comments (id TEXT PRIMARY KEY, event_id TEXT NOT NULL, author_id TEXT NOT NULL, author_gamertag TEXT NOT NULL, author_nickname TEXT NOT NULL, author_role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS community_posts (id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, hashtags_json TEXT DEFAULT '[]', author_id TEXT NOT NULL, author_name TEXT NOT NULL, scheduled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS community_comments (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, author_id TEXT NOT NULL, author_gamertag TEXT NOT NULL, author_nickname TEXT NOT NULL, author_role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)`)
   ]);
-  try { await env.DB.prepare(`ALTER TABLE notices ADD COLUMN scheduled_at TEXT`).run(); } catch {}
+  for (const tbl of ["notices", "events", "community_posts"]) {
+    try { await env.DB.prepare(`ALTER TABLE ${tbl} ADD COLUMN scheduled_at TEXT`).run(); } catch {}
+    try { await env.DB.prepare(`ALTER TABLE ${tbl} ADD COLUMN hashtags_json TEXT DEFAULT '[]'`).run(); } catch {}
+  }
 }
 
-function isStaffUser(user) { return Boolean(user && (isManager(user) || isGM(user))); }
-function isGuideUser(user) { return Boolean(user && normalizeRole(user.role) === "GUIDE"); }
-
-function parseScheduledIso(rawScheduled) {
-  const val = String(rawScheduled || "").trim();
-  if (!val) return null;
-  const parsed = new Date(val);
-  return Number.isNaN(parsed.getTime()) ? "INVALID" : parsed.toISOString();
+async function notifyAllUsersNewPost(env, boardType, postId, title, actorName) {
+  if (boardType !== "notice" && boardType !== "event") return;
+  const usersRes = await env.DB.prepare(`SELECT id FROM users LIMIT 500`).all();
+  const ids = (usersRes.results || []).map((u) => u.id);
+  const label = boardType === "notice" ? "공지사항" : "이벤트";
+  await createNotificationsForUsers(env, ids, {
+    category: boardType === "notice" ? "NEW_NOTICE" : "NEW_EVENT",
+    title: `📢 새 ${label} 등록`,
+    body: `[${label}] ${title}`,
+    inquiryId: null,
+    inquiryType: boardType.toUpperCase(),
+    actorName
+  });
 }
 
-function formatBoardPost(row, boardType, nowIso) {
-  const isNotice = boardType === "notice";
+function formatRichPost(row, boardType, nowIso) {
+  const cfg = BOARD_CONFIG[boardType];
   const effectiveAt = row.scheduled_at || row.created_at;
   return {
     id: row.id,
     boardType,
     category: row.category,
-    categoryLabel: isNotice ? (NOTICE_TYPE_LABELS[row.category] || row.category) : (EVENT_TYPE_LABELS[row.category] || row.category),
+    categoryLabel: cfg.categories[row.category] || row.category,
     title: row.title,
     content: row.content,
+    hashtags: safeParseJson(row.hashtags_json, []),
+    authorId: row.author_id,
     authorName: row.author_name,
     scheduledAt: row.scheduled_at || null,
     isScheduled: Boolean(row.scheduled_at && row.scheduled_at > nowIso),
@@ -612,131 +657,169 @@ function formatBoardPost(row, boardType, nowIso) {
   };
 }
 
-async function listBoardPosts(request, env, boardType) {
+async function listRichPosts(request, env, boardType) {
   try {
-    await ensureBoardTables(env);
+    await ensureAllBoardTables(env);
+    const cfg = BOARD_CONFIG[boardType];
     const user = await getCurrentUser(request, env);
     const staff = isStaffUser(user);
     const nowIso = new Date().toISOString();
-    const isNotice = boardType === "notice";
-    const tableName = isNotice ? "notices" : "events";
+    const url = new URL(request.url);
+    const tagFilter = String(url.searchParams.get("tag") || "").trim().replace(/^#+/, "").toLowerCase();
 
-    const rows = await env.DB.prepare(`SELECT * FROM ${tableName} ORDER BY datetime(COALESCE(scheduled_at, created_at)) DESC, rowid DESC LIMIT 200`).all();
-    const filtered = (rows.results || []).filter((r) => staff || !r.scheduled_at || r.scheduled_at <= nowIso);
-    const posts = filtered.map((r) => formatBoardPost(r, boardType, nowIso));
+    const rows = await env.DB.prepare(`
+      SELECT * FROM ${cfg.table}
+      ORDER BY datetime(COALESCE(scheduled_at, created_at)) DESC, rowid DESC
+      LIMIT 300
+    `).all();
 
-    return json({ success: true, posts, notices: isNotice ? posts : undefined });
+    let posts = (rows.results || [])
+      .filter((r) => staff || !r.scheduled_at || r.scheduled_at <= nowIso)
+      .map((r) => formatRichPost(r, boardType, nowIso));
+
+    if (tagFilter) {
+      posts = posts.filter((p) => p.hashtags.some((t) => t.toLowerCase() === tagFilter || t.toLowerCase().includes(tagFilter)));
+    }
+
+    return json({ success: true, posts });
   } catch (error) {
+    console.error("게시글 목록 오류:", error);
     return errorResponse("게시글 목록을 불러오지 못했습니다.", 500);
   }
 }
 
-async function createBoardPost(request, env, boardType) {
+async function createRichPost(request, env, boardType) {
   try {
     if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
     const user = await getCurrentUser(request, env);
     if (!user) return errorResponse("로그인이 필요합니다.", 401);
-    if (!isStaffUser(user)) return errorResponse("작성 권한이 없습니다.", 403);
 
-    await ensureBoardTables(env);
-    const isNotice = boardType === "notice";
-    const tableName = isNotice ? "notices" : "events";
+    const cfg = BOARD_CONFIG[boardType];
+    if (cfg.staffOnlyWrite && !isStaffUser(user)) {
+      return errorResponse("작성 권한이 없습니다.", 403);
+    }
+
+    await ensureAllBoardTables(env);
     const data = await request.json();
-    const category = isNotice ? normalizeNoticeType(data.category) : normalizeEventType(data.category);
+    const rawCat = String(data.category || "").trim().toUpperCase();
+    const category = cfg.categories[rawCat] ? rawCat : Object.keys(cfg.categories)[0];
     const title = String(data.title || "").trim();
-    const content = String(data.content || "").trim();
-    const scheduledIso = parseScheduledIso(data.scheduledAt);
+    const content = sanitizeRichHtml(data.content);
+    const hashtags = normalizeHashtags(data.hashtags);
+    const sendMode = String(data.sendMode || "NOW").toUpperCase();
 
-    if (!category) return errorResponse("올바른 카테고리를 선택해 주세요.");
-    if (scheduledIso === "INVALID") return errorResponse("올바른 예약발송 일시를 선택해 주세요.");
+    let scheduledIso = null;
+    if (sendMode === "SCHEDULE" && !cfg.staffOnlyWrite === false) {
+      scheduledIso = parseScheduledIso(data.scheduledAt);
+      if (!scheduledIso || scheduledIso === "INVALID") {
+        return errorResponse("예약발송 날짜와 시간을 정확히 선택해 주세요.");
+      }
+    }
+
     if (!title || title.length > 200) return errorResponse("제목을 1~200자 이내로 입력해 주세요.");
-    if (!content || content.length > 20000) return errorResponse("내용을 1~20,000자 이내로 입력해 주세요.");
+    if (!content || content.length > 100000) return errorResponse("본문 내용을 입력해 주세요.");
 
     const nowIso = new Date().toISOString();
     const postId = crypto.randomUUID();
     const isFuture = Boolean(scheduledIso && scheduledIso > nowIso);
 
-    await env.DB.prepare(`INSERT INTO ${tableName} (id, category, title, content, author_id, author_name, scheduled_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(postId, category, title, content, user.id, user.nickname, scheduledIso, nowIso, nowIso).run();
+    await env.DB.prepare(`
+      INSERT INTO ${cfg.table} (id, category, title, content, hashtags_json, author_id, author_name, scheduled_at, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(postId, category, title, content, JSON.stringify(hashtags), user.id, user.nickname, scheduledIso, nowIso, nowIso).run();
+
+    if (!isFuture) {
+      await notifyAllUsersNewPost(env, boardType, postId, title, user.nickname);
+    }
 
     await writeAuditLog(env, request, user, {
-      action: isNotice ? "NOTICE_DELETE" : "EVENT_DELETE",
-      targetType: isNotice ? "NOTICE" : "EVENT",
+      action: `${boardType.toUpperCase()}_CREATE`,
+      targetType: boardType.toUpperCase(),
       targetId: postId,
-      detail: { title: existing.title, content: existing.content }
+      detail: { category, title, hashtags, sendMode, scheduledAt: scheduledIso }
     });
 
-    const created = await env.DB.prepare(`SELECT * FROM ${tableName} WHERE id = ? LIMIT 1`).bind(postId).first();
-    return json({ success: true, message: isFuture ? "예약발송 게시글이 등록되었습니다." : "게시글이 등록되었습니다.", post: formatBoardPost(created, boardType, nowIso) }, 201);
+    const created = await env.DB.prepare(`SELECT * FROM ${cfg.table} WHERE id = ? LIMIT 1`).bind(postId).first();
+    return json({
+      success: true,
+      message: isFuture ? "예약발송 게시글이 등록되었습니다." : "게시글이 등록되었습니다.",
+      post: formatRichPost(created, boardType, nowIso)
+    }, 201);
   } catch (error) {
-    return errorResponse("게시글 등록 중 오류가 발생했습니다.", 500);
+    console.error("게시글 등록 오류:", error);
+    return errorResponse(`게시글 등록 오류: ${error.message}`, 500);
   }
 }
 
-async function updateBoardPost(request, env, boardType, postId) {
+async function updateRichPost(request, env, boardType, postId) {
   try {
     if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
     const user = await getCurrentUser(request, env);
     if (!user) return errorResponse("로그인이 필요합니다.", 401);
-    if (!isStaffUser(user)) return errorResponse("수정 권한이 없습니다.", 403);
 
-    await ensureBoardTables(env);
-    const isNotice = boardType === "notice";
-    const tableName = isNotice ? "notices" : "events";
-    const existing = await env.DB.prepare(`SELECT * FROM ${tableName} WHERE id = ? LIMIT 1`).bind(postId).first();
+    const cfg = BOARD_CONFIG[boardType];
+    await ensureAllBoardTables(env);
+    const existing = await env.DB.prepare(`SELECT * FROM ${cfg.table} WHERE id = ? LIMIT 1`).bind(postId).first();
     if (!existing) return errorResponse("수정할 게시글을 찾을 수 없습니다.", 404);
 
+    if (!isStaffUser(user) && existing.author_id !== user.id) {
+      return errorResponse("수정 권한이 없습니다.", 403);
+    }
+
     const data = await request.json();
-    const category = isNotice ? normalizeNoticeType(data.category || existing.category) : normalizeEventType(data.category || existing.category);
+    const rawCat = String(data.category || existing.category).trim().toUpperCase();
+    const category = cfg.categories[rawCat] ? rawCat : existing.category;
     const title = String(data.title || "").trim();
-    const content = String(data.content || "").trim();
-    const scheduledIso = data.scheduledAt !== undefined ? parseScheduledIso(data.scheduledAt) : existing.scheduled_at;
+    const content = sanitizeRichHtml(data.content);
+    const hashtags = normalizeHashtags(data.hashtags);
     const nowIso = new Date().toISOString();
 
-    await env.DB.prepare(`UPDATE ${tableName} SET category = ?, title = ?, content = ?, scheduled_at = ?, updated_at = ? WHERE id = ?`)
-      .bind(category, title, content, scheduledIso, nowIso, postId).run();
+    await env.DB.prepare(`
+      UPDATE ${cfg.table}
+      SET category = ?, title = ?, content = ?, hashtags_json = ?, updated_at = ?
+      WHERE id = ?
+    `).bind(category, title, content, JSON.stringify(hashtags), nowIso, postId).run();
 
     await writeAuditLog(env, request, user, {
-      action: isNotice ? "NOTICE_UPDATE" : "EVENT_UPDATE",
-      targetType: isNotice ? "NOTICE" : "EVENT",
+      action: `${boardType.toUpperCase()}_UPDATE`,
+      targetType: boardType.toUpperCase(),
       targetId: postId,
-      detail: { before: existing.title, after: title }
+      detail: { beforeTitle: existing.title, afterTitle: title }
     });
 
-    const updated = await env.DB.prepare(`SELECT * FROM ${tableName} WHERE id = ? LIMIT 1`).bind(postId).first();
-    return json({ success: true, message: "게시글이 수정되었습니다.", post: formatBoardPost(updated, boardType, nowIso) });
-  } catch {
-    return errorResponse("게시글 수정 중 오류가 발생했습니다.", 500);
+    const updated = await env.DB.prepare(`SELECT * FROM ${cfg.table} WHERE id = ? LIMIT 1`).bind(postId).first();
+    return json({ success: true, message: "게시글이 수정되었습니다.", post: formatRichPost(updated, boardType, nowIso) });
+  } catch (error) {
+    return errorResponse(`게시글 수정 오류: ${error.message}`, 500);
   }
 }
 
-async function deleteBoardPost(request, env, boardType, postId) {
+async function deleteRichPost(request, env, boardType, postId) {
   try {
     if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
     const user = await getCurrentUser(request, env);
     if (!user) return errorResponse("로그인이 필요합니다.", 401);
-    if (!isStaffUser(user)) return errorResponse("삭제 권한이 없습니다.", 403);
 
-    await ensureBoardTables(env);
-    const isNotice = boardType === "notice";
-    const postTable = isNotice ? "notices" : "events";
-    const commentTable = isNotice ? "notice_comments" : "event_comments";
-    const fkCol = isNotice ? "notice_id" : "event_id";
-    const existing = await env.DB.prepare(`SELECT * FROM ${postTable} WHERE id = ? LIMIT 1`).bind(postId).first();
+    const cfg = BOARD_CONFIG[boardType];
+    await ensureAllBoardTables(env);
+    const existing = await env.DB.prepare(`SELECT * FROM ${cfg.table} WHERE id = ? LIMIT 1`).bind(postId).first();
     if (!existing) return errorResponse("게시글을 찾을 수 없습니다.", 404);
 
+    if (!isStaffUser(user) && existing.author_id !== user.id) {
+      return errorResponse("삭제 권한이 없습니다.", 403);
+    }
+
     await env.DB.batch([
-      env.DB.prepare(`DELETE FROM ${commentTable} WHERE ${fkCol} = ?`).bind(postId),
-      env.DB.prepare(`DELETE FROM ${postTable} WHERE id = ?`).bind(postId)
+      env.DB.prepare(`DELETE FROM ${cfg.commentTable} WHERE ${cfg.fkCol} = ?`).bind(postId),
+      env.DB.prepare(`DELETE FROM ${cfg.table} WHERE id = ?`).bind(postId)
     ]);
 
     await writeAuditLog(env, request, user, {
-      action: isNotice ? "NOTICE_COMMENT_DELETE" : "EVENT_COMMENT_DELETE",
-      targetType: "COMMENT",
-      targetId: commentId,
-      detail: { postId, commentAuthor: comment.author_nickname, content: comment.content }
+      action: `${boardType.toUpperCase()}_DELETE`,
+      targetType: boardType.toUpperCase(),
+      targetId: postId,
+      detail: { title: existing.title }
     });
-
 
     return json({ success: true, message: "게시글이 삭제되었습니다." });
   } catch {
@@ -744,17 +827,16 @@ async function deleteBoardPost(request, env, boardType, postId) {
   }
 }
 
-async function listBoardComments(request, env, boardType, postId) {
+async function listRichComments(request, env, boardType, postId) {
   try {
-    await ensureBoardTables(env);
+    await ensureAllBoardTables(env);
+    const cfg = BOARD_CONFIG[boardType];
     const user = await getCurrentUser(request, env);
     const staff = isStaffUser(user);
     const guide = isGuideUser(user);
-    const isNotice = boardType === "notice";
-    const commentTable = isNotice ? "notice_comments" : "event_comments";
-    const fkCol = isNotice ? "notice_id" : "event_id";
 
-    const rows = await env.DB.prepare(`SELECT * FROM ${commentTable} WHERE ${fkCol} = ? ORDER BY datetime(created_at) ASC LIMIT 500`).bind(postId).all();
+    const rows = await env.DB.prepare(`SELECT * FROM ${cfg.commentTable} WHERE ${cfg.fkCol} = ? ORDER BY datetime(created_at) ASC LIMIT 500`).bind(postId).all();
+
     return json({
       success: true,
       comments: (rows.results || []).map((c) => ({
@@ -762,7 +844,7 @@ async function listBoardComments(request, env, boardType, postId) {
         authorNickname: c.author_nickname,
         authorRole: c.author_role,
         content: c.content,
-        canDelete: Boolean(user && (staff || (guide && c.author_id === user.id))),
+        canDelete: Boolean(user && (staff || (boardType === "community" && c.author_id === user.id) || (guide && c.author_id === user.id))),
         createdAt: c.created_at
       }))
     });
@@ -771,21 +853,19 @@ async function listBoardComments(request, env, boardType, postId) {
   }
 }
 
-async function createBoardComment(request, env, boardType, postId) {
+async function createRichComment(request, env, boardType, postId) {
   try {
     if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
     const user = await getCurrentUser(request, env);
     if (!user) return errorResponse("로그인이 필요합니다.", 401);
 
-    await ensureBoardTables(env);
-    const isNotice = boardType === "notice";
-    const commentTable = isNotice ? "notice_comments" : "event_comments";
-    const fkCol = isNotice ? "notice_id" : "event_id";
+    await ensureAllBoardTables(env);
+    const cfg = BOARD_CONFIG[boardType];
     const data = await request.json();
     const content = String(data.content || "").trim();
     if (!content || content.length > 2000) return errorResponse("댓글 내용을 1~2,000자 이내로 입력해 주세요.");
 
-    await env.DB.prepare(`INSERT INTO ${commentTable} (id, ${fkCol}, author_id, author_gamertag, author_nickname, author_role, content, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    await env.DB.prepare(`INSERT INTO ${cfg.commentTable} (id, ${cfg.fkCol}, author_id, author_gamertag, author_nickname, author_role, content, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(crypto.randomUUID(), postId, user.id, user.username, user.nickname, user.role, content, new Date().toISOString()).run();
 
     return json({ success: true, message: "댓글이 등록되었습니다." }, 201);
@@ -794,30 +874,27 @@ async function createBoardComment(request, env, boardType, postId) {
   }
 }
 
-async function deleteBoardComment(request, env, boardType, postId, commentId) {
+async function deleteRichComment(request, env, boardType, postId, commentId) {
   try {
     if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
     const user = await getCurrentUser(request, env);
     if (!user) return errorResponse("로그인이 필요합니다.", 401);
 
-    await ensureBoardTables(env);
-    const isNotice = boardType === "notice";
-    const commentTable = isNotice ? "notice_comments" : "event_comments";
-    const fkCol = isNotice ? "notice_id" : "event_id";
-    const comment = await env.DB.prepare(`SELECT * FROM ${commentTable} WHERE id = ? AND ${fkCol} = ? LIMIT 1`).bind(commentId, postId).first();
+    await ensureAllBoardTables(env);
+    const cfg = BOARD_CONFIG[boardType];
+    const comment = await env.DB.prepare(`SELECT * FROM ${cfg.commentTable} WHERE id = ? AND ${cfg.fkCol} = ? LIMIT 1`).bind(commentId, postId).first();
     if (!comment) return errorResponse("댓글을 찾을 수 없습니다.", 404);
 
-    if (!isStaffUser(user) && !(isGuideUser(user) && comment.author_id === user.id)) {
-      return errorResponse("댓글 삭제 권한이 없습니다.", 403);
-    }
+    const canDel = isStaffUser(user) || (boardType === "community" && comment.author_id === user.id) || (isGuideUser(user) && comment.author_id === user.id);
+    if (!canDel) return errorResponse("댓글 삭제 권한이 없습니다.", 403);
 
-    await env.DB.prepare(`DELETE FROM ${commentTable} WHERE id = ? AND ${fkCol} = ?`).bind(commentId, postId).run();
+    await env.DB.prepare(`DELETE FROM ${cfg.commentTable} WHERE id = ? AND ${cfg.fkCol} = ?`).bind(commentId, postId).run();
 
     await writeAuditLog(env, request, user, {
-      action: isNotice ? "NOTICE_COMMENT_DELETE" : "EVENT_COMMENT_DELETE",
+      action: `${boardType.toUpperCase()}_COMMENT_DELETE`,
       targetType: "COMMENT",
       targetId: commentId,
-      detail: { postId, commentAuthor: comment.author_nickname, content: comment.content }
+      detail: { postId, content: comment.content }
     });
 
     return json({ success: true, message: "댓글이 삭제되었습니다." });
@@ -825,193 +902,6 @@ async function deleteBoardComment(request, env, boardType, postId, commentId) {
     return errorResponse("댓글 삭제 중 오류가 발생했습니다.", 500);
   }
 }
-
-async function listAuditLogsByMasterGM(request, env) {
-  try {
-    const user = await getCurrentUser(request, env);
-    if (!user || !isMasterGM(user)) return errorResponse("최초 관리자(HWARIN1824) 전용 기능입니다.", 403);
-    await ensureSupportTables(env);
-    const rows = await env.DB.prepare(`SELECT * FROM audit_logs ORDER BY datetime(created_at) DESC LIMIT 300`).all();
-    return json({
-      success: true,
-      logs: (rows.results || []).map((l) => ({
-        id: l.id,
-        actorName: l.actor_name,
-        actorRole: l.actor_role,
-        action: l.action,
-        targetType: l.target_type,
-        targetId: l.target_id,
-        detail: safeParseJson(l.detail_json, {}),
-        createdAt: l.created_at
-      }))
-    });
-  } catch {
-    return errorResponse("감사 로그를 불러오지 못했습니다.", 500);
-  }
-}
-
-async function deleteAuditLogByMasterGM(request, env, logId) {
-  try {
-    if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
-    const user = await getCurrentUser(request, env);
-    if (!user || !isMasterGM(user)) return errorResponse("최초 관리자(HWARIN1824) 전용 기능입니다.", 403);
-    await ensureSupportTables(env);
-
-    if (logId === "ALL") await env.DB.prepare(`DELETE FROM audit_logs`).run();
-    else await env.DB.prepare(`DELETE FROM audit_logs WHERE id = ?`).bind(logId).run();
-    return json({ success: true, message: "감사 로그가 삭제되었습니다." });
-  } catch {
-    return errorResponse("감사 로그 삭제 중 오류가 발생했습니다.", 500);
-  }
-}
-
-async function deleteInquiryByMasterGM(request, env, inquiryId) {
-  try {
-    if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
-    const user = await getCurrentUser(request, env);
-    if (!user) return errorResponse("로그인이 필요합니다.", 401);
-    if (!isMasterGM(user)) return errorResponse("문의 삭제는 최초 관리자(HWARIN1824)만 수행할 수 있습니다.", 403);
-
-    await ensureSupportTables(env);
-    const inquiry = await env.DB.prepare(`SELECT * FROM inquiries WHERE id = ? LIMIT 1`).bind(inquiryId).first();
-    if (!inquiry) return errorResponse("삭제할 문의를 찾을 수 없습니다.", 404);
-
-    if (env.INQUIRY_BUCKET) {
-      try {
-        const msgs = await env.DB.prepare(`SELECT attachments_json FROM inquiry_messages WHERE inquiry_id = ?`).bind(inquiryId).all();
-        const urls = new Set(safeParseJson(inquiry.attachments_json, []));
-        for (const m of msgs.results || []) {
-          for (const u of safeParseJson(m.attachments_json, [])) urls.add(u);
-        }
-        for (const url of urls) {
-          const match = String(url).match(/\/api\/attachments\/([^/?#]+)/);
-          if (match && match[1]) await env.INQUIRY_BUCKET.delete(decodeURIComponent(match[1]));
-        }
-      } catch {}
-    }
-
-    await env.DB.batch([
-      env.DB.prepare(`DELETE FROM inquiry_messages WHERE inquiry_id = ?`).bind(inquiryId),
-      env.DB.prepare(`DELETE FROM inquiry_collaborators WHERE inquiry_id = ?`).bind(inquiryId),
-      env.DB.prepare(`DELETE FROM inquiry_reports WHERE inquiry_id = ?`).bind(inquiryId),
-      env.DB.prepare(`DELETE FROM inquiry_archives WHERE inquiry_id = ?`).bind(inquiryId),
-      env.DB.prepare(`DELETE FROM notifications WHERE inquiry_id = ?`).bind(inquiryId),
-      env.DB.prepare(`DELETE FROM inquiries WHERE id = ?`).bind(inquiryId)
-    ]);
-
-    await writeAuditLog(env, request, user, {
-      action: "INQUIRY_MASTER_DELETE",
-      targetType: "INQUIRY",
-      targetId: inquiryId,
-      detail: { authorGamertag: inquiry.author_gamertag, title: inquiry.title }
-    });
-
-    return json({ success: true, message: "문의 및 관련 기록이 영구 삭제되었습니다." });
-  } catch {
-    return errorResponse("문의 삭제 중 오류가 발생했습니다.", 500);
-  }
-}
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const path = url.pathname;
-    const method = request.method;
-
-    if (path === "/api/send-code") return method === "POST" ? sendVerificationCode(request, env) : errorResponse("Method not allowed", 405);
-    if (path === "/api/verify-code") return method === "POST" ? verifyEmailCode(request, env) : errorResponse("Method not allowed", 405);
-    if (path === "/api/register") return method === "POST" ? registerUser(request, env) : errorResponse("Method not allowed", 405);
-    if (path === "/api/login") return method === "POST" ? loginUser(request, env) : errorResponse("Method not allowed", 405);
-    if (path === "/api/profile/nickname") return method === "POST" ? changeNickname(request, env) : errorResponse("Method not allowed", 405);
-    if (path === "/api/me") return method === "GET" ? checkSession(request, env) : errorResponse("Method not allowed", 405);
-    if (path === "/api/logout") return method === "POST" ? logoutUser(request, env) : errorResponse("Method not allowed", 405);
-
-    const publicProfileMatch = path.match(/^\/api\/members\/([a-f0-9-]+)$/i);
-    if (publicProfileMatch) return method === "GET" ? getPublicMemberProfile(request, env, publicProfileMatch[1]) : errorResponse("Method not allowed", 405);
-    if (path === "/api/admin/members") return method === "GET" ? getMemberList(request, env) : errorResponse("Method not allowed", 405);
-    if (path === "/api/admin/members/role") return method === "POST" ? changeMemberRole(request, env) : errorResponse("Method not allowed", 405);
-
-    // 공지사항 라우팅
-    if (path === "/api/notices") {
-      if (method === "GET") return listBoardPosts(request, env, "notice");
-      if (method === "POST") return createBoardPost(request, env, "notice");
-      return errorResponse("Method not allowed", 405);
-    }
-    const noticeMatch = path.match(/^\/api\/notices\/([a-f0-9-]+)(?:\/(comments)(?:\/([a-f0-9-]+))?)?$/i);
-    if (noticeMatch) {
-      const [, postId, sub, commentId] = noticeMatch;
-      if (!sub && method === "PUT") return updateBoardPost(request, env, "notice", postId);
-      if (!sub && method === "DELETE") return deleteBoardPost(request, env, "notice", postId);
-      if (sub === "comments" && !commentId && method === "GET") return listBoardComments(request, env, "notice", postId);
-      if (sub === "comments" && !commentId && method === "POST") return createBoardComment(request, env, "notice", postId);
-      if (sub === "comments" && commentId && method === "DELETE") return deleteBoardComment(request, env, "notice", postId, commentId);
-      return errorResponse("Method not allowed", 405);
-    }
-
-    // 이벤트 라우팅
-    if (path === "/api/events") {
-      if (method === "GET") return listBoardPosts(request, env, "event");
-      if (method === "POST") return createBoardPost(request, env, "event");
-      return errorResponse("Method not allowed", 405);
-    }
-    const eventMatch = path.match(/^\/api\/events\/([a-f0-9-]+)(?:\/(comments)(?:\/([a-f0-9-]+))?)?$/i);
-    if (eventMatch) {
-      const [, postId, sub, commentId] = eventMatch;
-      if (!sub && method === "PUT") return updateBoardPost(request, env, "event", postId);
-      if (!sub && method === "DELETE") return deleteBoardPost(request, env, "event", postId);
-      if (sub === "comments" && !commentId && method === "GET") return listBoardComments(request, env, "event", postId);
-      if (sub === "comments" && !commentId && method === "POST") return createBoardComment(request, env, "event", postId);
-      if (sub === "comments" && commentId && method === "DELETE") return deleteBoardComment(request, env, "event", postId, commentId);
-      return errorResponse("Method not allowed", 405);
-    }
-
-    // 감사 로그 라우팅 (HWARIN1824 전용)
-    if (path === "/api/audit-logs") {
-      if (method === "GET") return listAuditLogsByMasterGM(request, env);
-      if (method === "DELETE") return deleteAuditLogByMasterGM(request, env, "ALL");
-      return errorResponse("Method not allowed", 405);
-    }
-    const auditMatch = path.match(/^\/api\/audit-logs\/([a-f0-9-]+)$/i);
-    if (auditMatch) return method === "DELETE" ? deleteAuditLogByMasterGM(request, env, auditMatch[1]) : errorResponse("Method not allowed", 405);
-
-    // 문의 및 첨부파일 라우팅
-    if (path === "/api/inquiries") {
-      if (method === "GET") return listInquiries(request, env);
-      if (method === "POST") return createInquiry(request, env);
-      return errorResponse("Method not allowed", 405);
-    }
-    const inquirySubMatch = path.match(/^\/api\/inquiries\/([a-f0-9-]+)(?:\/(messages|claim|call-gm|complete))?$/i);
-    if (inquirySubMatch) {
-      const [, inquiryId, sub] = inquirySubMatch;
-      if (!sub && method === "GET") return getInquiryDetail(request, env, inquiryId);
-      if (!sub && method === "DELETE") return deleteInquiryByMasterGM(request, env, inquiryId);
-      if (sub === "messages" && method === "GET") return getInquiryMessages(request, env, inquiryId);
-      if (sub === "messages" && method === "POST") return postInquiryMessage(request, env, inquiryId);
-      if (sub === "claim" && method === "POST") return claimInquiry(request, env, inquiryId);
-      if (sub === "call-gm" && method === "POST") return callGMForInquiry(request, env, inquiryId);
-      if (sub === "complete" && method === "POST") return completeInquiryDirectlyByGM(request, env, inquiryId);
-      return errorResponse("Method not allowed", 405);
-    }
-
-    if (path === "/api/archives") return method === "GET" ? listArchives(request, env) : errorResponse("Method not allowed", 405);
-    const archiveDeleteMatch = path.match(/^\/api\/archives\/([^/]+)$/);
-    if (archiveDeleteMatch) return method === "DELETE" ? deleteArchiveByMasterGM(request, env, archiveDeleteMatch[1]) : errorResponse("Method not allowed", 405);
-
-    if (path === "/api/stats/monthly") return method === "GET" ? getMonthlyStats(request, env) : errorResponse("Method not allowed", 405);
-    if (path === "/api/notifications") return method === "GET" ? listNotifications(request, env) : errorResponse("Method not allowed", 405);
-    if (path === "/api/notifications/read") return method === "POST" ? markNotificationRead(request, env) : errorResponse("Method not allowed", 405);
-    if (path === "/api/push/subscribe") return method === "POST" ? subscribePush(request, env) : errorResponse("Method not allowed", 405);
-    if (path === "/api/upload/inquiry-image") return method === "POST" ? uploadInquiryImage(request, env) : errorResponse("Method not allowed", 405);
-
-    const attachmentMatch = path.match(/^\/api\/attachments\/([^/]+)$/);
-    if (attachmentMatch) return method === "GET" ? getInquiryAttachment(request, env, attachmentMatch[1]) : errorResponse("Method not allowed", 405);
-
-    if (path === "/api" || path.startsWith("/api/")) return errorResponse("API endpoint not found", 404);
-    if (!env.ASSETS) return new Response("ASSETS 바인딩이 연결되지 않았습니다.", { status: 500 });
-    return env.ASSETS.fetch(request);
-  }
-};
-
 
 /* =========================
    EMAIL SYSTEM
