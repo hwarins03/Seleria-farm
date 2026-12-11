@@ -731,11 +731,12 @@ async function deleteBoardPost(request, env, boardType, postId) {
     ]);
 
     await writeAuditLog(env, request, user, {
-      action: isNotice ? "NOTICE_DELETE" : "EVENT_DELETE",
-      targetType: isNotice ? "NOTICE" : "EVENT",
-      targetId: postId,
-      detail: { title: existing.title, content: existing.content }
+      action: isNotice ? "NOTICE_COMMENT_DELETE" : "EVENT_COMMENT_DELETE",
+      targetType: "COMMENT",
+      targetId: commentId,
+      detail: { postId, commentAuthor: comment.author_nickname, content: comment.content }
     });
+
 
     return json({ success: true, message: "게시글이 삭제되었습니다." });
   } catch {
@@ -1580,10 +1581,9 @@ async function getCurrentUser(request, env) {
     ...user,
     isMasterGM: master,
     canManageRoles: canManageRoles(user),
-    canViewStats: master || Boolean(statsPerm),
+    canViewStats: role === "GM" || master || Boolean(statsPerm),
     canViewArchive: role === "GM" || master
   };
-}
 
 async function checkSession(request, env) {
   try {
@@ -2582,6 +2582,9 @@ async function listArchives(request, env) {
         inquiryType: item.inquiry_type,
         inquiryTypeLabel: INQUIRY_TYPE_LABELS[item.inquiry_type] || item.inquiry_type,
         title: item.title,
+        content: item.content,
+        attachments: safeParseJson(item.attachments_json, []),
+        messages: safeParseJson(item.messages_json, []),
         completedByName: item.completed_by_name,
         completedAt: item.completed_at
       })),
@@ -2592,7 +2595,7 @@ async function listArchives(request, env) {
     return errorResponse("비공개 기록지를 불러오지 못했습니다.", 500);
   }
 }
-
+   
 async function deleteArchiveByMasterGM(request, env, archiveNumber) {
   try {
     if (!requireSameOrigin(request)) {
@@ -2675,7 +2678,7 @@ async function getMonthlyStats(request, env) {
   try {
     const user = await getCurrentUser(request, env);
     if (!user) return errorResponse("로그인이 필요합니다.", 401);
-    if (!user.canViewStats) {
+    if (!user.canViewStats && !isGM(user)) {
       return errorResponse("월별 실적 열람 권한이 없습니다.", 403);
     }
 
@@ -2684,53 +2687,133 @@ async function getMonthlyStats(request, env) {
     const url = new URL(request.url);
     const currentParts = getKstDateParts(new Date());
     const yearMonth = String(url.searchParams.get("month") || currentParts.yearMonth).trim();
+    const year = String(url.searchParams.get("year") || yearMonth.slice(0, 4) || currentParts.year).trim();
+    const master = isMasterGM(user);
 
     if (!/^\d{4}-\d{2}$/.test(yearMonth)) {
       return errorResponse("올바른 월(YYYY-MM) 형식을 입력해 주세요.");
     }
 
-    const operatorsRes = await env.DB.prepare(`
+    // 현재 회원 목록 조회
+    const usersRes = await env.DB.prepare(`
       SELECT id, username, nickname, role
       FROM users
-      WHERE upper(role) IN ('MANAGER', 'GM') OR id = ? OR lower(username) = lower(?)
-      ORDER BY role ASC, nickname ASC
-    `).bind(MASTER_GM_USER_ID, MASTER_GM_USERNAME).all();
+    `).all();
 
-    const statsRes = await env.DB.prepare(`
-      SELECT *
-      FROM operator_monthly_stats
-      WHERE year_month = ?
-    `).bind(yearMonth).all();
-
-    const statsMap = new Map();
-    for (const s of statsRes.results || []) {
-      statsMap.set(s.operator_id, s);
+    const userMap = new Map();
+    for (const u of usersRes.results || []) {
+      const r = isMasterGM(u) ? "GM" : normalizeRole(u.role);
+      userMap.set(u.id, {
+        operatorId: u.id,
+        gamertag: u.username,
+        operatorName: u.nickname || u.username,
+        currentRole: r,
+        isFormer: r !== "MANAGER" && r !== "GM"
+      });
     }
 
-    const items = (operatorsRes.results || []).map((op) => {
-      const role = isMasterGM(op) ? "GM" : normalizeRole(op.role);
-      const stat = statsMap.get(op.id);
-      return {
-        operatorId: op.id,
-        gamertag: op.username,
-        operatorName: op.nickname || op.username,
-        role,
+    // 1) 일반 GM인 경우: 현재 MANAGER 등급인 운영진의 해당 월 실적만 반환
+    if (!master) {
+      const statsRes = await env.DB.prepare(`
+        SELECT * FROM operator_monthly_stats WHERE year_month = ?
+      `).bind(yearMonth).all();
+
+      const statsMap = new Map();
+      for (const s of statsRes.results || []) {
+        statsMap.set(s.operator_id, Number(s.handled_count || 0));
+      }
+
+      const managerItems = [];
+      for (const info of userMap.values()) {
+        if (info.currentRole === "MANAGER") {
+          managerItems.push({
+            operatorId: info.operatorId,
+            gamertag: info.gamertag,
+            operatorName: info.operatorName,
+            role: "MANAGER",
+            yearMonth,
+            handledCount: statsMap.get(info.operatorId) || 0
+          });
+        }
+      }
+
+      return json({
+        success: true,
+        isMasterView: false,
         yearMonth,
-        handledCount: stat ? Number(stat.handled_count || 0) : 0
-      };
-    });
+        items: managerItems
+      });
+    }
+
+    // 2) 최초 관리자(HWARIN1824)인 경우: 1년(01~12월) 전체 누적 + 퇴사/권한변경자 포함
+    const yearStatsRes = await env.DB.prepare(`
+      SELECT *
+      FROM operator_monthly_stats
+      WHERE year_month LIKE ?
+    `).bind(`${year}-%`).all();
+
+    const matrixMap = new Map();
+
+    // 현재 현직 MANAGER / GM 기본 등록
+    for (const info of userMap.values()) {
+      if (info.currentRole === "MANAGER" || info.currentRole === "GM") {
+        matrixMap.set(info.operatorId, {
+          operatorId: info.operatorId,
+          gamertag: info.gamertag,
+          operatorName: info.operatorName,
+          roleLabel: info.currentRole,
+          isFormer: false,
+          months: Array(12).fill(0),
+          totalCount: 0
+        });
+      }
+    }
+
+    // 과거 기록이 있는 전직자(USER/GUIDE로 강등되었거나 탈퇴한 운영진) 포함 합산
+    for (const row of yearStatsRes.results || []) {
+      const mIdx = Number(String(row.year_month).split("-")[1]) - 1;
+      if (mIdx < 0 || mIdx > 11) continue;
+
+      if (!matrixMap.has(row.operator_id)) {
+        const uInfo = userMap.get(row.operator_id);
+        matrixMap.set(row.operator_id, {
+          operatorId: row.operator_id,
+          gamertag: uInfo ? uInfo.gamertag : row.operator_id.slice(0, 8),
+          operatorName: uInfo ? uInfo.operatorName : (row.operator_name || "탈퇴/변경자"),
+          roleLabel: `전직(${row.operator_role || "STAFF"})`,
+          isFormer: true,
+          months: Array(12).fill(0),
+          totalCount: 0
+        });
+      }
+
+      const entry = matrixMap.get(row.operator_id);
+      const cnt = Number(row.handled_count || 0);
+      entry.months[mIdx] += cnt;
+      entry.totalCount += cnt;
+    }
+
+    const selectedMonthIdx = Number(yearMonth.split("-")[1]) - 1;
+    const allItems = [...matrixMap.values()].map((entry) => ({
+      ...entry,
+      role: entry.roleLabel,
+      yearMonth,
+      handledCount: selectedMonthIdx >= 0 && selectedMonthIdx <= 11 ? entry.months[selectedMonthIdx] : 0
+    }));
 
     return json({
       success: true,
+      isMasterView: true,
+      year,
       yearMonth,
-      items
+      items: allItems
     });
   } catch (error) {
     console.error("월별 실적 조회 오류:", error);
     return errorResponse("월별 실적을 불러오지 못했습니다.", 500);
   }
 }
-
+   
 async function listNotifications(request, env) {
   try {
     const user = await getCurrentUser(request, env);
