@@ -910,7 +910,7 @@ async function handleLogout() {
 /* =========================
    07. PROFILE & UI SYNC
 ========================= */
-
+function updateAuthUI() {
   const isLoggedIn = Boolean(currentUser);
   const navGuideMenu = document.getElementById('navGuideMenu');
   const navAdminMenu = document.getElementById('navAdminMenu');
@@ -1029,17 +1029,25 @@ function closeMemberModal() {
   elements.memberModalOverlay.classList.remove('active');
 }
 
+renderMemberList에는 아직 최초 관리자 전용 삭제 버튼이 빠져 있으니, 바로 아래에 있는 function renderMemberList(users) 도 아래 코드로 교체해 두시면 완벽합니다.
+javascript
 function renderMemberList(users) {
   if (!Array.isArray(users) || users.length === 0) {
     elements.memberListContainer.innerHTML = '<div class="empty-state">등록된 회원이 없습니다.</div>';
     return;
   }
 
+  const isMaster = Boolean(currentUser?.isMasterGM) || String(currentUser?.username || '').toLowerCase() === 'hwarin1824';
+
   elements.memberListContainer.innerHTML = users
     .map((user) => {
       const currentRole = (user.role || 'USER').toUpperCase();
+      const deleteBtnHtml = (isMaster && !user.isMasterGM)
+        ? `<button type="button" class="delete-member-btn" style="border-color:var(--danger);color:var(--danger);">삭제</button>`
+        : '';
+
       return `
-        <div class="member-card" data-user-id="${escapeHtml(String(user.id))}">
+        <div class="member-card" data-user-id="${escapeHtml(String(user.id))}" data-user-name="${escapeHtml(user.nickname || user.username)}">
           <div class="member-card-info">
             <strong>${escapeHtml(user.nickname || user.username)}</strong>
             <p>게이머태그: ${escapeHtml(user.username)}</p>
@@ -1053,6 +1061,7 @@ function renderMemberList(users) {
               <option value="GM" ${currentRole === 'GM' ? 'selected' : ''}>GM</option>
             </select>
             <button type="button" class="save-role-btn" ${user.isMasterGM ? 'disabled' : ''}>저장</button>
+            ${deleteBtnHtml}
           </div>
         </div>
       `;
@@ -1075,6 +1084,30 @@ function renderMemberList(users) {
       } catch (err) {
         setMessage(elements.memberModalMessage, err.message);
       } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+
+  elements.memberListContainer.querySelectorAll('.delete-member-btn').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      const card = e.target.closest('.member-card');
+      const userId = card.dataset.userId;
+      const userName = card.dataset.userName;
+
+      if (!confirm(`정말로 [${userName}] 회원의 계정을 영구 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.`)) {
+        return;
+      }
+
+      btn.disabled = true;
+      try {
+        const res = await apiRequest(`/admin/members/${encodeURIComponent(userId)}`, {
+          method: 'DELETE',
+        });
+        card.remove();
+        setMessage(elements.memberModalMessage, res.message || '회원 정보가 삭제되었습니다.', 'success');
+      } catch (err) {
+        setMessage(elements.memberModalMessage, err.message);
         btn.disabled = false;
       }
     });
