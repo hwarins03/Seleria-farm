@@ -18,21 +18,19 @@
 
 <body data-theme="dark">
   <!-- 상단 네비게이션 -->
-  <header class="site-header">
-    <a href="#" class="logo">SELERIA FARM</a>
+ <header class="site-header">
+    <a href="#home" class="logo" data-spa-view="home">SELERIA FARM</a>
 
-    <!-- 계층형 상위/하위 메뉴 구조 -->
-<nav class="main-nav" id="mainNav">
-      <a href="/notices.html" target="_blank" rel="noopener noreferrer">공지사항</a>
-      <a href="/support.html" target="_blank" rel="noopener noreferrer">문의</a>
-      <a href="/events.html" target="_blank" rel="noopener noreferrer">이벤트</a>
-      <a href="/guide.html" target="_blank" rel="noopener noreferrer">게임가이드</a>
-      <a href="/staff-guide.html" id="navGuideMenu" target="_blank" rel="noopener noreferrer" hidden>GUIDE</a>
-      <a href="/admin.html" id="navAdminMenu" target="_blank" rel="noopener noreferrer" hidden>서버운영진</a>
+    <nav class="main-nav" id="mainNav">
+      <a href="#notices" data-spa-view="notices">공지사항</a>
+      <a href="#support" data-spa-view="support">문의</a>
+      <a href="#events" data-spa-view="events">이벤트</a>
+      <a href="#guide" data-spa-view="guide">게임가이드</a>
+      <a href="#staff-guide" id="navGuideMenu" data-spa-view="staff-guide" hidden>GUIDE</a>
+      <a href="#admin" id="navAdminMenu" data-spa-view="admin" hidden>서버운영진</a>
     </nav>
 
     <div class="header-actions">
-      <!-- 우측 상단 자체 알림 종 아이콘 -->
       <div class="notification-wrapper" id="notificationWrapper" hidden>
         <button type="button" class="icon-button notification-bell-btn" id="notificationBellBtn" aria-label="알림 열기" aria-expanded="false">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -42,7 +40,6 @@
           <span class="notification-badge" id="notificationBadge" hidden>0</span>
         </button>
 
-        <!-- 실시간 알림 드롭다운 패널 -->
         <div class="notification-dropdown" id="notificationDropdown" hidden>
           <div class="notification-dropdown-header">
             <span>NOTIFICATIONS</span>
@@ -65,149 +62,283 @@
     <button type="button" class="menu-toggle" id="menuToggle" aria-label="메뉴 열기">☰</button>
   </header>
 
-  <!-- 메인 히어로 + 공지사항 + 서버 소개 -->
   <main>
-    <!-- 01. 히어로 배너 -->
-    <section class="hero-section">
-      <div class="hero-content">
-        <p class="hero-eyebrow">CELESTIAL LIFE &amp; FARMING SERVER</p>
+    <!-- =================================================
+         VIEW 1: HOME (히어로 배너 -> 공지사항 요약 -> 서버소개)
+    ================================================= -->
+    <div id="view-home" class="spa-view">
+      <section class="hero-section">
+        <div class="hero-content">
+          <p class="hero-eyebrow">CELESTIAL LIFE &amp; FARMING SERVER</p>
+          <div class="celestial-circle">
+            <div class="diamond-icon"></div>
+            <h1 class="hero-title">Seleria</h1>
+            <p class="hero-subtitle">FARM</p>
+            <div class="divider-line"><span></span></div>
+            <p class="hero-description">
+              별빛이 머무는 평화로운 농장 생활,<br />
+              셀레리아팜에서 당신만의 이야기를 시작하세요.
+            </p>
+          </div>
+          <a href="#home-notice-preview" class="hero-button">EXPLORE WORLD</a>
+        </div>
+      </section>
 
-        <div class="celestial-circle">
-          <div class="diamond-icon"></div>
-          <h1 class="hero-title">Seleria</h1>
-          <p class="hero-subtitle">FARM</p>
-          <div class="divider-line"><span></span></div>
-          <p class="hero-description">
-            별빛이 머무는 평화로운 농장 생활,<br />
-            셀레리아팜에서 당신만의 이야기를 시작하세요.
+      <!-- 홈 화면 공지사항 요약 -->
+      <section id="home-notice-preview" class="content-section">
+        <div class="section-heading">
+          <span>ANNOUNCEMENTS</span>
+          <h2>NOTICE</h2>
+          <p>셀레리아팜의 최신 공지사항을 확인하세요</p>
+        </div>
+        <div id="homeNoticePreviewList" class="notice-blog-list" style="max-width:860px;margin:0 auto;">
+          <div class="empty-state">공지사항을 불러오는 중입니다...</div>
+        </div>
+        <div style="text-align:center;margin-top:1.5rem;">
+          <button type="button" class="header-button" data-spa-view="notices">공지사항 전체보기 →</button>
+        </div>
+      </section>
+
+      <!-- 홈 화면 서버소개 -->
+      <section id="about" class="content-section">
+        <div class="section-heading">
+          <span>SERVER INTRODUCTION</span>
+          <h2>ABOUT SELERIA</h2>
+          <p>누구나 편안하게 즐길 수 있는 감성 생활형 마인크래프트 서버</p>
+        </div>
+
+        <div class="about-content">
+          <p>
+            셀레리아팜은 계절의 변화와 은하수 밤하늘 아래에서 농사, 채광, 낚시, 요리, 사냥 등 다채로운 생활 콘텐츠를 즐길 수 있는 공간입니다. 정식 오픈과 함께 펼쳐질 새로운 세계를 준비하고 있습니다.
           </p>
-        </div>
-
-        <a href="#notice" class="hero-button">EXPLORE WORLD</a>
-      </div>
-    </section>
-
-    <!-- 02. 공지사항 (전체공지 · 서버운영방침 · 패치노트 최신순 목록 & 자세히보기 상세 탭) -->
-    <section id="notice" class="content-section">
-      <div class="section-heading">
-        <span>ANNOUNCEMENTS</span>
-        <h2>NOTICE</h2>
-        <p>전체공지 · 서버운영방침 · 패치노트 최신순 목록 (자세히보기로 상세 내용 확인)</p>
-      </div>
-
-      <div class="notice-board-shell">
-        <div class="notice-toolbar">
-          <div class="notice-category-tabs" id="noticeCategoryTabs">
-            <button type="button" class="notice-cat-btn active" data-category="ALL">전체공지</button>
-            <button type="button" class="notice-cat-btn" data-category="POLICY">서버운영방침</button>
-            <button type="button" class="notice-cat-btn" data-category="PATCH">패치노트</button>
-          </div>
-
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="notice-detail-tab-btn active" id="noticeTabListBtn">공지 목록</button>
-            <button type="button" class="notice-detail-tab-btn" id="noticeTabDetailBtn" disabled>공지사항 상세</button>
+          <div class="server-meta-grid">
+            <div class="server-meta-item">
+              <span>PLATFORM</span>
+              <strong>Minecraft Bedrock Edition (Xbox 연동)</strong>
+            </div>
+            <div class="server-meta-item">
+              <span>SERVER THEME</span>
+              <strong>계절 농장 · 생활 경제 · 판타지 탐험</strong>
+            </div>
+            <div class="server-meta-item">
+              <span>SUPPORT</span>
+              <strong>홈페이지 통합 고객센터 및 실시간 상담</strong>
+            </div>
           </div>
         </div>
 
-        <!-- 공지사항 목록 탭 -->
-        <div id="noticeListView" class="notice-blog-list">
-          <div class="empty-state" id="noticeContainer">공지사항을 불러오는 중입니다...</div>
+        <div class="content-grid" style="margin-top: 2.5rem;">
+          <article class="content-card clickable-card" data-content-key="farming" tabindex="0" role="button">
+            <span>01 · FARMING</span>
+            <h3>계절 농사</h3>
+            <p>사계절 변화에 맞춰 특산 작물을 재배하고 나만의 농장을 가꾸는 핵심 생활 콘텐츠입니다.</p>
+            <span class="card-more-hint">자세히보기 →</span>
+          </article>
+          <article class="content-card clickable-card" data-content-key="mining" tabindex="0" role="button">
+            <span>02 · MINING</span>
+            <h3>광물 채광</h3>
+            <p>신비로운 광산에서 희귀 광석과 보석을 채취하여 장비를 강화하고 공방 재료로 활용합니다.</p>
+            <span class="card-more-hint">자세히보기 →</span>
+          </article>
+          <article class="content-card clickable-card" data-content-key="fishing" tabindex="0" role="button">
+            <span>03 · FISHING</span>
+            <h3>별빛 낚시</h3>
+            <p>시간대와 날씨에 따라 달라지는 낚시터에서 고유 어종을 수집하고 도감을 완성하세요.</p>
+            <span class="card-more-hint">자세히보기 →</span>
+          </article>
+          <article class="content-card clickable-card" data-content-key="hunting" tabindex="0" role="button">
+            <span>04 · HUNTING</span>
+            <h3>필드 사냥</h3>
+            <p>위험 지역을 탐험하며 몬스터를 공략하고 전리품을 모아 모험 장비를 제작합니다.</p>
+            <span class="card-more-hint">자세히보기 →</span>
+          </article>
+          <article class="content-card clickable-card" data-content-key="cooking" tabindex="0" role="button">
+            <span>05 · COOKING</span>
+            <h3>미식 요리</h3>
+            <p>직접 수확한 작물과 어획물을 조합해 다양한 요리를 만들고 유용한 버프 효과를 얻습니다.</p>
+            <span class="card-more-hint">자세히보기 →</span>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================
+         VIEW 2: NOTICES (공지사항 통합 게시판)
+    ================================================= -->
+    <div id="view-notices" class="spa-view" hidden>
+      <section class="content-section" style="padding-top:3.5rem;">
+        <div class="section-heading" style="margin-bottom:2rem;">
+          <span>ANNOUNCEMENTS</span>
+          <h2>공지사항</h2>
+          <p id="noticeViewSubtitle">전체공지 · 서버운영방침 · 패치노트</p>
+        </div>
+        <div id="spaNoticeRoot"></div>
+      </section>
+    </div>
+
+    <!-- =================================================
+         VIEW 3: SUPPORT (문의 / 고객센터 통합 뷰)
+    ================================================= -->
+    <div id="view-support" class="spa-view" hidden>
+      <section class="content-section" style="padding-top:3.5rem;">
+        <div class="section-heading" style="margin-bottom:2rem;">
+          <span>SUPPORT CENTER</span>
+          <h2>문의 / 고객센터</h2>
+          <p id="spaSupportSubtitle">1:1 문의 접수 및 실시간 상담</p>
+        </div>
+        <div id="spaSupportRoot"></div>
+      </section>
+    </div>
+
+    <!-- =================================================
+         VIEW 4: EVENTS (이벤트 통합 게시판)
+    ================================================= -->
+    <div id="view-events" class="spa-view" hidden>
+      <section class="content-section" style="padding-top:3.5rem;">
+        <div class="section-heading" style="margin-bottom:2rem;">
+          <span>EVENTS &amp; FESTIVAL</span>
+          <h2>이벤트</h2>
+          <p id="eventViewSubtitle">인게임 · 홈페이지 · 시즌 이벤트 안내</p>
+        </div>
+        <div id="spaEventRoot"></div>
+      </section>
+    </div>
+
+    <!-- =================================================
+         VIEW 5: GAME GUIDE (게임가이드)
+    ================================================= -->
+    <div id="view-guide" class="spa-view" hidden>
+      <section class="content-section" style="padding-top:3.5rem;">
+        <div class="section-heading">
+          <span>GAME GUIDE</span>
+          <h2>게임가이드</h2>
+          <p>셀레리아팜 입문자를 위한 기본 생활 및 시스템 안내</p>
+        </div>
+        <div class="content-grid">
+          <div class="content-card">
+            <span>STEP 01 · START</span>
+            <h3>서버 접속 및 계정 연동</h3>
+            <p>Minecraft Bedrock Edition에서 Xbox 게이머태그로 접속하며, 홈페이지 회원가입 시 동일한 게이머태그를 사용합니다.</p>
+          </div>
+          <div class="content-card">
+            <span>STEP 02 · FARMING</span>
+            <h3>계절 농사와 작물 재배</h3>
+            <p>봄·여름·가을·겨울 계절에 맞는 씨앗을 심고 수확하여 상점에 판매하거나 요리 재료로 활용할 수 있습니다.</p>
+          </div>
+          <div class="content-card">
+            <span>STEP 03 · MINING &amp; FISHING</span>
+            <h3>채광과 별빛 낚시</h3>
+            <p>광산에서 광석을 채굴해 도구를 업그레이드하고, 시간대와 날씨마다 달라지는 희귀 어종을 낚아 도감을 완성하세요.</p>
+          </div>
+          <div class="content-card">
+            <span>STEP 04 · HUNTING</span>
+            <h3>필드 탐험과 사냥</h3>
+            <p>필드 몬스터를 토벌하고 전리품을 모아 상위 장비와 특수 아이템을 제작할 수 있습니다.</p>
+          </div>
+          <div class="content-card">
+            <span>STEP 05 · COOKING</span>
+            <h3>미식 요리 및 버프</h3>
+            <p>농작물과 어획물을 조합해 만든 요리를 섭취하면 채광, 이동, 전투에 유용한 버프 효과를 얻습니다.</p>
+          </div>
+          <div class="content-card">
+            <span>STEP 06 · SUPPORT</span>
+            <h3>1:1 고객센터 이용</h3>
+            <p>버그 제보, 아이템 복구, 캐시 문의 등은 상단 문의 탭에서 사진을 첨부해 접수할 수 있습니다.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <!-- =================================================
+         VIEW 6: STAFF GUIDE (GUIDE 이상 전용 라운지)
+    ================================================= -->
+    <div id="view-staff-guide" class="spa-view" hidden>
+      <section class="content-section" style="padding-top:3.5rem;">
+        <div class="section-heading">
+          <span>STAFF &amp; GUIDE LOUNGE</span>
+          <h2>GUIDE 전용 공간</h2>
+          <p id="spaGuideSubtitle">권한을 확인하는 중입니다...</p>
         </div>
 
-        <!-- 공지사항 상세 탭 -->
-        <article id="noticeDetailView" class="notice-detail-panel" hidden>
-          <div class="notice-blog-meta">
-            <span class="notice-type-pill" id="noticeDetailCategory">전체공지</span>
-            <span id="noticeDetailDate">-</span>
-          </div>
-          <h3 class="notice-blog-title" id="noticeDetailTitle" style="margin-top:8px;">-</h3>
-          <small style="color:var(--text-muted);" id="noticeDetailAuthor">-</small>
-          <div class="notice-detail-body" id="noticeDetailContent"></div>
-          <div style="margin-top:1.4rem;">
-            <button type="button" class="notice-read-more-btn" id="backToNoticeListBtn">← 목록으로 돌아가기</button>
-          </div>
-        </article>
+        <div id="spaGuideBlocked" class="empty-state" hidden>
+          접근 권한이 없습니다. (GUIDE, MANAGER, GM 등급 전용 공간입니다.)
+        </div>
 
-        <!-- 운영진/GM 공지 작성 폼 -->
-        <form id="createNoticeForm" class="notice-write-box" hidden>
-          <strong>새 공지사항 등록</strong>
-          <select id="noticeCategoryInput" required>
-            <option value="GENERAL">전체공지</option>
-            <option value="POLICY">서버운영방침</option>
-            <option value="PATCH">패치노트</option>
-          </select>
-          <input type="text" id="noticeTitleInput" placeholder="공지 제목을 입력하세요" maxlength="200" required />
-          <textarea id="noticeContentInput" placeholder="공지 상세 내용을 입력하세요" required></textarea>
-          <p class="form-message" id="noticeFormMessage"></p>
-          <button type="submit" class="submit-button" id="noticeSubmitBtn">공지 등록 및 알림 발송</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- 03. 서버소개 (공지사항 아래에 배치) -->
-    <section id="about" class="content-section">
-      <div class="section-heading">
-        <span>SERVER INTRODUCTION</span>
-        <h2>ABOUT SELERIA</h2>
-        <p>누구나 편안하게 즐길 수 있는 감성 생활형 마인크래프트 서버</p>
-      </div>
-
-      <div class="about-content">
-        <p>
-          셀레리아팜은 계절의 변화와 은하수 밤하늘 아래에서 농사, 채광, 낚시, 요리, 사냥 등 다채로운 생활 콘텐츠를 즐길 수 있는 공간입니다. 정식 오픈과 함께 펼쳐질 새로운 세계를 준비하고 있습니다.
-        </p>
-
-        <div class="server-meta-grid">
-          <div class="server-meta-item">
-            <span>PLATFORM</span>
-            <strong>Minecraft Bedrock Edition (Xbox 연동)</strong>
+        <div id="spaGuideContent" class="content-grid" hidden>
+          <div class="content-card">
+            <span>RULE 01 · GUIDE ROLE</span>
+            <h3>신규 유저 안내 수칙</h3>
+            <p>서버에 처음 접속한 모험가들의 기본 명령어, 농장 생성, 튜토리얼 진행을 친절하게 안내해 주세요.</p>
           </div>
-          <div class="server-meta-item">
-            <span>SERVER THEME</span>
-            <strong>계절 농장 · 생활 경제 · 판타지 탐험</strong>
+          <div class="content-card">
+            <span>RULE 02 · ESCALATION</span>
+            <h3>복구 · 버그 · 캐시 문의 인계</h3>
+            <p>데이터 복구, 버그 제보, 캐시 관련 사안은 직접 처리하지 않고 문의 탭을 통해 MANAGER 또는 GM에게 전달합니다.</p>
           </div>
-          <div class="server-meta-item">
-            <span>SUPPORT</span>
-            <strong>홈페이지 통합 고객센터 및 실시간 상담</strong>
+          <div class="content-card">
+            <span>RULE 03 · COMMENT POLICY</span>
+            <h3>공지 및 이벤트 댓글 관리</h3>
+            <p>GUIDE 등급은 공지사항과 이벤트 게시판에서 본인이 작성한 안내 댓글만 직접 삭제할 수 있습니다.</p>
           </div>
         </div>
-      </div>
+      </section>
+    </div>
 
-      <div class="content-grid" style="margin-top: 2.5rem;">
-        <article class="content-card clickable-card" data-content-key="farming" tabindex="0" role="button">
-          <span>01 · FARMING</span>
-          <h3>계절 농사</h3>
-          <p>사계절 변화에 맞춰 특산 작물을 재배하고 나만의 농장을 가꾸는 핵심 생활 콘텐츠입니다.</p>
-          <span class="card-more-hint">자세히보기 →</span>
-        </article>
+    <!-- =================================================
+         VIEW 7: ADMIN (서버운영진 전용 관리실)
+    ================================================= -->
+    <div id="view-admin" class="spa-view" hidden>
+      <section class="content-section" style="padding-top:3.5rem;">
+        <div class="section-heading">
+          <span>STAFF OPERATIONS</span>
+          <h2>서버운영진 관리실</h2>
+          <p id="spaAdminSubtitle">운영진 권한을 확인하는 중입니다...</p>
+        </div>
 
-        <article class="content-card clickable-card" data-content-key="mining" tabindex="0" role="button">
-          <span>02 · MINING</span>
-          <h3>광물 채광</h3>
-          <p>신비로운 광산에서 희귀 광석과 보석을 채취하여 장비를 강화하고 공방 재료로 활용합니다.</p>
-          <span class="card-more-hint">자세히보기 →</span>
-        </article>
+        <div id="spaAdminBlocked" class="empty-state" hidden>
+          접근 권한이 없습니다. (MANAGER 및 GM 등급 전용 관리실입니다.)
+        </div>
 
-        <article class="content-card clickable-card" data-content-key="fishing" tabindex="0" role="button">
-          <span>03 · FISHING</span>
-          <h3>별빛 낚시</h3>
-          <p>시간대와 날씨에 따라 달라지는 낚시터에서 고유 어종을 수집하고 도감을 완성하세요.</p>
-          <span class="card-more-hint">자세히보기 →</span>
-        </article>
+        <div id="spaAdminContent" hidden>
+          <div class="content-grid" style="margin-bottom:2.5rem;">
+            <div class="content-card clickable-card" data-spa-view="support" role="button" tabindex="0">
+              <span>01 · SUPPORT</span>
+              <h3>고객센터 문의 처리</h3>
+              <p>미처리 문의 배정, 1:1 상담 답변, GM 호출 및 처리 완료 이관을 진행합니다.</p>
+              <span class="card-more-hint">바로가기 →</span>
+            </div>
 
-        <article class="content-card clickable-card" data-content-key="hunting" tabindex="0" role="button">
-          <span>04 · HUNTING</span>
-          <h3>필드 사냥</h3>
-          <p>위험 지역을 탐험하며 몬스터를 공략하고 전리품을 모아 모험 장비를 제작합니다.</p>
-          <span class="card-more-hint">자세히보기 →</span>
-        </article>
+            <div class="content-card clickable-card" data-spa-view="notices" role="button" tabindex="0">
+              <span>02 · NOTICE</span>
+              <h3>공지사항 작성 · 예약발송</h3>
+              <p>전체공지, 서버운영방침, 패치노트를 즉시 등록하거나 원하는 시간에 예약발송합니다.</p>
+              <span class="card-more-hint">바로가기 →</span>
+            </div>
 
-        <article class="content-card clickable-card" data-content-key="cooking" tabindex="0" role="button">
-          <span>05 · COOKING</span>
-          <h3>미식 요리</h3>
-          <p>직접 수확한 작물과 어획물을 조합해 다양한 요리를 만들고 유용한 버프 효과를 얻습니다.</p>
-          <span class="card-more-hint">자세히보기 →</span>
-        </article>
-      </div>
-    </section>
+            <div class="content-card clickable-card" data-spa-view="events" role="button" tabindex="0">
+              <span>03 · EVENT</span>
+              <h3>이벤트 작성 · 예약발송</h3>
+              <p>인게임 및 홈페이지 이벤트를 등록·수정하고 예약발송 일정을 관리합니다.</p>
+              <span class="card-more-hint">바로가기 →</span>
+            </div>
+          </div>
+
+          <!-- 최초 관리자(HWARIN1824) 전용 감사 로그 섹션 -->
+          <div id="spaMasterAuditSection" hidden>
+            <div class="notice-toolbar" style="margin-bottom:1rem;">
+              <div>
+                <strong style="color:var(--accent);font-size:0.95rem;">최초 관리자(HWARIN1824) 전용 감사 로그</strong>
+                <p style="font-size:0.76rem;color:var(--text-muted);">공지·이벤트 수정/삭제, 댓글 삭제, 권한 변경, 문의 삭제 내역이 자동 기록됩니다.</p>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" id="spaRefreshAuditBtn" class="notice-cat-btn">새로고침</button>
+                <button type="button" id="spaClearAllAuditBtn" class="notice-cat-btn" style="border-color:var(--danger);color:var(--danger);">전체 로그 삭제</button>
+              </div>
+            </div>
+            <div id="spaAuditLogListContainer">
+              <div class="empty-state">감사 로그를 불러오는 중...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
