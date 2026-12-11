@@ -2141,7 +2141,40 @@ async function changeMemberRole(request, env) {
         }
       });
     }
-  async function drawBlogArticleViewer(boardType, rootId, postId) {
+    await env.DB.prepare(`
+      UPDATE users
+      SET role = ?, updated_at = ?
+      WHERE id = ?
+    `).bind(newRole, new Date().toISOString(), targetId).run();
+
+    await writeAuditLog(env, request, actor, {
+      action: "ROLE_CHANGE",
+      targetType: "USER",
+      targetId,
+      detail: {
+        targetUsername: target.username,
+        oldRole,
+        newRole
+      }
+    });
+
+    return json({
+      success: true,
+      message: "회원 권한이 변경되었습니다.",
+      user: {
+        id: targetId,
+        username: target.username,
+        role: newRole,
+        roleName: ROLE_NAMES[newRole]
+      }
+    });
+  } catch (error) {
+    console.error("권한 변경 오류:", error);
+    return errorResponse("회원 권한 변경에 실패했습니다.", 500);
+  }
+}
+
+async function deleteMemberByMasterGM(request, env, targetUserId) {
   try {
     if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
     const actor = await getCurrentUser(request, env);
@@ -2174,7 +2207,6 @@ async function changeMemberRole(request, env) {
     return errorResponse("회원 정보 삭제 중 오류가 발생했습니다.", 500);
   }
 }
-
 
 async function changeNickname(request, env) {
   try {
