@@ -2613,13 +2613,14 @@ export default {
       return errorResponse("Method not allowed", 405);
     }
 
-    const inquirySubMatch = path.match(/^\/api\/inquiries\/([a-f0-9-]+)(?:\/(messages|claim|call-gm|complete))?$/i);
+      const inquirySubMatch = path.match(/^\/api\/inquiries\/([a-f0-9-]+)(?:\/(messages|claim|call-gm|complete))?$/i);
     if (inquirySubMatch) {
       const inquiryId = inquirySubMatch[1];
       const sub = (inquirySubMatch[2] || "").toLowerCase();
 
       if (!sub) {
         if (method === "GET") return getInquiryDetail(request, env, inquiryId);
+        if (method === "DELETE") return deleteInquiryByMasterGM(request, env, inquiryId);
         return errorResponse("Method not allowed", 405);
       }
       if (sub === "messages") {
@@ -2640,7 +2641,87 @@ export default {
         return completeInquiryDirectlyByGM(request, env, inquiryId);
       }
     }
+     
+async function deleteInquiryByMasterGM(request, env, inquiryId) {
+  try {
+    if (!requireSameOrigin(request)) {
+      return errorResponse("잘못된 요청입니다.", 403);
+    }
 
+    const user = await getCurrentUser(request, env);
+    if (!user) return errorResponse("로그인이 필요합니다.", 401);
+
+    if (!isMasterGM(user)) {
+      return errorResponse("문의 삭제는 최초 관리자(HWARIN1824)만 수행할 수 있습니다.", 403);
+    }
+
+    await ensureSupportTables(env);
+
+    const inquiry = await env.DB.prepare(`
+      SELECT * FROM inquiries WHERE id = ? LIMIT 1
+    `).bind(inquiryId).first();
+
+    if (!inquiry) {
+      return errorResponse("삭제할 문의를 찾을 수 없습니다.", 404);
+    }
+
+    // R2 첨부 이미지 파일 함께 삭제
+    if (env.INQUIRY_BUCKET) {
+      try {
+        const msgs = await env.DB.prepare(`
+          SELECT attachments_json FROM inquiry_messages WHERE inquiry_id = ?
+        `).bind(inquiryId).all();
+
+        const urls = new Set(safeParseJson(inquiry.attachments_json, []));
+        for (const m of msgs.results || []) {
+          for (const u of safeParseJson(m.attachments_json, [])) {
+            urls.add(u);
+          }
+        }
+
+        for (const url of urls) {
+          const match = String(url).match(/\/api\/attachments\/([^/?#]+)/);
+          if (match && match[1]) {
+            await env.INQUIRY_BUCKET.delete(decodeURIComponent(match[1]));
+          }
+        }
+      } catch (r2Err) {
+        console.error("R2 첨부파일 정리 경고:", r2Err);
+      }
+    }
+
+    await env.DB.batch([
+      env.DB.prepare(`DELETE FROM inquiry_messages WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM inquiry_collaborators WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM inquiry_reports WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM inquiry_archives WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM notifications WHERE inquiry_id = ?`).bind(inquiryId),
+      env.DB.prepare(`DELETE FROM inquiries WHERE id = ?`).bind(inquiryId)
+    ]);
+
+    await writeAuditLog(env, request, user, {
+      action: "INQUIRY_MASTER_DELETE",
+      targetType: "INQUIRY",
+      targetId: inquiryId,
+      detail: {
+        authorGamertag: inquiry.author_gamertag,
+        inquiryType: inquiry.inquiry_type,
+        title: inquiry.title
+      }
+    });
+
+    return json({
+      success: true,
+      message: "문의 및 관련 기록이 영구 삭제되었습니다."
+    });
+  } catch (error) {
+    console.error("최초 관리자 문의 삭제 오류:", error);
+    return errorResponse("문의 삭제 중 오류가 발생했습니다.", 500);
+  }
+}
+
+     
+     
     if (path === "/api/archives") {
       if (method !== "GET") return errorResponse("Method not allowed", 405);
       return listArchives(request, env);
