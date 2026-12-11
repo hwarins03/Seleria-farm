@@ -613,12 +613,24 @@ async function ensureAllBoardTables(env) {
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, hashtags_json TEXT DEFAULT '[]', author_id TEXT NOT NULL, author_name TEXT NOT NULL, scheduled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS event_comments (id TEXT PRIMARY KEY, event_id TEXT NOT NULL, author_id TEXT NOT NULL, author_gamertag TEXT NOT NULL, author_nickname TEXT NOT NULL, author_role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS community_posts (id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, hashtags_json TEXT DEFAULT '[]', author_id TEXT NOT NULL, author_name TEXT NOT NULL, scheduled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS community_comments (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, author_id TEXT NOT NULL, author_gamertag TEXT NOT NULL, author_nickname TEXT NOT NULL, author_role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)`)
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS community_comments (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, author_id TEXT NOT NULL, author_gamertag TEXT NOT NULL, author_nickname TEXT NOT NULL, author_role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)`),
+    env.DB.prepare(`
+      CREATE TABLE IF NOT EXISTS notice_reads (
+        notice_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        gamertag TEXT NOT NULL,
+        nickname TEXT NOT NULL,
+        role TEXT NOT NULL,
+        read_at TEXT NOT NULL,
+        PRIMARY KEY (notice_id, user_id)
+      )
+    `)
   ]);
+
   for (const tbl of ["notices", "events", "community_posts"]) {
     try { await env.DB.prepare(`ALTER TABLE ${tbl} ADD COLUMN scheduled_at TEXT`).run(); } catch {}
     try { await env.DB.prepare(`ALTER TABLE ${tbl} ADD COLUMN hashtags_json TEXT DEFAULT '[]'`).run(); } catch {}
-  }
+  }   
 }
 
 async function notifyAllUsersNewPost(env, boardType, postId, title, actorName) {
@@ -657,37 +669,32 @@ function formatRichPost(row, boardType, nowIso) {
   };
 }
 
-async function listRichPosts(request, env, boardType) {
-  try {
-    await ensureAllBoardTables(env);
-    const cfg = BOARD_CONFIG[boardType];
-    const user = await getCurrentUser(request, env);
-    const staff = isStaffUser(user);
-    const nowIso = new Date().toISOString();
-    const url = new URL(request.url);
-    const tagFilter = String(url.searchParams.get("tag") || "").trim().replace(/^#+/, "").toLowerCase();
+async function ensureAllBoardTables(env) {
+  await env.DB.batch([
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS notices (id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, hashtags_json TEXT DEFAULT '[]', author_id TEXT NOT NULL, author_name TEXT NOT NULL, scheduled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS notice_comments (id TEXT PRIMARY KEY, notice_id TEXT NOT NULL, author_id TEXT NOT NULL, author_gamertag TEXT NOT NULL, author_nickname TEXT NOT NULL, author_role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, hashtags_json TEXT DEFAULT '[]', author_id TEXT NOT NULL, author_name TEXT NOT NULL, scheduled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS event_comments (id TEXT PRIMARY KEY, event_id TEXT NOT NULL, author_id TEXT NOT NULL, author_gamertag TEXT NOT NULL, author_nickname TEXT NOT NULL, author_role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS community_posts (id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, hashtags_json TEXT DEFAULT '[]', author_id TEXT NOT NULL, author_name TEXT NOT NULL, scheduled_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS community_comments (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, author_id TEXT NOT NULL, author_gamertag TEXT NOT NULL, author_nickname TEXT NOT NULL, author_role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)`),
+    env.DB.prepare(`
+      CREATE TABLE IF NOT EXISTS notice_reads (
+        notice_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        gamertag TEXT NOT NULL,
+        nickname TEXT NOT NULL,
+        role TEXT NOT NULL,
+        read_at TEXT NOT NULL,
+        PRIMARY KEY (notice_id, user_id)
+      )
+    `)
+  ]);
 
-    const rows = await env.DB.prepare(`
-      SELECT * FROM ${cfg.table}
-      ORDER BY datetime(COALESCE(scheduled_at, created_at)) DESC, rowid DESC
-      LIMIT 300
-    `).all();
-
-    let posts = (rows.results || [])
-      .filter((r) => staff || !r.scheduled_at || r.scheduled_at <= nowIso)
-      .map((r) => formatRichPost(r, boardType, nowIso));
-
-    if (tagFilter) {
-      posts = posts.filter((p) => p.hashtags.some((t) => t.toLowerCase() === tagFilter || t.toLowerCase().includes(tagFilter)));
-    }
-
-    return json({ success: true, posts });
-  } catch (error) {
-    console.error("게시글 목록 오류:", error);
-    return errorResponse("게시글 목록을 불러오지 못했습니다.", 500);
+  for (const tbl of ["notices", "events", "community_posts"]) {
+    try { await env.DB.prepare(`ALTER TABLE ${tbl} ADD COLUMN scheduled_at TEXT`).run(); } catch {}
+    try { await env.DB.prepare(`ALTER TABLE ${tbl} ADD COLUMN hashtags_json TEXT DEFAULT '[]'`).run(); } catch {}
   }
-}
-
+   
 async function createRichPost(request, env, boardType) {
   try {
     if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
@@ -902,6 +909,31 @@ async function deleteRichComment(request, env, boardType, postId, commentId) {
     return errorResponse("댓글 삭제 중 오류가 발생했습니다.", 500);
   }
 }
+async function markNoticeRead(request, env, noticeId) {
+  try {
+    if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
+    const user = await getCurrentUser(request, env);
+    if (!user) return errorResponse("로그인이 필요합니다.", 401);
+
+    await ensureAllBoardTables(env);
+    const notice = await env.DB.prepare(`SELECT id FROM notices WHERE id = ? LIMIT 1`).bind(noticeId).first();
+    if (!notice) return errorResponse("공지사항을 찾을 수 없습니다.", 404);
+
+    await env.DB.prepare(`
+      INSERT INTO notice_reads (notice_id, user_id, gamertag, nickname, role, read_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(notice_id, user_id) DO UPDATE SET
+        nickname = excluded.nickname,
+        role = excluded.role,
+        read_at = excluded.read_at
+    `).bind(noticeId, user.id, user.username, user.nickname, user.role, new Date().toISOString()).run();
+
+    return json({ success: true, message: "공지사항 읽음 확인이 완료되었습니다." });
+  } catch (error) {
+    return errorResponse("읽음 확인 처리 중 오류가 발생했습니다.", 500);
+  }
+}
+   
 function isStaffUser(user) {
   return Boolean(user && (isManager(user) || isGM(user)));
 }
@@ -1233,8 +1265,8 @@ export default {
     if (path === "/api/admin/members") return method === "GET" ? getMemberList(request, env) : errorResponse("Method not allowed", 405);
     if (path === "/api/admin/members/role") return method === "POST" ? changeMemberRole(request, env) : errorResponse("Method not allowed", 405);
 
-    // 게시판 통합 라우팅 (공지사항 · 이벤트 · 유저소통)
-    const boardRouteMatch = path.match(/^\/api\/(notices|events|community)(?:\/([a-f0-9-]+)(?:\/(comments)(?:\/([a-f0-9-]+))?)?)?$/i);
+    // 게시판 통합 라우팅 (공지사항 · 이벤트 · 유저소통 + 공지 읽음 체크)
+    const boardRouteMatch = path.match(/^\/api\/(notices|events|community)(?:\/([a-f0-9-]+)(?:\/(comments|read)(?:\/([a-f0-9-]+))?)?)?$/i);
     if (boardRouteMatch) {
       const [, rawBoard, postId, sub, commentId] = boardRouteMatch;
       const bType = rawBoard === "notices" ? "notice" : rawBoard === "events" ? "event" : "community";
@@ -1247,6 +1279,9 @@ export default {
         if (method === "PUT") return updateRichPost(request, env, bType, postId);
         if (method === "DELETE") return deleteRichPost(request, env, bType, postId);
         return errorResponse("Method not allowed", 405);
+      }
+      if (sub === "read" && bType === "notice" && method === "POST") {
+        return markNoticeRead(request, env, postId);
       }
       if (sub === "comments" && !commentId) {
         if (method === "GET") return listRichComments(request, env, bType, postId);
