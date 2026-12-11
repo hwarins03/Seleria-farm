@@ -660,10 +660,10 @@ async function createBoardPost(request, env, boardType) {
       .bind(postId, category, title, content, user.id, user.nickname, scheduledIso, nowIso, nowIso).run();
 
     await writeAuditLog(env, request, user, {
-      action: isNotice ? "NOTICE_CREATE" : "EVENT_CREATE",
+      action: isNotice ? "NOTICE_DELETE" : "EVENT_DELETE",
       targetType: isNotice ? "NOTICE" : "EVENT",
       targetId: postId,
-      detail: { category, title, scheduledAt: scheduledIso }
+      detail: { title: existing.title, content: existing.content }
     });
 
     const created = await env.DB.prepare(`SELECT * FROM ${tableName} WHERE id = ? LIMIT 1`).bind(postId).first();
@@ -1592,6 +1592,7 @@ async function getCurrentUser(request, env) {
     canViewStats: role === "GM" || master || Boolean(statsPerm),
     canViewArchive: role === "GM" || master
   };
+}
 
 async function checkSession(request, env) {
   try {
