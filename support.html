@@ -6,11 +6,19 @@
   <title>SELERIA FARM | 고객센터</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FFFFFF'/%3E%3Cstop offset='100%25' stop-color='%23A855F7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23120B24'/%3E%3Cpolygon points='32,12 52,32 32,52 12,32' fill='url(%23g)'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/css/style.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('seleria_theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', saved);
+      } catch (e) {}
+    })();
+  </script>
   <style>
     .support-main {
       max-width: 1140px;
       margin: 0 auto;
-      padding: 3rem 2rem 5rem;
+      padding: 3rem 2rem 6rem;
     }
     .support-top-bar {
       display: flex;
@@ -212,6 +220,9 @@
       background: var(--success);
       color: #120E21;
     }
+    body[data-theme="light"] .mini-action-btn.complete-btn:hover {
+      color: #FFFFFF;
+    }
     .thread-list {
       display: flex;
       flex-direction: column;
@@ -280,10 +291,9 @@
     <a href="/index.html" class="logo">SELERIA FARM</a>
 
     <nav class="main-nav">
+      <a href="/index.html#about">서버소개</a>
       <a href="/index.html#notice">공지사항</a>
       <a href="/support.html" style="color: var(--accent);">고객센터</a>
-      <a href="/index.html#event">이벤트</a>
-      <a href="/index.html#contents">게임가이드</a>
     </nav>
 
     <div class="header-actions">
@@ -308,7 +318,6 @@
       </div>
     </div>
 
-    <!-- 1. 문의 목록 및 상세 상담 영역 -->
     <section id="panelInquiries" class="support-workspace">
       <div class="support-panel">
         <div class="support-filter-row" id="typeFilterRow">
@@ -331,7 +340,6 @@
       </div>
     </section>
 
-    <!-- 2. 새 문의 작성 영역 -->
     <section id="panelWrite" class="support-panel" hidden>
       <div class="auth-heading" style="text-align: left;">
         <span>NEW INQUIRY</span>
@@ -358,7 +366,6 @@
       </form>
     </section>
 
-    <!-- 3. GM 전용 비공개 기록지 (아카이브) -->
     <section id="panelArchive" class="support-panel" hidden>
       <div class="auth-heading" style="text-align: left;">
         <span>GM CONFIDENTIAL ARCHIVE</span>
@@ -370,7 +377,6 @@
       </div>
     </section>
 
-    <!-- 4. GM 전용 월별 응대 실적 -->
     <section id="panelStats" class="support-panel" hidden>
       <div class="auth-heading" style="text-align: left;">
         <span>MONTHLY PERFORMANCE</span>
@@ -393,6 +399,22 @@
     <div class="footer-logo">SELERIA FARM</div>
     <p>&copy; 2026 SELERIA FARM. ALL RIGHTS RESERVED.</p>
   </footer>
+
+  <!-- 문의 화면에서도 우측 하단 버튼 유지 및 기본 홈 복귀 지원 -->
+  <div class="floating-support-group" aria-label="빠른 이동 버튼">
+    <a href="/index.html" class="home-fab-btn" id="floatingHomeBtn" aria-label="기본 홈으로 이동" title="기본 홈으로 이동">
+      <span>홈으로</span>
+    </a>
+    <a href="/support.html" class="support-button" id="floatingSupportHomeBtn" aria-label="고객센터 홈" title="고객센터 홈">
+      <svg viewBox="0 0 64 64" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 35 10 C 20 12 11 25 13 40 C 15 53 28 60 41 58 C 48 56 53 52 56 46 C 46 50 34 45 29 35 C 24 25 27 15 35 10 Z" />
+        <path d="M 31 38 Q 32 32 34 27" />
+        <path d="M 33 31 C 29 30 26 26 27 22 C 31 22 34 26 33 31 Z" />
+        <path d="M 33 33 C 37 33 41 30 41 26 C 37 26 34 29 33 33 Z" />
+        <path d="M 46 14 Q 46 21 53 21 Q 46 21 46 28 Q 46 21 39 21 Q 46 21 46 14 Z" />
+      </svg>
+    </a>
+  </div>
 
   <script src="/js/support.js"></script>
 </body>
