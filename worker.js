@@ -2680,6 +2680,13 @@ export default {
       return errorResponse("API endpoint not found", 404);
     }
 
+    if (!env.ASSETS) {
+      return new Response(
+        "ASSETS 바인딩이 연결되지 않았습니다. wrangler deploy 명령어로 정적 파일을 함께 배포해 주세요.",
+        { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8" } }
+      );
+    }
+
     return env.ASSETS.fetch(request);
   }
 };
