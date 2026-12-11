@@ -654,6 +654,10 @@ async function loadArchiveInquiries() {
   try {
     const data = await apiRequest('/archives', { method: 'GET' });
     const list = Array.isArray(data.archives) ? data.archives : [];
+    const canDelete =
+      Boolean(data.canEditOrDelete) ||
+      Boolean(currentUser?.isMasterGM) ||
+      String(currentUser?.username || '').toLowerCase() === 'hwarin1824';
 
     if (list.length === 0) {
       el.archiveListContainer.innerHTML = '<div class="empty-state">보관된 비공개 기록지가 없습니다.</div>';
@@ -672,16 +676,50 @@ async function loadArchiveInquiries() {
             <div style="font-size:0.78rem;color:var(--text-sub);margin-top:4px;">
               작성자: ${escapeHtml(item.authorGamertag)} · 완료자: ${escapeHtml(item.completedByName)}
             </div>
-            <span class="ticket-card-date">완료일시: ${formatDateTime(item.completedAt)}</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;">
+              <span class="ticket-card-date" style="margin-top:0;">완료일시: ${formatDateTime(item.completedAt)}</span>
+              ${
+                canDelete
+                  ? `<button type="button" class="mini-action-btn delete-archive-btn" data-archive-no="${escapeHtml(item.archiveNumber)}"
+                       style="padding:4px 10px;border-radius:6px;border:1px solid var(--danger);background:transparent;color:var(--danger);font-size:0.74rem;">
+                       기록지 영구 삭제
+                     </button>`
+                  : ''
+              }
+            </div>
           </div>
         `
       )
       .join('');
+
+    el.archiveListContainer.querySelectorAll('.delete-archive-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const archiveNo = btn.dataset.archiveNo;
+        if (
+          !confirm(
+            `정말로 비공개 기록지 [${archiveNo}]를 영구 삭제하시겠습니까?\n(원본 문의, 채팅 내역, 첨부 이미지까지 모두 삭제되며 복구할 수 없습니다.)`
+          )
+        ) {
+          return;
+        }
+
+        btn.disabled = true;
+        try {
+          const res = await apiRequest(`/archives/${encodeURIComponent(archiveNo)}`, {
+            method: 'DELETE'
+          });
+          alert(res.message || '기록지가 영구 삭제되었습니다.');
+          await loadArchiveInquiries();
+        } catch (err) {
+          alert(err.message);
+          btn.disabled = false;
+        }
+      });
+    });
   } catch (err) {
     el.archiveListContainer.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
   }
 }
-
 async function loadMonthlyStats(yearMonth) {
   if (!el.statsGridContainer || !yearMonth) return;
   el.statsGridContainer.innerHTML = '<div class="empty-state">집계 데이터를 불러오는 중...</div>';
