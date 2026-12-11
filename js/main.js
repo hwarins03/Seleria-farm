@@ -1,5 +1,5 @@
 /* =========================================================
-   SELERIA FARM — MAIN CLIENT SCRIPT (INTEGRATED)
+   SELERIA FARM — MAIN CLIENT SCRIPT (FINAL VERIFIED)
 ========================================================= */
 
 const API_BASE_URL = '/api';
@@ -21,7 +21,6 @@ const INQUIRY_STATUS_LABELS = {
   ARCHIVED: '처리완료'
 };
 
-// 콘텐츠 카드 상세 설명 데이터 (게임 규칙/수치 확정 전 추후 수정 용이 구조)
 const CONTENT_DETAILS = {
   farming: {
     code: '01 · FARMING',
@@ -80,23 +79,16 @@ const CONTENT_DETAILS = {
   }
 };
 
-// 전역 상태
 let currentUser = null;
 let isEmailVerified = false;
 let currentDrawerType = 'ALL';
-let cachedInquiries = [];
+let cachedInquiries = new Array();
 let notificationTimer = null;
 
-// DOM 요소 참조
 const elements = {
-  // 테마 및 모바일 메뉴
   themeToggle: document.getElementById('themeToggle'),
   menuToggle: document.getElementById('menuToggle'),
   mainNav: document.getElementById('mainNav'),
-  navSubmenuItems: document.querySelectorAll('.nav-item.has-submenu'),
-  navOpenInquiryDrawer: document.getElementById('navOpenInquiryDrawer'),
-
-  // 상단 버튼 및 알림
   openAuthBtn: document.getElementById('openAuthBtn'),
   openProfileBtn: document.getElementById('openProfileBtn'),
   notificationWrapper: document.getElementById('notificationWrapper'),
@@ -106,8 +98,6 @@ const elements = {
   notificationList: document.getElementById('notificationList'),
   markAllReadBtn: document.getElementById('markAllReadBtn'),
   enablePushBtn: document.getElementById('enablePushBtn'),
-
-  // 우측 하단 고객센터 및 문의목록 버튼/패널
   supportBtn: document.getElementById('supportBtn'),
   openInquiryDrawerBtn: document.getElementById('openInquiryDrawerBtn'),
   inquiryDrawerCountBadge: document.getElementById('inquiryDrawerCountBadge'),
@@ -116,9 +106,6 @@ const elements = {
   closeInquiryDrawerBtn: document.getElementById('closeInquiryDrawerBtn'),
   inquiryTypeTabs: document.querySelectorAll('#inquiryTypeTabs button'),
   inquiryDrawerList: document.getElementById('inquiryDrawerList'),
-  drawerAddInquiryBtn: document.getElementById('drawerAddInquiryBtn'),
-
-  // 콘텐츠 카드 상세 모달
   contentCards: document.querySelectorAll('.content-card[data-content-key]'),
   contentDetailModalOverlay: document.getElementById('contentDetailModalOverlay'),
   closeContentDetailBtn: document.getElementById('closeContentDetailBtn'),
@@ -126,8 +113,6 @@ const elements = {
   contentDetailTitle: document.getElementById('contentDetailTitle'),
   contentDetailSubtitle: document.getElementById('contentDetailSubtitle'),
   contentDetailBody: document.getElementById('contentDetailBody'),
-
-  // 로그인 / 회원가입 모달
   authModalOverlay: document.getElementById('authModalOverlay'),
   closeAuthModalBtn: document.getElementById('closeAuthModalBtn'),
   authModalTitle: document.getElementById('authModalTitle'),
@@ -139,8 +124,6 @@ const elements = {
   registerMessage: document.getElementById('registerMessage'),
   loginSubmitBtn: document.getElementById('loginSubmitBtn'),
   registerSubmitBtn: document.getElementById('registerSubmitBtn'),
-
-  // 이메일 인증 및 회원가입 필드
   regEmail: document.getElementById('regEmail'),
   sendCodeBtn: document.getElementById('sendCodeBtn'),
   verifyCodeBox: document.getElementById('verifyCodeBox'),
@@ -151,8 +134,6 @@ const elements = {
   regNickname: document.getElementById('regNickname'),
   regPassword: document.getElementById('regPassword'),
   regPasswordConfirm: document.getElementById('regPasswordConfirm'),
-
-  // 마이 페이지 사이드바
   profileBackdrop: document.getElementById('profileBackdrop'),
   profileSidebar: document.getElementById('profileSidebar'),
   closeProfileBtn: document.getElementById('closeProfileBtn'),
@@ -165,14 +146,10 @@ const elements = {
   staffQuickMenuSection: document.getElementById('staffQuickMenuSection'),
   openArchiveLinkBtn: document.getElementById('openArchiveLinkBtn'),
   openStatsLinkBtn: document.getElementById('openStatsLinkBtn'),
-
-  // 닉네임 변경
   toggleNicknameEditBtn: document.getElementById('toggleNicknameEditBtn'),
   nicknameEditBox: document.getElementById('nicknameEditBox'),
   newNicknameInput: document.getElementById('newNicknameInput'),
   saveNicknameBtn: document.getElementById('saveNicknameBtn'),
-
-  // 관리자 전용 회원 관리
   adminMenuSection: document.getElementById('adminMenuSection'),
   openMemberModalBtn: document.getElementById('openMemberModalBtn'),
   memberModalOverlay: document.getElementById('memberModalOverlay'),
@@ -181,9 +158,6 @@ const elements = {
   memberListContainer: document.getElementById('memberListContainer'),
 };
 
-/* =========================
-   01. INITIALIZATION
-========================= */
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   bindEvents();
@@ -203,9 +177,6 @@ function applyTheme(theme) {
   }
 }
 
-/* =========================
-   02. API HELPER
-========================= */
 async function apiRequest(endpoint, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
@@ -231,74 +202,32 @@ async function apiRequest(endpoint, options = {}) {
   return data;
 }
 
-/* =========================
-   03. EVENT BINDINGS
-========================= */
 function bindEvents() {
-  // 테마 전환
   elements.themeToggle?.addEventListener('click', () => {
     const current = document.body.getAttribute('data-theme');
     applyTheme(current === 'dark' ? 'light' : 'dark');
   });
 
-  // 계층형 상위 메뉴 토글 (클릭 시 하위 메뉴 펼침/접힘)
-  elements.navSubmenuItems?.forEach((item) => {
-    const parentBtn = item.querySelector('.nav-parent-btn');
-    parentBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const willOpen = !item.classList.contains('open');
-      closeAllSubmenus(item);
-      item.classList.toggle('open', willOpen);
-      parentBtn.setAttribute('aria-expanded', String(willOpen));
-    });
-  });
-
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('.nav-item.has-submenu')) {
-      closeAllSubmenus();
-    }
     if (!e.target.closest('.notification-wrapper')) {
       closeNotificationDropdown();
     }
   });
 
-  // 메뉴 내 "내 문의 / 미처리 목록" 클릭 시 우측 문의목록 패널 오픈
-  elements.navOpenInquiryDrawer?.addEventListener('click', (e) => {
-    e.preventDefault();
-    closeAllSubmenus();
-    elements.mainNav?.classList.remove('active');
-    openInquiryDrawer();
+  elements.menuToggle?.addEventListener('click', () => {
+    elements.mainNav.classList.toggle('active');
   });
 
-  // 모바일 메뉴 토글
-  elements.menuToggle?.addEventListener('click', () => {
-    const isActive = elements.mainNav.classList.toggle('active');
-    if (!isActive) {
-      closeAllSubmenus();
+  elements.supportBtn?.addEventListener('click', () => {
+    if (typeof window.switchSpaView === 'function') {
+      window.switchSpaView('support', true);
     }
   });
 
-  // 하위 링크 클릭 시 모바일 메뉴 닫기
-  elements.mainNav?.querySelectorAll('.nav-submenu a').forEach((link) => {
-    link.addEventListener('click', () => {
-      closeAllSubmenus();
-      elements.mainNav.classList.remove('active');
-    });
-  });
-
-  // 우측 하단 고객센터 버튼 -> 독립 고객센터 페이지 이동
-elements.supportBtn?.addEventListener('click', () => {
-  if (typeof window.switchSpaView === 'function') {
-    window.switchSpaView('support', true);
-  }
-});
-   
-  // 우측 하단 문의목록 버튼 & 패널 열기/닫기
   elements.openInquiryDrawerBtn?.addEventListener('click', openInquiryDrawer);
   elements.closeInquiryDrawerBtn?.addEventListener('click', closeInquiryDrawer);
   elements.inquiryDrawerBackdrop?.addEventListener('click', closeInquiryDrawer);
 
-  // 문의목록 유형 탭 필터
   elements.inquiryTypeTabs?.forEach((tab) => {
     tab.addEventListener('click', () => {
       elements.inquiryTypeTabs.forEach((btn) => btn.classList.remove('active'));
@@ -308,7 +237,6 @@ elements.supportBtn?.addEventListener('click', () => {
     });
   });
 
-  // 콘텐츠 카드 클릭/키보드 상세 모달
   elements.contentCards?.forEach((card) => {
     card.addEventListener('click', () => openContentDetailModal(card.dataset.contentKey));
     card.addEventListener('keydown', (e) => {
@@ -323,7 +251,6 @@ elements.supportBtn?.addEventListener('click', () => {
     if (e.target === elements.contentDetailModalOverlay) closeContentDetailModal();
   });
 
-  // 알림 벨 토글 & 읽음 처리 & 푸시 구독
   elements.notificationBellBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
     const isHidden = elements.notificationDropdown.hidden;
@@ -336,39 +263,31 @@ elements.supportBtn?.addEventListener('click', () => {
   elements.markAllReadBtn?.addEventListener('click', handleMarkAllNotificationsRead);
   elements.enablePushBtn?.addEventListener('click', handleEnableBrowserPush);
 
-  // 로그인 모달 열기/닫기
   elements.openAuthBtn?.addEventListener('click', () => openAuthModal('login'));
   elements.closeAuthModalBtn?.addEventListener('click', closeAuthModal);
   elements.authModalOverlay?.addEventListener('click', (e) => {
     if (e.target === elements.authModalOverlay) closeAuthModal();
   });
 
-  // 로그인 / 회원가입 탭 전환
   elements.authTabs.forEach((tab) => {
     tab.addEventListener('click', () => {
       switchAuthTab(tab.dataset.tab);
     });
   });
 
-  // 이메일 인증번호 발송 및 확인
   elements.sendCodeBtn?.addEventListener('click', handleSendVerificationCode);
   elements.verifyCodeBtn?.addEventListener('click', handleVerifyEmailCode);
-
-  // 인증번호 입력칸: 숫자만 입력 제한
   elements.verifyCodeInput?.addEventListener('input', (e) => {
     e.target.value = e.target.value.replace(/[^0-9]/g, '');
   });
 
-  // 로그인 및 회원가입 폼 제출
   elements.loginForm?.addEventListener('submit', handleLogin);
   elements.registerForm?.addEventListener('submit', handleRegister);
 
-  // 프로필 사이드바 열기/닫기
   elements.openProfileBtn?.addEventListener('click', openProfileSidebar);
   elements.closeProfileBtn?.addEventListener('click', closeProfileSidebar);
   elements.profileBackdrop?.addEventListener('click', closeProfileSidebar);
 
-  // 닉네임 변경 토글 및 저장
   elements.toggleNicknameEditBtn?.addEventListener('click', () => {
     const isHidden = elements.nicknameEditBox.hidden;
     elements.nicknameEditBox.hidden = !isHidden;
@@ -378,18 +297,14 @@ elements.supportBtn?.addEventListener('click', () => {
   });
 
   elements.saveNicknameBtn?.addEventListener('click', handleNicknameUpdate);
-
-  // 로그아웃
   elements.logoutBtn?.addEventListener('click', handleLogout);
 
-  // 관리자 회원 관리 모달 열기/닫기
   elements.openMemberModalBtn?.addEventListener('click', openMemberModal);
   elements.closeMemberModalBtn?.addEventListener('click', closeMemberModal);
   elements.memberModalOverlay?.addEventListener('click', (e) => {
     if (e.target === elements.memberModalOverlay) closeMemberModal();
   });
 
-  // ESC 키로 모달/사이드바/패널 닫기
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeAuthModal();
@@ -398,16 +313,6 @@ elements.supportBtn?.addEventListener('click', () => {
       closeInquiryDrawer();
       closeContentDetailModal();
       closeNotificationDropdown();
-      closeAllSubmenus();
-    }
-  });
-}
-
-function closeAllSubmenus(exceptItem = null) {
-  elements.navSubmenuItems?.forEach((item) => {
-    if (item !== exceptItem) {
-      item.classList.remove('open');
-      item.querySelector('.nav-parent-btn')?.setAttribute('aria-expanded', 'false');
     }
   });
 }
@@ -418,9 +323,6 @@ function closeNotificationDropdown() {
   elements.notificationBellBtn?.setAttribute('aria-expanded', 'false');
 }
 
-/* =========================
-   04. CONTENT DETAIL MODAL & INQUIRY DRAWER
-========================= */
 function openContentDetailModal(contentKey) {
   const detail = CONTENT_DETAILS[contentKey];
   if (!detail || !elements.contentDetailModalOverlay) return;
@@ -429,15 +331,12 @@ function openContentDetailModal(contentKey) {
   elements.contentDetailTitle.textContent = detail.title;
   elements.contentDetailSubtitle.textContent = detail.subtitle;
 
-  const bulletsHtml = detail.points
-    .map((pt) => `<li>${escapeHtml(pt)}</li>`)
-    .join('');
-
+  const bulletsHtml = detail.points.map((pt) => `<li>${escapeHtml(pt)}</li>`).join('');
   elements.contentDetailBody.innerHTML = `
     <p class="content-detail-summary">${escapeHtml(detail.summary)}</p>
     <ul class="content-detail-list">${bulletsHtml}</ul>
     <div class="content-detail-actions">
-      <a href="/support.html?mode=write" class="submit-button" style="display:inline-block;text-align:center;text-decoration:none;">관련 문의 작성하기</a>
+      <button type="button" onclick="closeContentDetailModal(); switchSpaView('support', true);" class="submit-button" style="width:100%;">관련 문의 작성하기</button>
     </div>
   `;
 
@@ -481,7 +380,7 @@ async function loadDrawerInquiries() {
 
   try {
     const data = await apiRequest('/inquiries', { method: 'GET' });
-    cachedInquiries = Array.isArray(data.inquiries) ? data.inquiries : [];
+    cachedInquiries = Array.isArray(data.inquiries) ? data.inquiries : new Array();
     updateDrawerBadgeCount();
     renderDrawerInquiries();
   } catch (err) {
@@ -497,14 +396,8 @@ function updateDrawerBadgeCount() {
 }
 
 function formatHandlerSuffix(item) {
-  if (item.handlingMode === 'CO_HANDLE' && item.primaryHandlerName && item.gmHandlerName) {
-    return ` &lt; 담당자 : ${escapeHtml(item.primaryHandlerName)}, ${escapeHtml(item.gmHandlerName)} &gt;`;
-  }
   if (item.primaryHandlerName) {
     return ` &lt; 담당자 : ${escapeHtml(item.primaryHandlerName)} &gt;`;
-  }
-  if (item.gmHandlerName) {
-    return ` &lt; 담당자 : ${escapeHtml(item.gm_handler_name || item.gmHandlerName)} &gt;`;
   }
   return '';
 }
@@ -519,7 +412,7 @@ function renderDrawerInquiries() {
 
   if (filtered.length === 0) {
     const label = INQUIRY_TYPE_LABELS[currentDrawerType] || '선택한 유형';
-    elements.inquiryDrawerList.innerHTML = `<div class="empty-state">표시할 ${escapeHtml(label)} 미처리 문의가 없습니다.</div>`;
+    elements.inquiryDrawerList.innerHTML = `<div class="empty-state">표시할 ${escapeHtml(label)} 문의가 없습니다.</div>`;
     return;
   }
 
@@ -529,24 +422,20 @@ function renderDrawerInquiries() {
       const handlerSuffix = formatHandlerSuffix(item);
       const statusLabel = INQUIRY_STATUS_LABELS[item.status] || item.status;
 
-   return `
-     <div role="button" tabindex="0" onclick="openFloatingChatPopup('${escapeHtml(item.id)}')" class="drawer-inquiry-card" style="cursor:pointer;">
-       <div class="drawer-inquiry-meta">
-         <span class="drawer-type-tag">${escapeHtml(item.inquiryTypeLabel || item.inquiryType)}</span>
-         <span class="drawer-status-tag">${escapeHtml(statusLabel)}</span>
-       </div>
-       <div class="drawer-inquiry-title">${titleText}${handlerSuffix}</div>
-       <small class="drawer-inquiry-date">${formatDate(item.createdAt)}</small>
-     </div>
-   `;
- })
-
+      return `
+        <div role="button" tabindex="0" onclick="openFloatingChatPopup('${escapeHtml(item.id)}')" class="drawer-inquiry-card" style="cursor:pointer;">
+          <div class="drawer-inquiry-meta">
+            <span class="drawer-type-tag">${escapeHtml(item.inquiryTypeLabel || item.inquiryType)}</span>
+            <span class="drawer-status-tag">${escapeHtml(statusLabel)}</span>
+          </div>
+          <div class="drawer-inquiry-title">${titleText}${handlerSuffix}</div>
+          <small class="drawer-inquiry-date">${formatDate(item.createdAt)}</small>
+        </div>
+      `;
+    })
     .join('');
 }
 
-/* =========================
-   05. NOTIFICATIONS & BROWSER PUSH
-========================= */
 function startNotificationPolling() {
   stopNotificationPolling();
   if (!currentUser) return;
@@ -566,7 +455,7 @@ async function fetchNotifications() {
   try {
     const data = await apiRequest('/notifications', { method: 'GET' });
     const unreadCount = Number(data.unreadCount || 0);
-    const items = Array.isArray(data.notifications) ? data.notifications : [];
+    const items = Array.isArray(data.notifications) ? data.notifications : new Array();
 
     if (elements.notificationBadge) {
       elements.notificationBadge.hidden = unreadCount === 0;
@@ -615,10 +504,7 @@ async function fetchNotifications() {
         }
       });
     });
-
-  } catch {
-    // 폴링 실패 시 조용히 무시
-  }
+  } catch {}
 }
 
 async function handleMarkAllNotificationsRead() {
@@ -652,11 +538,7 @@ async function handleEnableBrowserPush() {
     await apiRequest('/push/subscribe', {
       method: 'POST',
       body: JSON.stringify({
-        subscription: {
-          endpoint,
-          permission,
-          userAgent: navigator.userAgent
-        }
+        subscription: { endpoint, permission, userAgent: navigator.userAgent }
       })
     });
 
@@ -666,9 +548,6 @@ async function handleEnableBrowserPush() {
   }
 }
 
-/* =========================
-   06. AUTHENTICATION & EMAIL VERIFICATION
-========================= */
 function openAuthModal(defaultTab = 'login') {
   resetRegisterVerification();
   switchAuthTab(defaultTab);
@@ -892,9 +771,7 @@ async function restoreSession() {
 async function handleLogout() {
   try {
     await apiRequest('/logout', { method: 'POST' });
-  } catch {
-    // 무시
-  }
+  } catch {}
   currentUser = null;
   stopNotificationPolling();
   closeNotificationDropdown();
@@ -907,9 +784,6 @@ async function handleLogout() {
   updateDrawerBadgeCount();
 }
 
-/* =========================
-   07. PROFILE & UI SYNC
-========================= */
 function updateAuthUI() {
   const isLoggedIn = Boolean(currentUser);
   const navGuideMenu = document.getElementById('navGuideMenu');
@@ -935,12 +809,10 @@ function updateAuthUI() {
   const role = (currentUser.role || 'USER').toUpperCase();
   const isGMOrMaster = role === 'GM' || Boolean(currentUser.isMasterGM);
 
-  // 1. GUIDE 메뉴: GUIDE, MANAGER, GM(최초 관리자 포함) 모두 표시
   if (navGuideMenu) {
     navGuideMenu.hidden = !(role === 'GUIDE' || role === 'MANAGER' || isGMOrMaster);
   }
 
-  // 2. 서버운영진 메뉴: 오직 GM(최초 관리자 포함)만 표시 (MANAGER는 숨김)
   if (navAdminMenu) {
     navAdminMenu.hidden = !isGMOrMaster;
   }
@@ -951,18 +823,12 @@ function updateAuthUI() {
   elements.profileNicknameText.textContent = displayNick;
   elements.profileCreatedAt.textContent = formatDate(currentUser.createdAt || currentUser.created_at);
 
-  // 프로필 사이드바 내 서버운영진 관리실 버튼도 GM만 표시
   if (elements.staffQuickMenuSection) {
     elements.staffQuickMenuSection.hidden = !isGMOrMaster;
   }
   if (elements.openArchiveLinkBtn) elements.openArchiveLinkBtn.hidden = !currentUser.canViewArchive;
   if (elements.openStatsLinkBtn) elements.openStatsLinkBtn.hidden = !currentUser.canViewStats;
   elements.adminMenuSection.hidden = !currentUser.canManageRoles;
-}
-
-  // GM 권한일 경우 회원 관리 버튼 노출
-  elements.adminMenuSection.hidden = !currentUser.canManageRoles;
-  if (typeof syncNoticeWritePermission === 'function') syncNoticeWritePermission();
 }
 
 function openProfileSidebar() {
@@ -981,20 +847,17 @@ function closeProfileSidebar() {
 
 async function handleNicknameUpdate() {
   const newNickname = elements.newNicknameInput.value.trim();
-
   if (!newNickname) {
     alert('변경할 닉네임을 입력해 주세요.');
     return;
   }
 
   elements.saveNicknameBtn.disabled = true;
-
   try {
     const data = await apiRequest('/profile/nickname', {
       method: 'POST',
       body: JSON.stringify({ nickname: newNickname }),
     });
-
     currentUser.nickname = data.user?.nickname || newNickname;
     updateAuthUI();
     elements.nicknameEditBox.hidden = true;
@@ -1006,9 +869,6 @@ async function handleNicknameUpdate() {
   }
 }
 
-/* =========================
-   08. ADMIN MEMBER MANAGEMENT
-========================= */
 async function openMemberModal() {
   closeProfileSidebar();
   elements.memberModalOverlay.classList.add('active');
@@ -1017,7 +877,7 @@ async function openMemberModal() {
 
   try {
     const data = await apiRequest('/admin/members', { method: 'GET' });
-    const members = data.members || [];
+    const members = data.members || new Array();
     setMessage(elements.memberModalMessage, '');
     renderMemberList(members);
   } catch (err) {
@@ -1029,8 +889,6 @@ function closeMemberModal() {
   elements.memberModalOverlay.classList.remove('active');
 }
 
-renderMemberList에는 아직 최초 관리자 전용 삭제 버튼이 빠져 있으니, 바로 아래에 있는 function renderMemberList(users) 도 아래 코드로 교체해 두시면 완벽합니다.
-javascript
 function renderMemberList(users) {
   if (!Array.isArray(users) || users.length === 0) {
     elements.memberListContainer.innerHTML = '<div class="empty-state">등록된 회원이 없습니다.</div>';
@@ -1114,9 +972,6 @@ function renderMemberList(users) {
   });
 }
 
-/* =========================
-   09. UTILITIES
-========================= */
 function setMessage(el, text, type = 'error') {
   if (!el) return;
   el.textContent = text;
@@ -1127,11 +982,7 @@ function formatDate(value) {
   if (!value) return '-';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleDateString('ko-KR', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
+  return date.toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' });
 }
 
 function escapeHtml(str) {
@@ -1142,12 +993,13 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
 /* =========================
    10. FLOATING KAKAO-STYLE CHAT POPUP
 ========================= */
 let activeFloatingInquiryId = null;
 let floatingChatTimer = null;
-let floatingChatAttachUrls = [];
+let floatingChatAttachUrls = new Array();
 
 window.openFloatingChatPopup = async function (inquiryId) {
   if (!currentUser) {
@@ -1157,7 +1009,7 @@ window.openFloatingChatPopup = async function (inquiryId) {
 
   closeInquiryDrawer();
   activeFloatingInquiryId = inquiryId;
-  floatingChatAttachUrls = [];
+  floatingChatAttachUrls = new Array();
 
   let popup = document.getElementById('floatingChatPopup');
   if (!popup) {
@@ -1210,7 +1062,7 @@ async function refreshFloatingChatPopup(initialRender = false) {
     ]);
 
     const item = dRes.inquiry;
-    const msgs = Array.isArray(mRes.messages) ? mRes.messages : [];
+    const msgs = Array.isArray(mRes.messages) ? mRes.messages : new Array();
     const role = (currentUser?.role || '').toUpperCase();
     const isMaster = Boolean(currentUser?.isMasterGM) || String(currentUser?.username || '').toLowerCase() === 'hwarin1824';
     const isGM = role === 'GM' || isMaster;
@@ -1224,15 +1076,12 @@ async function refreshFloatingChatPopup(initialRender = false) {
         } else {
           staffControls += `<span style="font-size:0.72rem;color:var(--accent);padding:4px 6px;">담당자: ${escapeHtml(item.primaryHandlerName)}</span>`;
         }
-
         if (role === 'MANAGER' && item.primaryHandlerId === currentUser.id) {
           staffControls += `<button type="button" id="fpCallGmBtn">GM 호출</button>`;
         }
-
         if (isGM) {
           staffControls += `<button type="button" id="fpCompleteBtn">처리완료</button>`;
         }
-
         if (isMaster) {
           staffControls += `<button type="button" id="fpDeleteBtn" style="color:var(--danger);border-color:var(--danger);">삭제</button>`;
         }
@@ -1310,7 +1159,7 @@ function bindFloatingChatControls(inquiryId) {
 
   fileBtn?.addEventListener('click', () => fileInput?.click());
   fileInput?.addEventListener('change', async (e) => {
-    const files = e.target.files ? Array.from(e.target.files) : [];
+    const files = e.target.files ? Array.from(e.target.files) : new Array();
     fileInput.value = '';
     for (const file of files) {
       preview.hidden = false;
@@ -1335,7 +1184,7 @@ function bindFloatingChatControls(inquiryId) {
     if (!text && floatingChatAttachUrls.length === 0) return;
     const sendUrls = [...floatingChatAttachUrls];
     input.value = '';
-    floatingChatAttachUrls = [];
+    floatingChatAttachUrls = new Array();
     if (preview) preview.hidden = true;
 
     try {
