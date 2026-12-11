@@ -1689,3 +1689,209 @@ body[data-theme="light"] .drawer-primary-btn {
     padding-left: 12px;
   }
 }
+/* =========================
+   11. NOTICE BOARD & FLOATING ACTION GROUP
+========================= */
+.notice-board-shell {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.notice-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(12px);
+}
+
+.notice-category-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notice-cat-btn,
+.notice-detail-tab-btn,
+.notice-read-more-btn {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--card-border);
+  background: var(--surface-elevated);
+  color: var(--text-sub);
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition: var(--transition);
+}
+
+.notice-cat-btn.active,
+.notice-detail-tab-btn.active,
+.notice-cat-btn:hover,
+.notice-read-more-btn:hover {
+  border-color: var(--accent);
+  background: rgba(216, 180, 254, 0.16);
+  color: var(--accent);
+}
+
+body[data-theme="light"] .notice-cat-btn.active,
+body[data-theme="light"] .notice-detail-tab-btn.active,
+body[data-theme="light"] .notice-cat-btn:hover,
+body[data-theme="light"] .notice-read-more-btn:hover {
+  background: rgba(200, 96, 46, 0.12);
+}
+
+.notice-detail-tab-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.notice-blog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notice-detail-panel {
+  padding: 2rem;
+  border-radius: 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(12px);
+}
+
+.notice-blog-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.notice-type-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.notice-blog-title {
+  font-size: 1.3rem;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+.notice-detail-body {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--card-border);
+  font-size: 0.92rem;
+  color: var(--text-sub);
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.8;
+  min-height: 140px;
+}
+
+.notice-write-box {
+  margin-top: 1rem;
+  padding: 1.75rem;
+  border-radius: 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notice-write-box strong {
+  font-size: 1rem;
+  color: var(--accent);
+}
+
+.notice-write-box select,
+.notice-write-box input,
+.notice-write-box textarea {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--input-bg);
+  color: var(--text-main);
+  font-size: 0.86rem;
+}
+
+.notice-write-box textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+
+/* 우측 하단 플로팅 액션 그룹 (문의목록 + 고객센터) */
+.floating-support-group {
+  position: fixed;
+  right: 26px;
+  bottom: 26px;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.floating-support-group .support-button {
+  position: static;
+}
+
+.inquiry-list-fab {
+  position: relative;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--surface-elevated);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition: var(--transition);
+}
+
+body[data-theme="light"] .inquiry-list-fab {
+  background: #FFFBF7;
+  box-shadow: 0 8px 24px rgba(185, 115, 70, 0.2);
+}
+
+.inquiry-list-fab:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 24px var(--ring-glow);
+}
+
+.fab-count-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent-strong);
+  color: #FFFFFF;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+body[data-theme="light"] .fab-count-badge {
+  background: var(--accent);
+}
