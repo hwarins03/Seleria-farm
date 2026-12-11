@@ -222,6 +222,138 @@
       container.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
     }
   }
+
+     const spaBoardState = {
+    notice: { posts: new Array(), category: 'ALL', selectedId: null, tab: 'list' },
+    event: { posts: new Array(), category: 'ALL', selectedId: null, tab: 'list' }
+  };
+
+  async function renderSpaBoard(boardType, rootId) {
+    const root = document.getElementById(rootId);
+    if (!root) return;
+    const user = getUserSafe();
+    const staff = isStaffSafe(user);
+    const endpointBase = boardType === 'event' ? '/events' : '/notices';
+    const state = spaBoardState[boardType];
+
+    const categories = boardType === 'event'
+      ? [{ k: 'ALL', l: '전체' }, { k: 'INGAME', l: '인게임이벤트' }, { k: 'WEB', l: '홈페이지이벤트' }, { k: 'SEASON', l: '시즌이벤트' }]
+      : [{ k: 'ALL', l: '전체' }, { k: 'GENERAL', l: '전체공지' }, { k: 'POLICY', l: '서버운영방침' }, { k: 'PATCH', l: '패치노트' }];
+
+    root.innerHTML = '';
+    const tabRow = makeEl('div', 'display:flex;justify-content:center;gap:10px;margin-bottom:1.5rem;');
+    const listTabBtn = makeEl('button', '', '목록 및 상세');
+    listTabBtn.type = 'button';
+    listTabBtn.className = `notice-cat-btn ${state.tab === 'list' ? 'active' : ''}`;
+    listTabBtn.onclick = () => { state.tab = 'list'; renderSpaBoard(boardType, rootId); };
+    tabRow.appendChild(listTabBtn);
+
+    if (staff) {
+      const writeTabBtn = makeEl('button', '', '+ 새 글 작성 / 예약');
+      writeTabBtn.type = 'button';
+      writeTabBtn.className = `notice-cat-btn ${state.tab === 'write' ? 'active' : ''}`;
+      writeTabBtn.onclick = () => { state.tab = 'write'; renderSpaBoard(boardType, rootId); };
+      tabRow.appendChild(writeTabBtn);
+    }
+    root.appendChild(tabRow);
+
+    if (state.tab === 'write' && staff) {
+      const form = makeEl('form', '');
+      form.className = 'notice-write-box';
+      const titleStrong = makeEl('strong', '', '새 게시글 작성 (즉시 또는 예약발송)');
+      titleStrong.id = `${boardType}FormTitle`;
+      const editIdInput = makeEl('input', '');
+      editIdInput.type = 'hidden';
+      editIdInput.id = `${boardType}EditId`;
+
+      const catSelect = makeEl('select', '');
+      catSelect.id = `${boardType}CatSelect`;
+      categories.filter((c) => c.k !== 'ALL').forEach((c) => {
+        const opt = makeEl('option', '', c.l);
+        opt.value = c.k;
+        catSelect.appendChild(opt);
+      });
+
+      const titleInput = makeEl('input', '');
+      titleInput.type = 'text';
+      titleInput.id = `${boardType}TitleInput`;
+      titleInput.placeholder = '제목을 입력하세요';
+      titleInput.required = true;
+
+      const schedInput = makeEl('input', '');
+      schedInput.type = 'datetime-local';
+      schedInput.id = `${boardType}SchedInput`;
+
+      const contentArea = makeEl('textarea', '');
+      contentArea.id = `${boardType}ContentInput`;
+      contentArea.rows = 8;
+      contentArea.placeholder = '내용을 입력하세요 (예약일시 비워두면 즉시 등록)';
+      contentArea.required = true;
+
+      const btnRow = makeEl('div', 'display:flex;gap:10px;');
+      const submitBtn = makeEl('button', 'flex:1;', '등록하기');
+      submitBtn.type = 'submit';
+      submitBtn.id = `${boardType}SubmitBtn`;
+      submitBtn.className = 'submit-button';
+
+      const cancelBtn = makeEl('button', '', '취소');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'header-button';
+      cancelBtn.onclick = () => { state.tab = 'list'; renderSpaBoard(boardType, rootId); };
+
+      btnRow.append(submitBtn, cancelBtn);
+      form.append(titleStrong, editIdInput, catSelect, titleInput, schedInput, contentArea, btnRow);
+
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const editId = editIdInput.value;
+        const scheduledAt = schedInput.value ? new Date(`${schedInput.value}:00+09:00`).toISOString() : '';
+        try {
+          const res = await apiRequest(editId ? `${endpointBase}/${encodeURIComponent(editId)}` : endpointBase, {
+            method: editId ? 'PUT' : 'POST',
+            body: JSON.stringify({ category: catSelect.value, title: titleInput.value.trim(), content: contentArea.value.trim(), scheduledAt })
+          });
+          alert(res.message || '저장되었습니다.');
+          state.tab = 'list';
+          state.selectedId = res.post?.id || editId;
+          await renderSpaBoard(boardType, rootId);
+        } catch (err) { alert(err.message); }
+      };
+      root.appendChild(form);
+      return;
+    }
+
+    const catRow = makeEl('div', 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.25rem;');
+    categories.forEach((c) => {
+      const btn = makeEl('button', '', c.l);
+      btn.type = 'button';
+      btn.className = `notice-cat-btn ${state.category === c.k ? 'active' : ''}`;
+      btn.onclick = () => { state.category = c.k; renderSpaBoard(boardType, rootId); };
+      catRow.appendChild(btn);
+    });
+    root.appendChild(catRow);
+
+    const grid = makeEl('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start;');
+    const listBox = makeEl('div', '', '');
+    listBox.id = `${boardType}ListBox`;
+    const detailBox = makeEl('div', 'padding:1.75rem;border-radius:14px;background:var(--card-bg);border:1px solid var(--card-border);', '');
+    detailBox.id = `${boardType}DetailBox`;
+    detailBox.innerHTML = '<div class="empty-state">목록에서 게시글을 선택해 주세요.</div>';
+    grid.append(listBox, detailBox);
+    root.appendChild(grid);
+
+    try {
+      const data = await apiRequest(endpointBase, { method: 'GET' });
+      state.posts = Array.isArray(data.posts) ? data.posts : new Array();
+      drawSpaBoardList(boardType, rootId);
+      if (state.selectedId && state.posts.some((p) => p.id === state.selectedId)) {
+        await drawSpaBoardDetail(boardType, rootId, state.selectedId);
+      }
+    } catch (err) {
+      listBox.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+    }
+  }
+   
   function drawSpaBoardList(boardType, rootId) {
     const state = spaBoardState[boardType];
     const listBox = document.getElementById(`${boardType}ListBox`);
