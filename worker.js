@@ -812,6 +812,14 @@ async function deleteBoardComment(request, env, boardType, postId, commentId) {
     }
 
     await env.DB.prepare(`DELETE FROM ${commentTable} WHERE id = ? AND ${fkCol} = ?`).bind(commentId, postId).run();
+
+    await writeAuditLog(env, request, user, {
+      action: isNotice ? "NOTICE_COMMENT_DELETE" : "EVENT_COMMENT_DELETE",
+      targetType: "COMMENT",
+      targetId: commentId,
+      detail: { postId, commentAuthor: comment.author_nickname, content: comment.content }
+    });
+
     return json({ success: true, message: "댓글이 삭제되었습니다." });
   } catch {
     return errorResponse("댓글 삭제 중 오류가 발생했습니다.", 500);
@@ -2694,7 +2702,6 @@ async function getMonthlyStats(request, env) {
       return errorResponse("올바른 월(YYYY-MM) 형식을 입력해 주세요.");
     }
 
-    // 현재 회원 목록 조회
     const usersRes = await env.DB.prepare(`
       SELECT id, username, nickname, role
       FROM users
@@ -2712,7 +2719,6 @@ async function getMonthlyStats(request, env) {
       });
     }
 
-    // 1) 일반 GM인 경우: 현재 MANAGER 등급인 운영진의 해당 월 실적만 반환
     if (!master) {
       const statsRes = await env.DB.prepare(`
         SELECT * FROM operator_monthly_stats WHERE year_month = ?
@@ -2745,7 +2751,6 @@ async function getMonthlyStats(request, env) {
       });
     }
 
-    // 2) 최초 관리자(HWARIN1824)인 경우: 1년(01~12월) 전체 누적 + 퇴사/권한변경자 포함
     const yearStatsRes = await env.DB.prepare(`
       SELECT *
       FROM operator_monthly_stats
@@ -2754,7 +2759,6 @@ async function getMonthlyStats(request, env) {
 
     const matrixMap = new Map();
 
-    // 현재 현직 MANAGER / GM 기본 등록
     for (const info of userMap.values()) {
       if (info.currentRole === "MANAGER" || info.currentRole === "GM") {
         matrixMap.set(info.operatorId, {
@@ -2769,7 +2773,6 @@ async function getMonthlyStats(request, env) {
       }
     }
 
-    // 과거 기록이 있는 전직자(USER/GUIDE로 강등되었거나 탈퇴한 운영진) 포함 합산
     for (const row of yearStatsRes.results || []) {
       const mIdx = Number(String(row.year_month).split("-")[1]) - 1;
       if (mIdx < 0 || mIdx > 11) continue;
@@ -2813,7 +2816,7 @@ async function getMonthlyStats(request, env) {
     return errorResponse("월별 실적을 불러오지 못했습니다.", 500);
   }
 }
-   
+
 async function listNotifications(request, env) {
   try {
     const user = await getCurrentUser(request, env);
