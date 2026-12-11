@@ -764,34 +764,39 @@ async function createRichPost(request, env, boardType) {
     const isFuture = Boolean(scheduledIso && scheduledIso > nowIso);
 
     await env.DB.prepare(`
-      INSERT INTO ${cfg.table} (id, category, title, content, hashtags_json, author_id, author_name, scheduled_at, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(postId, category, title, content, JSON.stringify(hashtags), user.id, user.nickname, scheduledIso, nowIso, nowIso).run();
+      UPDATE users
+      SET role = ?, updated_at = ?
+      WHERE id = ?
+    `).bind(newRole, new Date().toISOString(), targetId).run();
 
-    if (!isFuture) {
-      await notifyAllUsersNewPost(env, boardType, postId, title, user.nickname);
-    }
-
-    await writeAuditLog(env, request, user, {
-      action: `${boardType.toUpperCase()}_CREATE`,
-      targetType: boardType.toUpperCase(),
-      targetId: postId,
-      detail: { category, title, hashtags, sendMode, scheduledAt: scheduledIso }
+    await writeAuditLog(env, request, actor, {
+      action: "ROLE_CHANGE",
+      targetType: "USER",
+      targetId,
+      detail: {
+        targetUsername: target.username,
+        oldRole,
+        newRole
+      }
     });
 
-    const created = await env.DB.prepare(`SELECT * FROM ${cfg.table} WHERE id = ? LIMIT 1`).bind(postId).first();
     return json({
       success: true,
-      message: isFuture ? "예약발송 게시글이 등록되었습니다." : "게시글이 등록되었습니다.",
-      post: formatRichPost(created, boardType, nowIso)
-    }, 201);
+      message: "회원 권한이 변경되었습니다.",
+      user: {
+        id: targetId,
+        username: target.username,
+        role: newRole,
+        roleName: ROLE_NAMES[newRole]
+      }
+    });
   } catch (error) {
-    console.error("게시글 등록 오류:", error);
-    return errorResponse(`게시글 등록 오류: ${error.message}`, 500);
+    console.error("권한 변경 오류:", error);
+    return errorResponse("회원 권한 변경에 실패했습니다.", 500);
   }
 }
 
-async function updateRichPost(request, env, boardType, postId) {
+async function deleteMemberByMasterGM(request, env, targetUserId) {
   try {
     if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
     const user = await getCurrentUser(request, env);
