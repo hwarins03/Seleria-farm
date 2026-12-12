@@ -73,7 +73,7 @@
     syncActiveSpaView();
   };
 
-  async function syncActiveSpaView() {
+  async function syncActiveSpaView3() {
     if (activeView === 'home') await renderHomeNoticePreview();
     else if (activeView === 'notices') await renderRichCafeBoard('notice', 'spaNoticeRoot');
     else if (activeView === 'events') await renderRichCafeBoard('event', 'spaEventRoot');
