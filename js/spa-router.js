@@ -1,17 +1,3 @@
-/* =========================================================
-   SELERIA FARM — UNIFIED SPA ROUTER (js/spa-router.js)
-========================================================= */
-(function () {
-  const SPA_VIEWS = ['home', 'notices', 'support', 'events', 'community', 'guide', 'staff-guide', 'admin'];
-  let activeView = 'home';
-
-  document.addEventListener('DOMContentLoaded', () => {
-    bindSpaNavigation();
-    bindMainJsHooks();
-    const initialHash = window.location.hash.replace('#', '');
-    const startView = SPA_VIEWS.includes(initialHash) ? initialHash : 'home';
-    switchSpaView(startView, false);
-  });
 
   window.addEventListener('hashchange', () => {
     const hash = window.location.hash.replace('#', '');
