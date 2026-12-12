@@ -2169,39 +2169,6 @@ async function changeMemberRole(request, env) {
   }
 }
 
-async function deleteMemberByMasterGM(request, env, targetUserId) {
-  try {
-    if (!requireSameOrigin(request)) return errorResponse("잘못된 요청입니다.", 403);
-    const actor = await getCurrentUser(request, env);
-    if (!actor) return errorResponse("로그인이 필요합니다.", 401);
-    if (!isMasterGM(actor)) return errorResponse("회원 정보 삭제는 최초 관리자(HWARIN1824)만 수행할 수 있습니다.", 403);
-
-    const targetId = String(targetUserId || "").trim();
-    const target = await env.DB.prepare(`SELECT id, username, nickname, role FROM users WHERE id = ? LIMIT 1`).bind(targetId).first();
-    if (!target) return errorResponse("회원을 찾을 수 없습니다.", 404);
-    if (isMasterGM(target) || target.id === actor.id) return errorResponse("최초 관리자 본인의 계정은 삭제할 수 없습니다.", 403);
-
-    await ensureSupportTables(env);
-    await env.DB.batch([
-      env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(targetId),
-      env.DB.prepare(`DELETE FROM notifications WHERE recipient_id = ?`).bind(targetId),
-      env.DB.prepare(`DELETE FROM push_subscriptions WHERE user_id = ?`).bind(targetId),
-      env.DB.prepare(`DELETE FROM stats_view_permissions WHERE user_id = ?`).bind(targetId),
-      env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(targetId)
-    ]);
-
-    await writeAuditLog(env, request, actor, {
-      action: "USER_MASTER_DELETE",
-      targetType: "USER",
-      targetId,
-      detail: { deletedUsername: target.username, deletedNickname: target.nickname, deletedRole: target.role }
-    });
-
-    return json({ success: true, message: `회원 [${target.nickname} (${target.username})] 계정이 영구 삭제되었습니다.` });
-  } catch (error) {
-    return errorResponse("회원 정보 삭제 중 오류가 발생했습니다.", 500);
-  }
-}
 
 async function changeNickname(request, env) {
   try {
