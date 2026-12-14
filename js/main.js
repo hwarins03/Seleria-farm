@@ -94,7 +94,7 @@ let cachedSiteContent = {
   heroEyebrow: 'MINECRAFT BEDROCK · LIFE & ADVENTURE SERVER',
   heroTitle: 'SELERIA',
   heroSubtitle: 'FARM',
-  serverAddress: 'play.seleria.kr',
+  serverAddress: 'be.seleria.kr',
   serverPort: '19132',
   heroDescription: '은빛 달빛 아래 피어나는 나만의 농장',
   serverIntroTitle: '서버 소개',
